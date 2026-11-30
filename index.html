@@ -1218,8 +1218,8 @@ $('pauseBtn').addEventListener('click', pause);
 /* ---------- 온라인 랭킹 (Supabase) ----------
    RANK_URL / RANK_KEY가 비어 있으면 랭킹 화면에 '준비 중'만 보인다.
    기기마다 무작위 ID를 하나 만들어 두고, 최고 기록이 바뀔 때만 서버에 보낸다. */
-const RANK_URL = '';
-const RANK_KEY = '';
+const RANK_URL = 'https://eqvkmhhxaiafssqmzqtl.supabase.co';
+const RANK_KEY = 'sb_publishable_DmFZkq451nZF-5n3gz6evA_TOUa0MLT';
 const rankOn = () => !!(RANK_URL && RANK_KEY);
 let bestRun = store.get('bestRun', bestTime);
 let devId = store.get('dev', null);
