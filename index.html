@@ -750,6 +750,9 @@ function resize() {
   document.documentElement.style.setProperty('--vh', H / 100 + 'px');
   document.documentElement.style.setProperty('--vw', W / 100 + 'px');
   document.body.classList.toggle('rot', ROT);
+  /* 아이폰은 문서 높이보다 아래는 잘라서 그리므로, 돌렸을 때 문서 크기도 세로 화면 전체로 맞춘다 */
+  document.documentElement.style.width = ROT ? H + 'px' : '';
+  document.documentElement.style.height = ROT ? W + 'px' : '';
   document.body.style.transform = ROT ? 'translateX(' + H + 'px) rotate(90deg)' : '';
   GH = H / SE; AW = Math.round(W * 1.8); AD = GH * 1.8;
   cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
@@ -1099,7 +1102,17 @@ function spawnOne() {
 }
 
 /* ---------- 진행 ---------- */
+/* 안드로이드: 첫 시작 때 전체화면 + 가로 고정을 시도한다 (아이폰 사파리는 웹에서 화면 방향을 바꿀 수 없음) */
+const IS_IOS = /iP(hone|od|ad)/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
+function tryLockLandscape() {
+  if (!coarse || IS_IOS || !screen.orientation || !screen.orientation.lock) return;
+  const lock = () => screen.orientation.lock('landscape').catch(() => {});
+  if (document.fullscreenElement || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches) { lock(); return; }
+  const el = document.documentElement;
+  if (el.requestFullscreen) el.requestFullscreen({ navigationUI: 'hide' }).then(lock).catch(() => {});
+}
 function start(prac) {
+  tryLockLandscape();
   audio();
   practice = prac === true; practiceIdx = 0; practiceCleared = 0;
   P = { x: AW / 2, y: AD / 2, r: G.R, hr: 2.8 * U, ang: Math.PI / 2, walk: 0, moving: false, run: 0, idle: 0, px: null, py: null };
