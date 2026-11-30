@@ -26,14 +26,14 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "회피의 달인",
-      "artifactName": "Evasion-Setup-${version}.${ext}"
+      "artifactName": "Evasion-Setup.${ext}"
     },
     "mac": {
       "target": [{ "target": "dmg", "arch": ["universal"] }],
       "icon": "build/icon.png",
       "category": "public.app-category.games",
       "identity": "-",
-      "artifactName": "Evasion-${version}-mac.${ext}"
+      "artifactName": "Evasion-mac.${ext}"
     }
   }
 }

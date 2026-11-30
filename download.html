@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>회피의 달인 · PC 앱 다운로드</title>
+<link rel="icon" type="image/png" href="icons/favicon-32.png">
+<style>
+  :root{color-scheme:dark}
+  body{margin:0;min-height:100vh;display:grid;place-items:center;background:#2b2112;color:#fffaf0;font:16px/1.6 system-ui,"Noto Sans KR",sans-serif;text-align:center;padding:24px;box-sizing:border-box}
+  img{width:96px;height:96px;border-radius:22px}
+  h1{margin:12px 0 4px;font-size:30px}
+  .sub{color:#ff7a1a;letter-spacing:.25em;font-weight:800;font-size:13px;margin-bottom:18px}
+  p{color:#e3d6bb;margin:6px 0}
+  .btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:22px 0 10px}
+  a.b{display:inline-block;padding:14px 22px;border-radius:14px;background:rgba(255,255,255,.14);color:#fffaf0;text-decoration:none;font-weight:800;font-size:17px}
+  a.b.main{background:#ff7a1a;color:#1f1205}
+  .note{font-size:14px;max-width:520px;margin:18px auto 0;color:#cdbf9f}
+  .note b{color:#fffaf0}
+</style>
+</head>
+<body>
+<main>
+  <img src="icons/icon-512.png" alt="">
+  <h1>회피의 달인</h1>
+  <div class="sub">MASTER OF EVASION</div>
+  <p id="msg">다운로드를 준비하고 있어요…</p>
+  <div class="btns">
+    <a class="b" id="win" href="https://github.com/exnoc7/evasion/releases/latest/download/Evasion-Setup.exe">윈도우용 받기</a>
+    <a class="b" id="mac" href="https://github.com/exnoc7/evasion/releases/latest/download/Evasion-mac.dmg">맥용 받기</a>
+    <a class="b" href="./">브라우저에서 바로 하기</a>
+  </div>
+  <div class="note" id="note"></div>
+</main>
+<script>
+  const ua = navigator.userAgent, plat = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '';
+  const isMobile = /Android|iPhone|iPad|iPod/i.test(ua) || (navigator.maxTouchPoints > 1 && /Mac/.test(plat));
+  const isWin = /Win/i.test(plat) || /Windows/i.test(ua);
+  const isMac = !isMobile && (/Mac/i.test(plat) || /Macintosh/i.test(ua));
+  const msg = document.getElementById('msg'), note = document.getElementById('note');
+  if (isMobile) {
+    msg.textContent = '폰에서는 설치 파일 대신 브라우저에서 바로 즐겨 주세요';
+    note.innerHTML = '사파리 <b>공유 → 홈 화면에 추가</b>, 크롬 <b>⋮ → 앱 설치</b>를 하면 앱처럼 쓸 수 있어요.';
+  } else if (isWin || isMac) {
+    const a = document.getElementById(isWin ? 'win' : 'mac');
+    a.classList.add('main');
+    msg.textContent = (isWin ? '윈도우' : '맥') + '용 설치 파일을 받고 있어요. 안 받아지면 아래 버튼을 눌러 주세요';
+    note.innerHTML = isWin
+      ? '처음 실행할 때 <b>"Windows의 PC 보호"</b> 창이 뜨면 <b>추가 정보 → 실행</b>을 눌러 주세요. 개인이 만든 앱이라 뜨는 안내예요.'
+      : '처음 열 때 경고가 뜨면 앱을 <b>오른쪽 클릭 → 열기</b>를 눌러 주세요. 그래도 안 되면 <b>시스템 설정 → 개인정보 보호 및 보안 → 그래도 열기</b>를 눌러요.';
+    setTimeout(() => { location.href = a.href; }, 700);
+  } else {
+    msg.textContent = '쓰는 컴퓨터에 맞는 버튼을 눌러 주세요';
+  }
+</script>
+</body>
+</html>
