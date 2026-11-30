@@ -82,6 +82,22 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 
 body[data-mode=touch] #pauseBtn{width:40px;height:40px;border-radius:11px;opacity:.7}
 body[data-mode=touch] #pauseBtn::before{width:14px;height:15px;border-left-width:4px;border-right-width:4px}
+
+#setBtn{position:absolute;top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));width:50px;height:50px;border-radius:14px;
+  background:rgba(30,24,12,.55);color:var(--ink);display:grid;place-items:center;z-index:2}
+.sl{display:grid;grid-template-columns:6.5em 1fr 3em;align-items:center;gap:12px;width:min(440px,100%);font-weight:700;color:var(--quiet);font-size:clamp(15px,4.4vh,18px)}
+.sl b{color:var(--ink);text-align:right}
+.sl input{width:100%;height:30px;accent-color:var(--orange);touch-action:none}
+#uiEd{position:fixed;left:0;top:0;width:var(--app-w,100vw);height:var(--app-h,100vh);z-index:7;touch-action:none}
+.edPanel{position:absolute;left:50%;top:30%;transform:translateX(-50%);width:min(460px,64vw);display:flex;flex-direction:column;align-items:center;gap:10px;
+  padding:14px 18px;border-radius:18px;background:rgba(30,24,12,.82);color:var(--ink);transition:opacity .15s}
+#uiEd.dragging .edPanel{opacity:.15;pointer-events:none}
+.edHint{font-size:clamp(13px,3.8vh,15px);color:var(--quiet);font-weight:700;text-align:center}
+#edTabs{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+#edTabs button{padding:6px 12px;border-radius:10px;background:rgba(255,255,255,.14);color:var(--ink);font-weight:700;font-size:clamp(14px,4vh,16px)}
+#edTabs button[aria-pressed="true"]{background:var(--orange);color:#1f1205}
+.edPanel .big{min-width:120px;min-height:44px;font-size:18px}
+.edPanel .ghost{min-height:44px;font-size:16px}
 </style>
 </head>
 <body data-mode="kb">
@@ -90,6 +106,7 @@ body[data-mode=touch] #pauseBtn::before{width:14px;height:15px;border-left-width
 <button id="pauseBtn" class="hidden" aria-label="일시정지"></button>
 
 <div class="ov" id="title">
+  <button id="setBtn" aria-label="설정"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="3.6" stroke-dasharray="3.38 3.38"/><circle cx="12" cy="12" r="5.6" fill="none" stroke="currentColor" stroke-width="3.2"/></svg></button>
   <div class="card">
     <div>
       <div class="logo">회피의 달인</div>
@@ -98,7 +115,26 @@ body[data-mode=touch] #pauseBtn::before{width:14px;height:15px;border-left-width
     <div class="rank" id="tRank"><span class="badge" id="tBadge">티어 없음</span><div class="next" id="tNext"></div></div>
     <button class="big" id="startBtn">시작</button>
     <div class="hint" id="tHint"></div>
-    <div class="row"><span id="tBest"></span><button class="ghost" id="practiceBtn">패턴 연습</button><button class="ghost" id="skinBtn">스킨 · <span id="skinNow">기본</span></button><button class="ghost" id="muteBtn"></button></div>
+    <div class="row"><span id="tBest"></span><button class="ghost" id="practiceBtn">패턴 연습</button><button class="ghost" id="skinBtn">스킨 · <span id="skinNow">기본</span></button></div>
+  </div>
+</div>
+
+<div class="ov hidden" id="setOv">
+  <div class="card">
+    <div class="logo" style="font-size:clamp(28px,8vh,44px)">설정</div>
+    <label class="sl"><span>효과음</span><input type="range" id="sfxR" min="0" max="100" step="5"><b id="sfxV"></b></label>
+    <label class="sl"><span>배경음</span><input type="range" id="musR" min="0" max="100" step="5"><b id="musV"></b></label>
+    <button class="ghost" id="uiEditBtn">조작 UI 위치 · 크기 조정</button>
+    <button class="ghost" id="setClose">닫기</button>
+  </div>
+</div>
+
+<div id="uiEd" class="hidden">
+  <div class="edPanel">
+    <div class="edHint">끌어서 옮겨요 · 조이스틱은 왼쪽, 버튼은 오른쪽 안에서만</div>
+    <div id="edTabs"><button data-k="joy">조이스틱</button><button data-k="btn">초가속 버튼</button><button data-k="tier">티어 표시</button></div>
+    <label class="sl"><span id="edName">조이스틱</span><input type="range" id="edSize" min="60" max="160" step="5"><b id="edSizeV">100%</b></label>
+    <div class="row"><button class="ghost" id="edReset">전부 기본값</button><button class="big" id="edDone">완료</button></div>
   </div>
 </div>
 
@@ -247,6 +283,14 @@ const skinOk = i => i <= bestTier();
 if (!skinOk(skinIdx)) skinIdx = 0;
 let ac = null, master = null, sfxBus = null, musBus = null, musFilter = null, noiseBuf = null;
 let soundMode = store.get('soundMode', muted ? 2 : 0);
+let sfxVol = store.get('sfxVol', soundMode === 2 ? 0 : 1), musVol = store.get('musVol', soundMode === 0 ? 1 : 0);
+function applyVol() {
+  soundMode = sfxVol <= 0 && musVol <= 0 ? 2 : musVol <= 0 ? 1 : 0;
+  muted = soundMode === 2;
+  if (sfxBus) sfxBus.gain.value = sfxVol;
+  if (musBus) musBus.gain.value = 0.32 * musVol;
+}
+applyVol();
 function audio() {
   if (soundMode === 2) return;
   try {
@@ -257,6 +301,7 @@ function audio() {
       sfxBus = ac.createGain(); sfxBus.gain.value = 1; sfxBus.connect(master);
       musFilter = ac.createBiquadFilter(); musFilter.type = 'lowpass'; musFilter.frequency.value = 18000; musFilter.connect(master);
       musBus = ac.createGain(); musBus.gain.value = 0.32; musBus.connect(musFilter);
+      applyVol();
       noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
       const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     }
@@ -690,9 +735,43 @@ function checkRotate() {
 const playerSpeed = () => Math.max(W, H) / 3.2;
 const TURN = 16, VTURN = 20;
 const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
-const JOY_R = () => clamp(H * 0.115, 38, 56);
-const joyHome = () => { const JR = JOY_R(); return { x: SA.l + JR + 18, y: H - SA.b - JR - 14 }; };
-const actBtn = () => { const r = clamp(H * 0.09, 30, 44); return { x: W - SA.r - r - 18, y: H - SA.b - r - 14, r }; };
+/* 사용자 UI 배치: 위치는 화면 비율(0~1), s는 크기 배율. 조이스틱은 왼쪽 절반, 버튼은 오른쪽 절반 안에서만 */
+let UIL = store.get('ui', {}) || {};
+const uiS = k => (UIL[k] && UIL[k].s) || 1;
+const JOY_R = () => clamp(H * 0.115, 38, 56) * uiS('joy');
+const joyHome = () => {
+  const JR = JOY_R();
+  if (!UIL.joy) return { x: SA.l + JR + 18, y: H - SA.b - JR - 14 };
+  return { x: clamp(UIL.joy.x * W, SA.l + JR + 4, W / 2 - JR - 4), y: clamp(UIL.joy.y * H, SA.t + JR + 4, H - SA.b - JR - 4) };
+};
+const actBtn = () => {
+  const r = clamp(H * 0.09, 30, 44) * uiS('btn');
+  if (!UIL.btn) return { x: W - SA.r - r - 18, y: H - SA.b - r - 14, r };
+  return { x: clamp(UIL.btn.x * W, W / 2 + r + 4, W - SA.r - r - 4), y: clamp(UIL.btn.y * H, SA.t + r + 4, H - SA.b - r - 4), r };
+};
+let tierRect = null;
+function drawTier(label, rk, compact) {
+  const sc = uiS('tier');
+  const fs = Math.round((compact ? clamp(H * 0.04, 13, 17) : clamp(H * 0.048, 16, 21)) * sc), ph = fs + 10;
+  ctx.font = '700 ' + fs + 'px "Noto Sans KR", sans-serif';
+  const lw = ctx.measureText(label).width + 20 + fs * 1.7;
+  let lx, ly;
+  if (UIL.tier) {
+    lx = clamp(UIL.tier.x * W - lw / 2, SA.l + 2, W - SA.r - lw - 2); ly = clamp(UIL.tier.y * H - ph / 2, SA.t + 2, H - SA.b - ph - 2);
+  } else if (compact) {
+    const ssz = clamp(H * 0.1, 34, 60);
+    ctx.font = Math.round(ssz) + 'px "Black Han Sans", sans-serif';
+    const scW = Math.max(ctx.measureText(String(score)).width, ctx.measureText('00').width);
+    ctx.font = '700 ' + fs + 'px "Noto Sans KR", sans-serif';
+    lx = W / 2 - scW / 2 - 14 - lw; ly = SA.t + 10 + ssz * 0.5 - ph / 2 + 2;
+  } else { lx = W / 2 - lw / 2; ly = SA.t + 12 + clamp(H * 0.13, 44, 84); }
+  ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+  ctx.fillStyle = 'rgba(30,24,12,0.5)'; rrp(ctx, lx, ly, lw, ph, ph / 2); ctx.fill();
+  ctx.fillStyle = rk.color; ctx.fillText(label, lx + fs * 1.6 + 6, ly + 5);
+  emblem(ctx, lx + fs * 0.85, ly + ph / 2, fs * 2, rk.tier);
+  ctx.textAlign = 'center';
+  return (tierRect = { x: lx, y: ly, w: lw, h: ph });
+}
 
 /* ---------- 상태 ---------- */
 let state = 'title';
@@ -755,7 +834,9 @@ addEventListener('keydown', e => {
     if (k === 'escape' || k === 'p') pause();
   } else if (state === 'pause') {
     if (k === 'escape' || k === 'p' || ((k === ' ' || k === 'enter') && !e.repeat)) resume();
-  } else if (!$('skinOv').classList.contains('hidden')) { if (k === 'escape') closeSkins(); }
+  } else if (state === 'uiedit') { if (k === 'escape' || k === 'enter') closeUiEdit(); }
+  else if (!$('setOv').classList.contains('hidden')) { if (k === 'escape') closeSettings(); }
+  else if (!$('skinOv').classList.contains('hidden')) { if (k === 'escape') closeSkins(); }
   else if ((state === 'title' || state === 'result') && (k === ' ' || k === 'enter') && !e.repeat) start(state === 'result' && practice);
 });
 addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
@@ -771,7 +852,10 @@ cv.addEventListener('pointerdown', e => {
   if (state !== 'play') return;
   e.preventDefault();
   if (e.clientX < W / 2) {
-    if (!joy) { joy = { id: e.pointerId, ox: e.clientX, oy: e.clientY, x: e.clientX, y: e.clientY }; moveSrc = 'joy'; moveTarget = null; }
+    if (!joy) {
+      const jh = joyHome(), near = Math.hypot(e.clientX - jh.x, e.clientY - jh.y) < JOY_R() * 1.6;
+      joy = { id: e.pointerId, ox: near ? jh.x : e.clientX, oy: near ? jh.y : e.clientY, x: e.clientX, y: e.clientY }; moveSrc = 'joy'; moveTarget = null;
+    }
   } else accel();
 });
 addEventListener('pointermove', e => {
@@ -1103,7 +1187,6 @@ function paintTitle() {
   if (plays) setBadge($('tBadge'), r.tier, '최고 티어 · ' + r.name, r.color); else setBadge($('tBadge'), null, '티어 없음', '#e3d6bb');
   $('tNext').textContent = plays ? '최고 기록 ' + best + '점 · ' + bestTime.toFixed(1) + '초' : '피한 공격 수로 이번 판 티어가 정해져요';
   $('tBest').textContent = plays ? '지금까지 ' + plays + '판' : '';
-  $('muteBtn').textContent = ['소리 · 전부', '소리 · 효과음만', '소리 · 끔'][soundMode];
   hints();
 }
 $('startBtn').addEventListener('click', () => start(false));
@@ -1115,7 +1198,6 @@ $('homeBtn').addEventListener('click', home);
 $('resumeBtn').addEventListener('click', resume);
 $('quitBtn').addEventListener('click', home);
 $('pauseBtn').addEventListener('click', pause);
-$('muteBtn').addEventListener('click', () => { soundMode = (soundMode + 1) % 3; store.set('soundMode', soundMode); muted = soundMode === 2; audio(); sfx.click(); paintTitle(); });
 
 /* ---------- 업데이트 ---------- */
 function auraTick(dt) {
@@ -1530,24 +1612,8 @@ function draw(now) {
     ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(30,22,10,0.75)';
     ctx.strokeText(String(score), W / 2, SA.t + 10);
     ctx.fillStyle = '#ffffff'; ctx.fillText(String(score), W / 2, SA.t + 10);
-    const fs = Math.round(compact ? clamp(H * 0.04, 13, 17) : clamp(H * 0.048, 16, 21));
     const rk = LADDER[rankIdx(score)], label = practice ? '패턴 연습  ·  ' + practiceCleared + '개' : rk.name + '  ·  ' + t.toFixed(1) + '초';
-    if (compact) {
-      ctx.font = Math.round(clamp(H * 0.1, 34, 60)) + 'px "Black Han Sans", sans-serif';
-      const scW = Math.max(ctx.measureText(String(score)).width, ctx.measureText('00').width);
-      ctx.font = '700 ' + fs + 'px "Noto Sans KR", sans-serif';
-      const lw = ctx.measureText(label).width + 20 + fs * 1.7, lx = W / 2 - scW / 2 - 14 - lw, ly = SA.t + 10 + clamp(H * 0.1, 34, 60) * 0.5 - (fs + 10) / 2 + 2;
-      ctx.fillStyle = 'rgba(30,24,12,0.5)'; rrp(ctx, lx, ly, lw, fs + 10, (fs + 10) / 2); ctx.fill();
-      ctx.textAlign = 'left'; ctx.fillStyle = rk.color; ctx.fillText(label, lx + fs * 1.6 + 6, ly + 5);
-      emblem(ctx, lx + fs * 0.85, ly + (fs + 10) / 2, fs * 2, rk.tier);
-      ctx.textAlign = 'center';
-    } else {
-    ctx.font = '700 ' + fs + 'px "Noto Sans KR", sans-serif';
-    const ly = SA.t + 16 + clamp(H * 0.13, 44, 84), lw = ctx.measureText(label).width + 22 + fs * 1.6;
-    ctx.fillStyle = 'rgba(30,24,12,0.62)'; rrp(ctx, W / 2 - lw / 2, ly - 4, lw, fs + 10, (fs + 10) / 2); ctx.fill();
-    ctx.fillStyle = rk.color; ctx.fillText(label, W / 2 + fs * 0.7, ly);
-    emblem(ctx, W / 2 - lw / 2 + fs * 0.9, ly + fs * 0.45, fs * 2.3, rk.tier);
-    }
+    drawTier(label, rk, compact);
   }
   if (tut && state === 'play') {
     const msgs = mode === 'touch'
@@ -1559,12 +1625,15 @@ function draw(now) {
     ctx.fillStyle = 'rgba(25,18,8,0.62)'; rrp(ctx, W / 2 - tw / 2, ty - fs2, tw, fs2 * 2, fs2); ctx.fill();
     ctx.fillStyle = tut.step === 3 ? '#7fe3ff' : '#ffffff'; ctx.fillText(msg, W / 2, ty);
     if (tut.step === 0 && mode === 'touch') { const JR = JOY_R(), jh = joyHome(), jx = jh.x, jy = jh.y, pu = Math.sin(now * 6) * 6; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(jx, jy, JR * 0.5 + pu, 0, Math.PI * 2); ctx.stroke(); }
-    if (tut.step === 3) { const db2 = actBtn(), br2 = mode === 'touch' ? db2.r : db2.r * 0.85, bx2 = mode === 'touch' ? db2.x : W - SA.r - br2 - 22, by2 = mode === 'touch' ? db2.y : H - SA.b - br2 - 18; ctx.strokeStyle = '#7fe3ff'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(bx2, by2, br2 + 10 + Math.sin(now * 6) * 5, 0, Math.PI * 2); ctx.stroke(); }
+    if (tut.step === 3) { const db2 = actBtn(), br2 = db2.r, bx2 = db2.x, by2 = db2.y; ctx.strokeStyle = '#7fe3ff'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(bx2, by2, br2 + 10 + Math.sin(now * 6) * 5, 0, Math.PI * 2); ctx.stroke(); }
     ctx.globalAlpha = 1;
   }
-  if (state === 'play' || state === 'pause') {
+  if (state === 'play' || state === 'pause') drawControls(now, mode === 'touch');
+  if (state === 'uiedit') drawEdit(now);
+}
+function drawControls(now, touch) {
     const db = actBtn(), ready = gauge >= 1 && accelT <= 0, active = accelT > 0;
-    if (mode === 'touch') {
+    if (touch) {
       const JR = JOY_R();
       if (joy) {
         const dx = joy.x - joy.ox, dy = joy.y - joy.oy, l = Math.hypot(dx, dy), k = l > JR ? JR / l : 1;
@@ -1572,12 +1641,11 @@ function draw(now) {
         glowCircle(joy.ox + dx * k, joy.oy + dy * k, JR * 0.4, '#ffffff', 0.55);
       } else {
         const jh = joyHome();
-        ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(jh.x, jh.y, JR, 0, Math.PI * 2); ctx.stroke();
-        glowCircle(jh.x, jh.y, JR * 0.4, '#ffffff', 0.2);
+        ctx.strokeStyle = state === 'uiedit' ? 'rgba(255,255,255,0.7)' : 'rgba(255,255,255,0.28)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(jh.x, jh.y, JR, 0, Math.PI * 2); ctx.stroke();
+        glowCircle(jh.x, jh.y, JR * 0.4, '#ffffff', state === 'uiedit' ? 0.45 : 0.2);
       }
     }
-    const br = mode === 'touch' ? db.r : db.r * 0.85;
-    const bx = mode === 'touch' ? db.x : W - SA.r - br - 22, by = mode === 'touch' ? db.y : H - SA.b - br - 18;
+    const br = db.r, bx = db.x, by = db.y;
     const pulse = ready ? 1 + Math.sin(now * 6) * 0.06 : 1;
     glowCircle(bx, by, br, '#1e1a10', ready || active ? 0.45 : 0.25);
     glowCircle(bx, by, br * (1 + btnFlash) * pulse, active ? AFX[skinIdx].ghost : ready ? '#3fd0ff' : '#ffffff', ready || active ? 0.35 : 0.06);
@@ -1589,13 +1657,124 @@ function draw(now) {
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillStyle = ready || active ? '#eaf6ff' : 'rgba(234,246,255,0.6)';
     ctx.font = '900 ' + Math.round(br * (ready || active ? 0.34 : 0.38)) + 'px "Noto Sans KR", sans-serif';
-    ctx.fillText(active ? accelT.toFixed(1) : ready ? '초가속' : Math.floor(gauge * 100) + '%', bx, by - (mode === 'touch' ? 0 : br * 0.12));
-    if (mode !== 'touch') {
+    ctx.fillText(active ? accelT.toFixed(1) : ready ? '초가속' : Math.floor(gauge * 100) + '%', bx, by - (touch ? 0 : br * 0.12));
+    if (!touch) {
       ctx.font = '700 ' + Math.round(br * 0.27) + 'px "Noto Sans KR", sans-serif';
       ctx.fillStyle = 'rgba(234,246,255,0.55)'; ctx.fillText('Space', bx, by + br * 0.32);
     }
-  }
 }
+/* ---------- UI 배치 편집 화면 ---------- */
+let edSel = 'joy', edDrag = null;
+function edRects() {
+  const jh = joyHome(), JR = JOY_R(), db = actBtn(), tr = tierRect || { x: 0, y: 0, w: 0, h: 0 };
+  return {
+    joy: { x: jh.x - JR, y: jh.y - JR, w: JR * 2, h: JR * 2, cx: jh.x, cy: jh.y },
+    btn: { x: db.x - db.r, y: db.y - db.r, w: db.r * 2, h: db.r * 2, cx: db.x, cy: db.y },
+    tier: { x: tr.x, y: tr.y, w: tr.w, h: tr.h, cx: tr.x + tr.w / 2, cy: tr.y + tr.h / 2 }
+  };
+}
+function drawEdit(now) {
+  const compact = mode === 'touch';
+  ctx.fillStyle = 'rgba(25,18,8,0.25)'; ctx.fillRect(0, 0, W, H);
+  /* 왼쪽 · 오른쪽 경계 */
+  ctx.save(); ctx.setLineDash([8, 8]); ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(W / 2, 0); ctx.lineTo(W / 2, H); ctx.stroke(); ctx.restore();
+  /* 점수 자리 (참고용) */
+  const sz = compact ? clamp(H * 0.1, 34, 60) : clamp(H * 0.13, 44, 84);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.lineJoin = 'round';
+  ctx.font = Math.round(sz) + 'px "Black Han Sans", sans-serif';
+  ctx.globalAlpha = 0.55; ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(30,22,10,0.75)';
+  ctx.strokeText('0', W / 2, SA.t + 10); ctx.fillStyle = '#ffffff'; ctx.fillText('0', W / 2, SA.t + 10); ctx.globalAlpha = 1;
+  const keepS = score; score = 0;
+  drawTier(LADDER[0].name + '  ·  12.3초', LADDER[0], compact);
+  score = keepS;
+  const kg = gauge, ka = accelT; gauge = 0.75; accelT = 0;
+  drawControls(now, true);
+  gauge = kg; accelT = ka;
+  const rs = edRects(), r = rs[edSel], pad = 8;
+  ctx.save(); ctx.setLineDash([10, 6]); ctx.lineDashOffset = -now * 30; ctx.strokeStyle = '#ff7a1a'; ctx.lineWidth = 3;
+  rrp(ctx, r.x - pad, r.y - pad, r.w + pad * 2, r.h + pad * 2, 14); ctx.stroke(); ctx.restore();
+}
+function edPick(x, y) {
+  const rs = edRects();
+  let best = null, bd = 1e9;
+  for (const k of ['tier', 'btn', 'joy']) {
+    const r = rs[k], m = 16;
+    if (x >= r.x - m && x <= r.x + r.w + m && y >= r.y - m && y <= r.y + r.h + m) {
+      const d = Math.hypot(x - r.cx, y - r.cy); if (d < bd) { bd = d; best = k; }
+    }
+  }
+  return best;
+}
+function edMaterialize(k) {
+  if (UIL[k]) return;
+  const r = edRects()[k];
+  UIL[k] = { x: r.cx / W, y: r.cy / H, s: 1 };
+}
+function edPlace() {
+  const pn = document.querySelector('.edPanel'); if (!pn) return;
+  const pw = pn.offsetWidth, ph = pn.offsetHeight, px = (W - pw) / 2, rs = edRects();
+  const cands = [(H - ph) / 2, SA.t + 8, H - SA.b - ph - 8];
+  let bestT = cands[0], bo = 1e18;
+  for (const top of cands) {
+    let o = 0;
+    for (const k in rs) { const r = rs[k], m = 12;
+      const ix = Math.max(0, Math.min(px + pw, r.x + r.w + m) - Math.max(px, r.x - m)), iy = Math.max(0, Math.min(top + ph, r.y + r.h + m) - Math.max(top, r.y - m));
+      o += ix * iy; }
+    if (o < bo - 1) { bo = o; bestT = top; }
+  }
+  pn.style.top = Math.round(bestT) + 'px';
+}
+const ED_NAME = { joy: '조이스틱', btn: '초가속 버튼', tier: '티어 표시' };
+function edSync() {
+  $('edName').textContent = ED_NAME[edSel];
+  const v = Math.round(uiS(edSel) * 100);
+  $('edSize').value = v; $('edSizeV').textContent = v + '%';
+  document.querySelectorAll('#edTabs button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === edSel)));
+  edPlace();
+}
+function openUiEdit() {
+  $('setOv').classList.add('hidden'); $('title').classList.add('hidden');
+  $('uiEd').classList.remove('hidden'); state = 'uiedit'; draw(performance.now() / 1000); edSync();
+}
+function closeUiEdit() {
+  store.set('ui', UIL); $('uiEd').classList.add('hidden'); state = 'title';
+  $('setOv').classList.remove('hidden');
+}
+$('uiEd').addEventListener('pointerdown', e => {
+  if (e.target !== $('uiEd')) return;
+  const k = edPick(e.clientX, e.clientY); if (!k) return;
+  e.preventDefault(); edSel = k; edMaterialize(k); edSync();
+  const r = edRects()[k];
+  edDrag = { id: e.pointerId, dx: r.cx - e.clientX, dy: r.cy - e.clientY };
+  $('uiEd').classList.add('dragging');
+  try { $('uiEd').setPointerCapture(e.pointerId); } catch (er) {}
+});
+$('uiEd').addEventListener('pointermove', e => {
+  if (!edDrag || e.pointerId !== edDrag.id) return;
+  UIL[edSel].x = (e.clientX + edDrag.dx) / W; UIL[edSel].y = (e.clientY + edDrag.dy) / H;
+  /* 제한된 위치로 다시 맞춰 둬서 손을 떼도 튀지 않게 */
+  const r = edRects()[edSel]; if (edSel !== 'tier') { UIL[edSel].x = r.cx / W; UIL[edSel].y = r.cy / H; }
+});
+const edEnd = e => { if (edDrag && e.pointerId === edDrag.id) { edDrag = null; $('uiEd').classList.remove('dragging'); store.set('ui', UIL); edPlace(); } };
+$('uiEd').addEventListener('pointerup', edEnd); $('uiEd').addEventListener('pointercancel', edEnd);
+$('edSize').addEventListener('input', () => { edMaterialize(edSel); UIL[edSel].s = +$('edSize').value / 100; $('edSizeV').textContent = $('edSize').value + '%'; store.set('ui', UIL); edPlace(); });
+document.querySelectorAll('#edTabs button').forEach(b => b.addEventListener('click', () => { edSel = b.dataset.k; edSync(); }));
+$('edReset').addEventListener('click', () => { UIL = {}; store.set('ui', UIL); edSync(); sfx.click(); });
+$('edDone').addEventListener('click', () => { sfx.click(); closeUiEdit(); });
+/* ---------- 설정 화면 ---------- */
+function syncSettings() {
+  $('sfxR').value = Math.round(sfxVol * 100); $('sfxV').textContent = Math.round(sfxVol * 100);
+  $('musR').value = Math.round(musVol * 100); $('musV').textContent = Math.round(musVol * 100);
+}
+function openSettings() { syncSettings(); $('title').classList.add('hidden'); $('setOv').classList.remove('hidden'); }
+function closeSettings() { $('setOv').classList.add('hidden'); paintTitle(); $('title').classList.remove('hidden'); }
+$('setBtn').addEventListener('click', () => { audio(); sfx.click(); openSettings(); });
+$('setClose').addEventListener('click', () => { sfx.click(); closeSettings(); });
+$('uiEditBtn').addEventListener('click', () => { sfx.click(); openUiEdit(); });
+$('sfxR').addEventListener('input', () => { sfxVol = +$('sfxR').value / 100; store.set('sfxVol', sfxVol); applyVol(); store.set('soundMode', soundMode); syncSettings(); });
+$('sfxR').addEventListener('change', () => { audio(); sfx.click(); });
+$('musR').addEventListener('input', () => { musVol = +$('musR').value / 100; store.set('musVol', musVol); applyVol(); store.set('soundMode', soundMode); syncSettings(); });
 
 /* ---------- 루프 ---------- */
 let last = performance.now(), acc = 0;
