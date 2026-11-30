@@ -98,6 +98,20 @@ body[data-mode=touch] #pauseBtn::before{width:14px;height:15px;border-left-width
 #edTabs button[aria-pressed="true"]{background:var(--orange);color:#1f1205}
 .edPanel .big{min-width:120px;min-height:44px;font-size:18px}
 .edPanel .ghost{min-height:44px;font-size:16px}
+
+.rlist{width:min(560px,100%);max-height:min(52vh,420px);overflow:auto;display:flex;flex-direction:column;gap:4px;padding:4px;border-radius:14px;background:rgba(25,18,8,.45);touch-action:pan-y;-webkit-overflow-scrolling:touch}
+.rrow{display:grid;grid-template-columns:2.4em 30px 1fr auto 4.2em;align-items:center;gap:10px;padding:6px 12px;border-radius:10px;font-weight:700;font-size:clamp(15px,4.3vh,18px);text-align:left}
+.rrow:nth-child(odd){background:rgba(255,255,255,.05)}
+.rrow b{color:var(--quiet);text-align:right}
+.rrow:nth-child(1) b{color:#ffd45a}.rrow:nth-child(2) b{color:#d9e2ea}.rrow:nth-child(3) b{color:#e0a46a}
+.rrow img{width:30px;height:30px}
+.rn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rs{font-family:"Black Han Sans",sans-serif;font-weight:400}
+.rrow small{color:var(--quiet);text-align:right}
+.rrow.me{background:rgba(255,122,26,.35)!important;outline:2px solid var(--orange)}
+.rmsg{padding:18px;color:var(--quiet);font-weight:700}
+#nickIn{width:min(320px,100%);font:700 22px "Noto Sans KR",sans-serif;padding:10px 14px;border-radius:12px;border:2px solid rgba(255,255,255,.35);background:rgba(25,18,8,.6);color:var(--ink);text-align:center;user-select:text;-webkit-user-select:text;touch-action:manipulation}
+#nickIn:focus{outline:none;border-color:var(--orange)}
 </style>
 </head>
 <body data-mode="kb">
@@ -115,7 +129,7 @@ body[data-mode=touch] #pauseBtn::before{width:14px;height:15px;border-left-width
     <div class="rank" id="tRank"><span class="badge" id="tBadge">티어 없음</span><div class="next" id="tNext"></div></div>
     <button class="big" id="startBtn">시작</button>
     <div class="hint" id="tHint"></div>
-    <div class="row"><span id="tBest"></span><button class="ghost" id="practiceBtn">패턴 연습</button><button class="ghost" id="skinBtn">스킨 · <span id="skinNow">기본</span></button></div>
+    <div class="row"><span id="tBest"></span><button class="ghost" id="rankBtn">랭킹</button><button class="ghost" id="practiceBtn">패턴 연습</button><button class="ghost" id="skinBtn">스킨 · <span id="skinNow">기본</span></button></div>
   </div>
 </div>
 
@@ -124,6 +138,7 @@ body[data-mode=touch] #pauseBtn::before{width:14px;height:15px;border-left-width
     <div class="logo" style="font-size:clamp(28px,8vh,44px)">설정</div>
     <label class="sl"><span>효과음</span><input type="range" id="sfxR" min="0" max="100" step="5"><b id="sfxV"></b></label>
     <label class="sl"><span>배경음</span><input type="range" id="musR" min="0" max="100" step="5"><b id="musV"></b></label>
+    <button class="ghost" id="nameBtn">랭킹 이름 · 정하기</button>
     <button class="ghost" id="uiEditBtn">조작 UI 위치 · 크기 조정</button>
     <button class="ghost" id="setClose">닫기</button>
   </div>
@@ -138,6 +153,24 @@ body[data-mode=touch] #pauseBtn::before{width:14px;height:15px;border-left-width
   </div>
 </div>
 
+<div class="ov hidden" id="rankOv">
+  <div class="card">
+    <div class="logo" style="font-size:clamp(28px,8vh,44px)">랭킹</div>
+    <div class="rlist" id="rankList"></div>
+    <div class="next" id="rankMe"></div>
+    <div class="row"><button class="ghost" id="nickBtn">닉네임 정하기</button><button class="ghost" id="rankClose">닫기</button></div>
+  </div>
+</div>
+
+<div class="ov hidden" id="nickOv" style="z-index:8;background:rgba(25,18,8,.88)">
+  <div class="card">
+    <div class="logo" style="font-size:clamp(26px,7vh,40px)">랭킹 이름</div>
+    <input id="nickIn" type="text" maxlength="8" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="닉네임">
+    <div class="next" id="nickErr"></div>
+    <div class="row"><button class="big" id="nickOk">저장</button><button class="ghost" id="nickCancel">취소</button></div>
+  </div>
+</div>
+
 <div class="ov hidden" id="result">
   <div class="card">
     <div class="lab">이번 판 점수 <span id="rNew" class="newbest hidden">신기록</span></div>
@@ -145,6 +178,7 @@ body[data-mode=touch] #pauseBtn::before{width:14px;height:15px;border-left-width
     <div class="rank"><span class="badge lg" id="rBadge"></span><div class="bar"><i id="rBar"></i></div><div class="next" id="rNext"></div></div>
     <div class="promo hidden" id="rPromo"></div>
     <div class="row" id="rMeta"></div>
+    <div class="row" id="rRank"></div>
     <div class="row"><button class="big" id="againBtn">다시하기</button><button class="ghost" id="homeBtn">처음으로</button></div>
     <div class="hint kbOnly" id="rHint">Space · Enter로 다시하기</div>
   </div>
@@ -835,6 +869,8 @@ addEventListener('keydown', e => {
   } else if (state === 'pause') {
     if (k === 'escape' || k === 'p' || ((k === ' ' || k === 'enter') && !e.repeat)) resume();
   } else if (state === 'uiedit') { if (k === 'escape' || k === 'enter') closeUiEdit(); }
+  else if (!$('nickOv').classList.contains('hidden')) { return; }
+  else if (!$('rankOv').classList.contains('hidden')) { if (k === 'escape') closeRanks(); }
   else if (!$('setOv').classList.contains('hidden')) { if (k === 'escape') closeSettings(); }
   else if (!$('skinOv').classList.contains('hidden')) { if (k === 'escape') closeSkins(); }
   else if ((state === 'title' || state === 'result') && (k === ' ' || k === 'enter') && !e.repeat) start(state === 'result' && practice);
@@ -1092,7 +1128,7 @@ function showResult() {
     $('rScore').textContent = practiceCleared;
     $('rNew').classList.add('hidden'); $('rPromo').classList.add('hidden');
     $('rMeta').textContent = '패턴 연습 · 피한 패턴 ' + practiceCleared + '개 · 기록에는 반영되지 않아요';
-    setBadge($('rBadge'), null, '연습 모드', '#e3d6bb'); $('rBar').style.width = '0%'; $('rNext').textContent = PATTERN_NAME[PRACTICE_ORDER[(practiceIdx + 5) % 6]] + '에서 끝났어요';
+    setBadge($('rBadge'), null, '연습 모드', '#e3d6bb'); $('rBar').style.width = '0%'; $('rNext').textContent = PATTERN_NAME[PRACTICE_ORDER[(practiceIdx + PRACTICE_ORDER.length - 1) % PRACTICE_ORDER.length]] + '에서 끝났어요';
     $('result').classList.remove('hidden');
     setTimeout(() => { if (state === 'result') $('againBtn').focus({ preventScroll: true }); }, 50);
     return;
@@ -1100,9 +1136,10 @@ function showResult() {
   if (tut || !store.get('tutDone', false)) store.set('tutDone', true); tut = null;
   const prevBest = best, isNew = score > best;
   plays++;
-  if (isNew) best = score;
+  if (isNew) { best = score; bestRun = +t.toFixed(1); store.set('bestRun', bestRun); }
   bestTime = Math.max(bestTime, t);
   store.set('best', best); store.set('bestTime', bestTime); store.set('plays', plays);
+  resultRank(isNew);
   const ri = rankIdx(score), r = LADDER[ri];
   $('rScore').textContent = score;
   $('rNew').classList.toggle('hidden', !isNew);
@@ -1177,6 +1214,124 @@ $('homeBtn').addEventListener('click', home);
 $('resumeBtn').addEventListener('click', resume);
 $('quitBtn').addEventListener('click', home);
 $('pauseBtn').addEventListener('click', pause);
+
+/* ---------- 온라인 랭킹 (Supabase) ----------
+   RANK_URL / RANK_KEY가 비어 있으면 랭킹 화면에 '준비 중'만 보인다.
+   기기마다 무작위 ID를 하나 만들어 두고, 최고 기록이 바뀔 때만 서버에 보낸다. */
+const RANK_URL = '';
+const RANK_KEY = '';
+const rankOn = () => !!(RANK_URL && RANK_KEY);
+let bestRun = store.get('bestRun', bestTime);
+let devId = store.get('dev', null);
+if (!devId) {
+  devId = (window.crypto && crypto.randomUUID) ? crypto.randomUUID()
+    : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); });
+  store.set('dev', devId);
+}
+let nick = store.get('nick', ''), myRank = store.get('myRank', 0);
+function sbHeaders() {
+  const h = { apikey: RANK_KEY, 'Content-Type': 'application/json' };
+  if (RANK_KEY.startsWith('eyJ')) h.Authorization = 'Bearer ' + RANK_KEY;
+  return h;
+}
+async function sbRpc(fn, body) {
+  const r = await fetch(RANK_URL.replace(/\/$/, '') + '/rest/v1/rpc/' + fn, { method: 'POST', headers: sbHeaders(), body: JSON.stringify(body) });
+  if (!r.ok) throw new Error(r.status + ' ' + await r.text());
+  return r.json();
+}
+async function sbTop() {
+  const r = await fetch(RANK_URL.replace(/\/$/, '') + '/rest/v1/players?select=name,best,best_time&best=gt.0&order=best.desc,best_time.asc&limit=50', { headers: sbHeaders() });
+  if (!r.ok) throw new Error(r.status + ' ' + await r.text());
+  return r.json();
+}
+async function submitBest() {
+  if (!rankOn() || !nick || !plays) return null;
+  try {
+    const r = await sbRpc('submit_score', { p_device: devId, p_score: best, p_time: bestRun });
+    myRank = +r || 0; store.set('myRank', myRank); store.set('pending', false);
+    return myRank;
+  } catch (e) { store.set('pending', true); return null; }
+}
+/* 결과 화면 아래 한 줄: 랭킹 순위 또는 닉네임 등록 버튼 */
+function resultRank(isNew) {
+  const el = $('rRank'); el.innerHTML = '';
+  if (!rankOn()) return;
+  if (!nick) {
+    const b = document.createElement('button'); b.className = 'ghost'; b.textContent = '랭킹 이름 정하고 올리기';
+    b.addEventListener('click', () => openNick(true)); el.append(b); return;
+  }
+  const sp = document.createElement('span'); el.append(sp);
+  if (isNew || store.get('pending', false)) {
+    sp.textContent = '랭킹에 올리는 중…';
+    submitBest().then(r => { sp.textContent = r ? '전체 랭킹 ' + r + '위' + (isNew ? ' · 최고 기록 등록!' : '') : '지금은 랭킹 서버에 연결할 수 없어요 · 다음에 다시 올릴게요'; });
+  } else sp.textContent = myRank ? '전체 랭킹 ' + myRank + '위 (최고 기록 ' + best + '점)' : '';
+}
+let nickThen = false;
+function openNick(fromResult) {
+  nickThen = fromResult;
+  $('nickIn').value = nick; $('nickErr').textContent = '2~8글자 · 다른 사람과 겹치지 않는 이름이어야 해요'; $('nickErr').style.color = '';
+  $('nickOv').classList.remove('hidden');
+  setTimeout(() => $('nickIn').focus(), 30);
+}
+function closeNick() { $('nickOv').classList.add('hidden'); }
+let nickBusy = false;
+async function saveNick() {
+  if (nickBusy) return;
+  const v = $('nickIn').value.trim().replace(/\s+/g, ' '), err = $('nickErr');
+  const bad = m => { err.textContent = m; err.style.color = '#ff9a8a'; };
+  if (v.length < 2 || v.length > 8) return bad('이름은 2~8글자로 정해 주세요');
+  if (v === nick) { closeNick(); return; }
+  if (!rankOn()) return bad('랭킹 서버 연결을 준비하고 있어요');
+  nickBusy = true; err.textContent = '확인하는 중…'; err.style.color = '';
+  let res = null;
+  try { res = await sbRpc('set_name', { p_device: devId, p_name: v }); } catch (e) { res = 'net'; }
+  nickBusy = false;
+  if (res === 'taken') return bad('이미 다른 사람이 쓰는 이름이에요');
+  if (res !== 'ok') return bad(res === 'bad' ? '이름은 2~8글자로 정해 주세요' : '서버에 연결하지 못했어요. 잠시 뒤 다시 해 주세요');
+  nick = v; store.set('nick', nick); closeNick(); sfx.click(); syncSettings();
+  if (plays) { store.set('pending', true); await submitBest(); }
+  if (nickThen && state === 'result') resultRank(false);
+  if (!$('rankOv').classList.contains('hidden')) loadRanks();
+}
+function rankRow(i, name, sc, tm, me) {
+  const row = document.createElement('div'); row.className = 'rrow' + (me ? ' me' : '');
+  const no = document.createElement('b'); no.textContent = i;
+  const im = document.createElement('img'); im.src = emblemURL(LADDER[rankIdx(sc)].tier); im.alt = '';
+  const nm = document.createElement('span'); nm.className = 'rn'; nm.textContent = name;
+  const scv = document.createElement('span'); scv.className = 'rs'; scv.textContent = sc + '점';
+  const tv = document.createElement('small'); tv.textContent = (+tm).toFixed(1) + '초';
+  row.append(no, im, nm, scv, tv); return row;
+}
+async function loadRanks() {
+  const list = $('rankList'), meEl = $('rankMe'); list.innerHTML = ''; meEl.textContent = '';
+  $('nickBtn').textContent = nick ? '이름 바꾸기' : '랭킹 이름 정하기';
+  if (!rankOn()) { list.innerHTML = '<div class="rmsg">랭킹 서버 연결을 준비하고 있어요</div>'; return; }
+  list.innerHTML = '<div class="rmsg">불러오는 중…</div>';
+  if (nick && store.get('pending', false)) await submitBest();
+  try {
+    const rows = await sbTop(); list.innerHTML = '';
+    if (!rows.length) list.innerHTML = '<div class="rmsg">아직 기록이 없어요. 첫 번째 주인공이 되어 보세요!</div>';
+    let meIn = false;
+    rows.forEach((r, i) => {
+      const me = !!nick && r.name === nick && r.best === best;
+      if (me) meIn = true;
+      list.append(rankRow(i + 1, r.name, r.best, r.best_time, me));
+    });
+    if (nick && plays) {
+      if (!meIn) { const r = await submitBest(); meEl.textContent = r ? '내 순위 ' + r + '위 · ' + best + '점' : ''; }
+      else meEl.textContent = myRank ? '내 순위 ' + myRank + '위' : '';
+      const mine = list.querySelector('.me'); if (mine) mine.scrollIntoView({ block: 'center' });
+    } else if (!nick) meEl.textContent = '설정에서 랭킹 이름을 정하면 내 최고 기록이 올라가요';
+  } catch (e) { list.innerHTML = '<div class="rmsg">랭킹을 불러오지 못했어요. 인터넷 연결을 확인해 주세요</div>'; }
+}
+function openRanks() { $('title').classList.add('hidden'); $('rankOv').classList.remove('hidden'); loadRanks(); }
+function closeRanks() { $('rankOv').classList.add('hidden'); paintTitle(); $('title').classList.remove('hidden'); }
+$('rankBtn').addEventListener('click', () => { audio(); sfx.click(); openRanks(); });
+$('rankClose').addEventListener('click', () => { sfx.click(); closeRanks(); });
+$('nickBtn').addEventListener('click', () => openNick(false));
+$('nickOk').addEventListener('click', saveNick);
+$('nickCancel').addEventListener('click', closeNick);
+$('nickIn').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') saveNick(); if (e.key === 'Escape') closeNick(); });
 
 /* ---------- 업데이트 ---------- */
 function auraTick(dt) {
@@ -1827,6 +1982,7 @@ $('edReset').addEventListener('click', () => { UIL = {}; store.set('ui', UIL); e
 $('edDone').addEventListener('click', () => { sfx.click(); closeUiEdit(); });
 /* ---------- 설정 화면 ---------- */
 function syncSettings() {
+  if ($('nameBtn')) $('nameBtn').textContent = '랭킹 이름 · ' + (nick || '정하기');
   $('sfxR').value = Math.round(sfxVol * 100); $('sfxV').textContent = Math.round(sfxVol * 100);
   $('musR').value = Math.round(musVol * 100); $('musV').textContent = Math.round(musVol * 100);
 }
@@ -1835,6 +1991,7 @@ function closeSettings() { $('setOv').classList.add('hidden'); paintTitle(); $('
 $('setBtn').addEventListener('click', () => { audio(); sfx.click(); openSettings(); });
 $('setClose').addEventListener('click', () => { sfx.click(); closeSettings(); });
 $('uiEditBtn').addEventListener('click', () => { sfx.click(); openUiEdit(); });
+$('nameBtn').addEventListener('click', () => { sfx.click(); openNick(false); });
 $('sfxR').addEventListener('input', () => { sfxVol = +$('sfxR').value / 100; store.set('sfxVol', sfxVol); applyVol(); store.set('soundMode', soundMode); syncSettings(); });
 $('sfxR').addEventListener('change', () => { audio(); sfx.click(); });
 $('musR').addEventListener('input', () => { musVol = +$('musR').value / 100; store.set('musVol', musVol); applyVol(); store.set('soundMode', soundMode); syncSettings(); });
