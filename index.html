@@ -79,6 +79,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .phone{width:44px;height:76px;border:3px solid var(--cyan);border-radius:10px;animation:rot 1.8s ease-in-out infinite}
 @keyframes rot{0%,25%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
 @media (prefers-reduced-motion:reduce){.promo,.phone{animation:none}}
+
+body[data-mode=touch] #pauseBtn{width:40px;height:40px;border-radius:11px;opacity:.7}
+body[data-mode=touch] #pauseBtn::before{width:14px;height:15px;border-left-width:4px;border-right-width:4px}
 </style>
 </head>
 <body data-mode="kb">
@@ -687,8 +690,9 @@ function checkRotate() {
 const playerSpeed = () => Math.max(W, H) / 3.2;
 const TURN = 16, VTURN = 20;
 const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
-const JOY_R = () => clamp(H * 0.17, 54, 80);
-const actBtn = () => { const r = clamp(H * 0.14, 44, 64); return { x: W - SA.r - r - 28, y: H - SA.b - r - 24, r }; };
+const JOY_R = () => clamp(H * 0.115, 38, 56);
+const joyHome = () => { const JR = JOY_R(); return { x: SA.l + JR + 18, y: H - SA.b - JR - 14 }; };
+const actBtn = () => { const r = clamp(H * 0.09, 30, 44); return { x: W - SA.r - r - 18, y: H - SA.b - r - 14, r }; };
 
 /* ---------- 상태 ---------- */
 let state = 'title';
@@ -1519,30 +1523,42 @@ function draw(now) {
 
   /* HUD */
   if (state === 'play' || state === 'pause' || state === 'dead') {
-    const sz = clamp(H * 0.13, 44, 84) * (1 + pop * 0.18);
+    const compact = mode === 'touch';
+    const sz = (compact ? clamp(H * 0.1, 34, 60) : clamp(H * 0.13, 44, 84)) * (1 + pop * 0.18);
     ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.lineJoin = 'round';
     ctx.font = Math.round(sz) + 'px "Black Han Sans", sans-serif';
     ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(30,22,10,0.75)';
     ctx.strokeText(String(score), W / 2, SA.t + 10);
     ctx.fillStyle = '#ffffff'; ctx.fillText(String(score), W / 2, SA.t + 10);
-    const fs = Math.round(clamp(H * 0.048, 16, 21));
-    ctx.font = '700 ' + fs + 'px "Noto Sans KR", sans-serif';
+    const fs = Math.round(compact ? clamp(H * 0.04, 13, 17) : clamp(H * 0.048, 16, 21));
     const rk = LADDER[rankIdx(score)], label = practice ? '패턴 연습  ·  ' + practiceCleared + '개' : rk.name + '  ·  ' + t.toFixed(1) + '초';
+    if (compact) {
+      ctx.font = Math.round(clamp(H * 0.1, 34, 60)) + 'px "Black Han Sans", sans-serif';
+      const scW = Math.max(ctx.measureText(String(score)).width, ctx.measureText('00').width);
+      ctx.font = '700 ' + fs + 'px "Noto Sans KR", sans-serif';
+      const lw = ctx.measureText(label).width + 20 + fs * 1.7, lx = W / 2 - scW / 2 - 14 - lw, ly = SA.t + 10 + clamp(H * 0.1, 34, 60) * 0.5 - (fs + 10) / 2 + 2;
+      ctx.fillStyle = 'rgba(30,24,12,0.5)'; rrp(ctx, lx, ly, lw, fs + 10, (fs + 10) / 2); ctx.fill();
+      ctx.textAlign = 'left'; ctx.fillStyle = rk.color; ctx.fillText(label, lx + fs * 1.6 + 6, ly + 5);
+      emblem(ctx, lx + fs * 0.85, ly + (fs + 10) / 2, fs * 2, rk.tier);
+      ctx.textAlign = 'center';
+    } else {
+    ctx.font = '700 ' + fs + 'px "Noto Sans KR", sans-serif';
     const ly = SA.t + 16 + clamp(H * 0.13, 44, 84), lw = ctx.measureText(label).width + 22 + fs * 1.6;
     ctx.fillStyle = 'rgba(30,24,12,0.62)'; rrp(ctx, W / 2 - lw / 2, ly - 4, lw, fs + 10, (fs + 10) / 2); ctx.fill();
     ctx.fillStyle = rk.color; ctx.fillText(label, W / 2 + fs * 0.7, ly);
     emblem(ctx, W / 2 - lw / 2 + fs * 0.9, ly + fs * 0.45, fs * 2.3, rk.tier);
+    }
   }
   if (tut && state === 'play') {
     const msgs = mode === 'touch'
       ? ['왼쪽 화면을 누르고 끌어서 움직여요', '빨간 표시 쪽에서 공격이 날아와요 · 피하면 +1', '계속 피하면 오른쪽 아래 게이지가 차요', '게이지가 찼어요! 오른쪽을 탭하면 초가속', '좋아요! 이제 최대한 오래 버텨 보세요']
       : ['WASD·방향키 또는 우클릭으로 움직여요', '빨간 표시 쪽에서 공격이 날아와요 · 피하면 +1', '계속 피하면 오른쪽 아래 게이지가 차요', '게이지가 찼어요! Space를 누르면 초가속', '좋아요! 이제 최대한 오래 버텨 보세요'];
-    const msg = msgs[tut.step], fa = Math.min(1, tut.t / 0.25), fs2 = Math.round(clamp(H * 0.05, 16, 22));
+    const msg = msgs[tut.step], fa = Math.min(1, tut.t / 0.25), fs2 = Math.round(mode === 'touch' ? clamp(H * 0.04, 13, 17) : clamp(H * 0.05, 16, 22));
     ctx.globalAlpha = fa; ctx.font = '700 ' + fs2 + 'px "Noto Sans KR", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    const tw = ctx.measureText(msg).width + 36, ty = H * 0.74 - (1 - fa) * 8;
-    ctx.fillStyle = 'rgba(25,18,8,0.78)'; rrp(ctx, W / 2 - tw / 2, ty - fs2, tw, fs2 * 2, fs2); ctx.fill();
+    const tw = ctx.measureText(msg).width + 36, ty = (mode === 'touch' ? H - SA.b - fs2 - 12 : H * 0.74) - (1 - fa) * 8;
+    ctx.fillStyle = 'rgba(25,18,8,0.62)'; rrp(ctx, W / 2 - tw / 2, ty - fs2, tw, fs2 * 2, fs2); ctx.fill();
     ctx.fillStyle = tut.step === 3 ? '#7fe3ff' : '#ffffff'; ctx.fillText(msg, W / 2, ty);
-    if (tut.step === 0 && mode === 'touch') { const JR = JOY_R(), jx = SA.l + JR + 36, jy = H - SA.b - JR - 28, pu = Math.sin(now * 6) * 6; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(jx, jy, JR * 0.5 + pu, 0, Math.PI * 2); ctx.stroke(); }
+    if (tut.step === 0 && mode === 'touch') { const JR = JOY_R(), jh = joyHome(), jx = jh.x, jy = jh.y, pu = Math.sin(now * 6) * 6; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(jx, jy, JR * 0.5 + pu, 0, Math.PI * 2); ctx.stroke(); }
     if (tut.step === 3) { const db2 = actBtn(), br2 = mode === 'touch' ? db2.r : db2.r * 0.85, bx2 = mode === 'touch' ? db2.x : W - SA.r - br2 - 22, by2 = mode === 'touch' ? db2.y : H - SA.b - br2 - 18; ctx.strokeStyle = '#7fe3ff'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(bx2, by2, br2 + 10 + Math.sin(now * 6) * 5, 0, Math.PI * 2); ctx.stroke(); }
     ctx.globalAlpha = 1;
   }
@@ -1552,19 +1568,18 @@ function draw(now) {
       const JR = JOY_R();
       if (joy) {
         const dx = joy.x - joy.ox, dy = joy.y - joy.oy, l = Math.hypot(dx, dy), k = l > JR ? JR / l : 1;
-        glowCircle(joy.ox, joy.oy, JR, '#1e1a10', 0.18);
-        ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(joy.ox, joy.oy, JR, 0, Math.PI * 2); ctx.stroke();
-        glowCircle(joy.ox + dx * k, joy.oy + dy * k, JR * 0.42, '#ffffff', 0.85);
+        ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(joy.ox, joy.oy, JR, 0, Math.PI * 2); ctx.stroke();
+        glowCircle(joy.ox + dx * k, joy.oy + dy * k, JR * 0.4, '#ffffff', 0.55);
       } else {
-        const jx = SA.l + JR + 36, jy = H - SA.b - JR - 28;
-        glowCircle(jx, jy, JR, '#1e1a10', 0.1); ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(jx, jy, JR, 0, Math.PI * 2); ctx.stroke();
-        glowCircle(jx, jy, JR * 0.42, '#ffffff', 0.35);
+        const jh = joyHome();
+        ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(jh.x, jh.y, JR, 0, Math.PI * 2); ctx.stroke();
+        glowCircle(jh.x, jh.y, JR * 0.4, '#ffffff', 0.2);
       }
     }
     const br = mode === 'touch' ? db.r : db.r * 0.85;
     const bx = mode === 'touch' ? db.x : W - SA.r - br - 22, by = mode === 'touch' ? db.y : H - SA.b - br - 18;
     const pulse = ready ? 1 + Math.sin(now * 6) * 0.06 : 1;
-    glowCircle(bx, by, br, '#1e1a10', 0.5);
+    glowCircle(bx, by, br, '#1e1a10', ready || active ? 0.45 : 0.25);
     glowCircle(bx, by, br * (1 + btnFlash) * pulse, active ? AFX[skinIdx].ghost : ready ? '#3fd0ff' : '#ffffff', ready || active ? 0.35 : 0.06);
     ctx.strokeStyle = 'rgba(255,255,255,0.2)'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.stroke();
