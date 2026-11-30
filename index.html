@@ -30,47 +30,47 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hi
   font:16px/1.5 "Noto Sans KR",system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
 #c{position:fixed;left:0;top:0;display:block;touch-action:none}
 html,body{height:var(--app-h,100%)}
-.ov,#safe{bottom:auto!important;right:auto!important;width:var(--app-w,100vw);height:var(--app-h,100vh)}
+.ov,#safe{bottom:auto!important;right:auto!important;width:var(--app-w,calc(100 * var(--vw, 1vw)));height:var(--app-h,calc(100 * var(--vh, 1vh)))}
 .skc canvas{display:block}
 #safe{position:fixed;inset:0;pointer-events:none;visibility:hidden;
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
   background:radial-gradient(ellipse at center,rgba(40,30,14,.28),rgba(25,18,8,.6));backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);z-index:5}
 .hidden{display:none!important}
-.card{width:min(680px,100%);max-height:100%;overflow:auto;text-align:center;display:flex;flex-direction:column;align-items:center;gap:clamp(6px,1.8vh,14px)}
-.logo{font-family:"Black Han Sans",sans-serif;font-size:clamp(46px,14vh,88px);line-height:1.05;color:var(--ink);
+.card{width:min(680px,100%);max-height:100%;overflow:auto;text-align:center;display:flex;flex-direction:column;align-items:center;gap:clamp(6px,calc(1.8 * var(--vh, 1vh)),14px)}
+.logo{font-family:"Black Han Sans",sans-serif;font-size:clamp(46px,calc(14 * var(--vh, 1vh)),88px);line-height:1.05;color:var(--ink);
   text-shadow:0 4px 0 #2b2112,0 0 24px rgba(0,0,0,.35)}
-.sub{font-family:"Black Han Sans",sans-serif;font-size:clamp(15px,4vh,22px);letter-spacing:.32em;color:var(--orange);text-shadow:0 2px 0 #2b2112;margin-top:-4px;padding-left:.32em}
+.sub{font-family:"Black Han Sans",sans-serif;font-size:clamp(15px,calc(4 * var(--vh, 1vh)),22px);letter-spacing:.32em;color:var(--orange);text-shadow:0 2px 0 #2b2112;margin-top:-4px;padding-left:.32em}
 .rank{display:flex;flex-direction:column;align-items:center;gap:8px;width:min(380px,100%)}
-.badge{display:inline-flex;align-items:center;gap:8px;padding:4px 14px;border-radius:999px;border:2px solid currentColor;font-weight:900;font-size:clamp(17px,5vh,23px);background:rgba(25,18,8,.55)}
+.badge{display:inline-flex;align-items:center;gap:8px;padding:4px 14px;border-radius:999px;border:2px solid currentColor;font-weight:900;font-size:clamp(17px,calc(5 * var(--vh, 1vh)),23px);background:rgba(25,18,8,.55)}
 .badge img{width:1.9em;height:1.9em;margin:-.45em -.1em -.45em -.35em;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
 .skc .emb{width:1.6em;height:1.6em;vertical-align:-.45em;margin-right:2px}
-.badge.lg{font-size:clamp(22px,7vh,34px);padding:6px 22px}
+.badge.lg{font-size:clamp(22px,calc(7 * var(--vh, 1vh)),34px);padding:6px 22px}
 .bar{width:100%;height:9px;border-radius:6px;background:rgba(255,255,255,.1);overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:currentColor;border-radius:6px;transition:width .6s ease}
-.next{font-size:clamp(15px,4.2vh,18px);color:var(--quiet);font-weight:700}
+.next{font-size:clamp(15px,calc(4.2 * var(--vh, 1vh)),18px);color:var(--quiet);font-weight:700}
 .skgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;width:min(640px,100%)}
-.skc{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px 8px;border-radius:14px;background:rgba(25,18,8,.55);border:3px solid transparent;color:var(--ink);font-weight:700;font-size:clamp(13px,3.6vh,15px)}
-.skc canvas{width:clamp(52px,16vh,88px);height:clamp(52px,16vh,88px)}
+.skc{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px 8px;border-radius:14px;background:rgba(25,18,8,.55);border:3px solid transparent;color:var(--ink);font-weight:700;font-size:clamp(13px,calc(3.6 * var(--vh, 1vh)),15px)}
+.skc canvas{width:clamp(52px,calc(16 * var(--vh, 1vh)),88px);height:clamp(52px,calc(16 * var(--vh, 1vh)),88px)}
 #skinClose{position:fixed;top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));z-index:6;background:rgba(30,24,12,.7)}
-.skc small{font-size:clamp(11px,3.2vh,13px);color:var(--quiet);font-weight:700}
+.skc small{font-size:clamp(11px,calc(3.2 * var(--vh, 1vh)),13px);color:var(--quiet);font-weight:700}
 .skc[aria-pressed="true"]{border-color:var(--orange);background:rgba(25,18,8,.75)}
 .skc[aria-pressed="true"] small{color:var(--orange)}
 .skc.lock canvas{filter:grayscale(1) brightness(.55)}
 .skc.lock{color:var(--quiet)}
 button{font:inherit;cursor:pointer;border:0;touch-action:manipulation}
-.big{min-width:240px;min-height:clamp(52px,14vh,64px);padding:0 30px;border-radius:16px;background:var(--orange);color:#1f1205;font-weight:900;font-size:clamp(20px,6vh,26px);
+.big{min-width:240px;min-height:clamp(52px,calc(14 * var(--vh, 1vh)),64px);padding:0 30px;border-radius:16px;background:var(--orange);color:#1f1205;font-weight:900;font-size:clamp(20px,calc(6 * var(--vh, 1vh)),26px);
   box-shadow:0 4px 0 #a54608,0 8px 24px rgba(0,0,0,.3)}
 .big:active{transform:scale(.97)}
-.ghost{min-height:clamp(46px,12vh,56px);padding:0 20px;border-radius:14px;background:rgba(255,255,255,.18);color:var(--ink);font-weight:700;font-size:clamp(16px,4.6vh,19px)}
+.ghost{min-height:clamp(46px,calc(12 * var(--vh, 1vh)),56px);padding:0 20px;border-radius:14px;background:rgba(255,255,255,.18);color:var(--ink);font-weight:700;font-size:clamp(16px,calc(4.6 * var(--vh, 1vh)),19px)}
 button:focus-visible{outline:3px solid #fff;outline-offset:3px}
-.row{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;color:var(--quiet);font-size:clamp(15px,4.4vh,18px);font-weight:700}
-.hint{font-size:clamp(14px,4vh,17px);color:var(--quiet);max-width:640px;font-weight:700}
-.lab{font-size:clamp(16px,4.6vh,20px);color:var(--quiet);font-weight:700}
-.num{font-family:"Black Han Sans",sans-serif;font-size:clamp(64px,20vh,120px);line-height:1;color:var(--ink);text-shadow:0 4px 0 #2b2112}
-.newbest{display:inline-block;margin-left:6px;padding:2px 10px;border-radius:8px;background:var(--red);color:#fff;font-size:clamp(13px,3.8vh,16px);font-weight:900;vertical-align:middle}
-.promo{font-family:"Black Han Sans",sans-serif;font-size:clamp(24px,7.5vh,38px);line-height:1.15;animation:promo .7s cubic-bezier(.2,1.6,.4,1) both}
-.promo small{display:block;font-family:"Noto Sans KR";font-weight:700;font-size:clamp(14px,4vh,17px);color:var(--quiet);margin-top:2px}
+.row{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;color:var(--quiet);font-size:clamp(15px,calc(4.4 * var(--vh, 1vh)),18px);font-weight:700}
+.hint{font-size:clamp(14px,calc(4 * var(--vh, 1vh)),17px);color:var(--quiet);max-width:640px;font-weight:700}
+.lab{font-size:clamp(16px,calc(4.6 * var(--vh, 1vh)),20px);color:var(--quiet);font-weight:700}
+.num{font-family:"Black Han Sans",sans-serif;font-size:clamp(64px,calc(20 * var(--vh, 1vh)),120px);line-height:1;color:var(--ink);text-shadow:0 4px 0 #2b2112}
+.newbest{display:inline-block;margin-left:6px;padding:2px 10px;border-radius:8px;background:var(--red);color:#fff;font-size:clamp(13px,calc(3.8 * var(--vh, 1vh)),16px);font-weight:900;vertical-align:middle}
+.promo{font-family:"Black Han Sans",sans-serif;font-size:clamp(24px,calc(7.5 * var(--vh, 1vh)),38px);line-height:1.15;animation:promo .7s cubic-bezier(.2,1.6,.4,1) both}
+.promo small{display:block;font-family:"Noto Sans KR";font-weight:700;font-size:clamp(14px,calc(4 * var(--vh, 1vh)),17px);color:var(--quiet);margin-top:2px}
 @keyframes promo{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
 #pauseBtn{position:fixed;top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));width:54px;height:54px;border-radius:14px;
   background:rgba(30,24,12,.55);color:var(--ink);z-index:4;display:grid;place-items:center}
@@ -85,22 +85,22 @@ body[data-mode=touch] #pauseBtn::before{width:14px;height:15px;border-left-width
 
 #setBtn{position:absolute;top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));width:50px;height:50px;border-radius:14px;
   background:rgba(30,24,12,.55);color:var(--ink);display:grid;place-items:center;z-index:2}
-.sl{display:grid;grid-template-columns:6.5em 1fr 3em;align-items:center;gap:12px;width:min(440px,100%);font-weight:700;color:var(--quiet);font-size:clamp(15px,4.4vh,18px)}
+.sl{display:grid;grid-template-columns:6.5em 1fr 3em;align-items:center;gap:12px;width:min(440px,100%);font-weight:700;color:var(--quiet);font-size:clamp(15px,calc(4.4 * var(--vh, 1vh)),18px)}
 .sl b{color:var(--ink);text-align:right}
 .sl input{width:100%;height:30px;accent-color:var(--orange);touch-action:none}
-#uiEd{position:fixed;left:0;top:0;width:var(--app-w,100vw);height:var(--app-h,100vh);z-index:7;touch-action:none}
-.edPanel{position:absolute;left:50%;top:30%;transform:translateX(-50%);width:min(460px,64vw);display:flex;flex-direction:column;align-items:center;gap:10px;
+#uiEd{position:fixed;left:0;top:0;width:var(--app-w,calc(100 * var(--vw, 1vw)));height:var(--app-h,calc(100 * var(--vh, 1vh)));z-index:7;touch-action:none}
+.edPanel{position:absolute;left:50%;top:30%;transform:translateX(-50%);width:min(460px,calc(64 * var(--vw, 1vw)));display:flex;flex-direction:column;align-items:center;gap:10px;
   padding:14px 18px;border-radius:18px;background:rgba(30,24,12,.82);color:var(--ink);transition:opacity .15s}
 #uiEd.dragging .edPanel{opacity:.15;pointer-events:none}
-.edHint{font-size:clamp(13px,3.8vh,15px);color:var(--quiet);font-weight:700;text-align:center}
+.edHint{font-size:clamp(13px,calc(3.8 * var(--vh, 1vh)),15px);color:var(--quiet);font-weight:700;text-align:center}
 #edTabs{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
-#edTabs button{padding:6px 12px;border-radius:10px;background:rgba(255,255,255,.14);color:var(--ink);font-weight:700;font-size:clamp(14px,4vh,16px)}
+#edTabs button{padding:6px 12px;border-radius:10px;background:rgba(255,255,255,.14);color:var(--ink);font-weight:700;font-size:clamp(14px,calc(4 * var(--vh, 1vh)),16px)}
 #edTabs button[aria-pressed="true"]{background:var(--orange);color:#1f1205}
 .edPanel .big{min-width:120px;min-height:44px;font-size:18px}
 .edPanel .ghost{min-height:44px;font-size:16px}
 
-.rlist{width:min(560px,100%);max-height:min(52vh,420px);overflow:auto;display:flex;flex-direction:column;gap:4px;padding:4px;border-radius:14px;background:rgba(25,18,8,.45);touch-action:pan-y;-webkit-overflow-scrolling:touch}
-.rrow{display:grid;grid-template-columns:2.4em 30px 1fr auto 4.2em;align-items:center;gap:10px;padding:6px 12px;border-radius:10px;font-weight:700;font-size:clamp(15px,4.3vh,18px);text-align:left}
+.rlist{width:min(560px,100%);max-height:min(calc(52 * var(--vh, 1vh)),420px);overflow:auto;display:flex;flex-direction:column;gap:4px;padding:4px;border-radius:14px;background:rgba(25,18,8,.45);touch-action:pan-y;-webkit-overflow-scrolling:touch}
+.rrow{display:grid;grid-template-columns:2.4em 30px 1fr auto 4.2em;align-items:center;gap:10px;padding:6px 12px;border-radius:10px;font-weight:700;font-size:clamp(15px,calc(4.3 * var(--vh, 1vh)),18px);text-align:left}
 .rrow:nth-child(odd){background:rgba(255,255,255,.05)}
 .rrow b{color:var(--quiet);text-align:right}
 .rrow:nth-child(1) b{color:#ffd45a}.rrow:nth-child(2) b{color:#d9e2ea}.rrow:nth-child(3) b{color:#e0a46a}
@@ -112,6 +112,9 @@ body[data-mode=touch] #pauseBtn::before{width:14px;height:15px;border-left-width
 .rmsg{padding:18px;color:var(--quiet);font-weight:700}
 #nickIn{width:min(320px,100%);font:700 22px "Noto Sans KR",sans-serif;padding:10px 14px;border-radius:12px;border:2px solid rgba(255,255,255,.35);background:rgba(25,18,8,.6);color:var(--ink);text-align:center;user-select:text;-webkit-user-select:text;touch-action:manipulation}
 #nickIn:focus{outline:none;border-color:var(--orange)}
+
+body.rot{position:fixed;left:0;top:0;width:var(--app-w);height:var(--app-h);transform-origin:0 0;overflow:hidden}
+body.rot #pauseBtn,body.rot #setBtn{top:12px;right:max(14px,env(safe-area-inset-bottom))}
 </style>
 </head>
 <body data-mode="kb">
@@ -135,7 +138,7 @@ body[data-mode=touch] #pauseBtn::before{width:14px;height:15px;border-left-width
 
 <div class="ov hidden" id="setOv">
   <div class="card">
-    <div class="logo" style="font-size:clamp(28px,8vh,44px)">설정</div>
+    <div class="logo" style="font-size:clamp(28px,calc(8 * var(--vh, 1vh)),44px)">설정</div>
     <label class="sl"><span>효과음</span><input type="range" id="sfxR" min="0" max="100" step="5"><b id="sfxV"></b></label>
     <label class="sl"><span>배경음</span><input type="range" id="musR" min="0" max="100" step="5"><b id="musV"></b></label>
     <button class="ghost" id="nameBtn">랭킹 이름 · 정하기</button>
@@ -155,7 +158,7 @@ body[data-mode=touch] #pauseBtn::before{width:14px;height:15px;border-left-width
 
 <div class="ov hidden" id="rankOv">
   <div class="card">
-    <div class="logo" style="font-size:clamp(28px,8vh,44px)">랭킹</div>
+    <div class="logo" style="font-size:clamp(28px,calc(8 * var(--vh, 1vh)),44px)">랭킹</div>
     <div class="rlist" id="rankList"></div>
     <div class="next" id="rankMe"></div>
     <div class="row"><button class="ghost" id="nickBtn">닉네임 정하기</button><button class="ghost" id="rankClose">닫기</button></div>
@@ -164,7 +167,7 @@ body[data-mode=touch] #pauseBtn::before{width:14px;height:15px;border-left-width
 
 <div class="ov hidden" id="nickOv" style="z-index:8;background:rgba(25,18,8,.88)">
   <div class="card">
-    <div class="logo" style="font-size:clamp(26px,7vh,40px)">랭킹 이름</div>
+    <div class="logo" style="font-size:clamp(26px,calc(7 * var(--vh, 1vh)),40px)">랭킹 이름</div>
     <input id="nickIn" type="text" maxlength="8" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="닉네임">
     <div class="next" id="nickErr"></div>
     <div class="row"><button class="big" id="nickOk">저장</button><button class="ghost" id="nickCancel">취소</button></div>
@@ -186,7 +189,7 @@ body[data-mode=touch] #pauseBtn::before{width:14px;height:15px;border-left-width
 
 <div class="ov hidden" id="skinOv">
   <div class="card">
-    <div class="logo" style="font-size:clamp(28px,8vh,44px)">스킨</div>
+    <div class="logo" style="font-size:clamp(28px,calc(8 * var(--vh, 1vh)),44px)">스킨</div>
     <div class="next">찍어 본 최고 티어에 따라 오라가 열려요</div>
     <div class="skgrid" id="skinGrid"></div>
     <button class="ghost" id="skinClose">닫기</button>
@@ -195,7 +198,7 @@ body[data-mode=touch] #pauseBtn::before{width:14px;height:15px;border-left-width
 
 <div class="ov hidden" id="pause">
   <div class="card">
-    <div class="logo" style="font-size:clamp(32px,10vh,52px)">일시정지</div>
+    <div class="logo" style="font-size:clamp(32px,calc(10 * var(--vh, 1vh)),52px)">일시정지</div>
     <button class="big" id="resumeBtn">계속하기</button>
     <button class="ghost" id="quitBtn">처음으로</button>
   </div>
@@ -725,26 +728,38 @@ function rrp(c, x, y, w, h, r) {
 let P = null;
 /* iOS 홈 화면 앱은 가로일 때 innerHeight가 상태바만큼 짧게 나오는 버그가 있어 화면 크기를 직접 씀 */
 const IOS_APP = (navigator.standalone === true) || (/iP(hone|od|ad)/.test(navigator.userAgent) && matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches);
+/* 폰을 세로로 들고 있어도 게임은 항상 가로: 화면 전체를 90도 돌려서 그린다 */
+let ROT = false;
 function viewSize() {
   let w = innerWidth, h = innerHeight;
   if (IOS_APP && screen.width && screen.height) {
     const a = Math.max(screen.width, screen.height), b = Math.min(screen.width, screen.height);
     if (w > h) { w = a; h = b; } else { w = b; h = a; }
   }
-  return { w, h };
+  ROT = coarse && h > w;
+  return ROT ? { w: h, h: w } : { w, h };
 }
+/* 돌린 화면에서의 터치 좌표 → 게임 좌표 */
+const PX = e => ROT ? e.clientY : e.clientX;
+const PY = e => ROT ? H - e.clientX : e.clientY;
 function resize() {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   const vs = viewSize(); W = vs.w; H = vs.h;
   document.documentElement.style.setProperty('--app-w', W + 'px');
   document.documentElement.style.setProperty('--app-h', H + 'px');
+  document.documentElement.style.setProperty('--vh', H / 100 + 'px');
+  document.documentElement.style.setProperty('--vw', W / 100 + 'px');
+  document.body.classList.toggle('rot', ROT);
+  document.body.style.transform = ROT ? 'translateX(' + H + 'px) rotate(90deg)' : '';
   GH = H / SE; AW = Math.round(W * 1.8); AD = GH * 1.8;
   cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
   cv.style.width = W + 'px'; cv.style.height = H + 'px';
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   U = clamp(Math.min(W, H) / 100, 3.2, 6);
   const cs = getComputedStyle($('safe'));
-  SA = { t: parseFloat(cs.paddingTop) || 0, r: parseFloat(cs.paddingRight) || 0, b: parseFloat(cs.paddingBottom) || 0, l: parseFloat(cs.paddingLeft) || 0 };
+  const st = parseFloat(cs.paddingTop) || 0, sr = parseFloat(cs.paddingRight) || 0, sb = parseFloat(cs.paddingBottom) || 0, sl = parseFloat(cs.paddingLeft) || 0;
+  /* 돌린 화면: 세로 화면의 위(노치)는 게임의 왼쪽, 아래(홈 막대)는 오른쪽이 된다 */
+  SA = ROT ? { t: sr, r: sb, b: sl, l: st } : { t: st, r: sr, b: sb, l: sl };
   buildModels();
   buildBg(dpr);
   if (P) { P.r = G.R; P.hr = 2.8 * U; clampP(); updateCam(0, true); }
@@ -881,26 +896,26 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && sta
 const toGround = (cx, cy) => ({ x: cx + cam.x, y: cy / SE + cam.y });
 cv.addEventListener('pointerdown', e => {
   if (e.pointerType === 'mouse') {
-    const g = toGround(e.clientX, e.clientY); mouse.x = g.x; mouse.y = g.y;
+    const g = toGround(PX(e), PY(e)); mouse.x = g.x; mouse.y = g.y;
     if (e.button === 2 && state === 'play') { mouse.rmb = true; setTarget(g.x, g.y, true); }
     return;
   }
   if (state !== 'play') return;
   e.preventDefault();
-  if (e.clientX < W / 2) {
+  if (PX(e) < W / 2) {
     if (!joy) {
-      const jh = joyHome(), near = Math.hypot(e.clientX - jh.x, e.clientY - jh.y) < JOY_R() * 1.6;
-      joy = { id: e.pointerId, ox: near ? jh.x : e.clientX, oy: near ? jh.y : e.clientY, x: e.clientX, y: e.clientY }; moveSrc = 'joy'; moveTarget = null;
+      const jh = joyHome(), near = Math.hypot(PX(e) - jh.x, PY(e) - jh.y) < JOY_R() * 1.6;
+      joy = { id: e.pointerId, ox: near ? jh.x : PX(e), oy: near ? jh.y : PY(e), x: PX(e), y: PY(e) }; moveSrc = 'joy'; moveTarget = null;
     }
   } else accel();
 });
 addEventListener('pointermove', e => {
   if (e.pointerType === 'mouse') {
-    const g = toGround(e.clientX, e.clientY); mouse.x = g.x; mouse.y = g.y;
+    const g = toGround(PX(e), PY(e)); mouse.x = g.x; mouse.y = g.y;
     if (mouse.rmb && state === 'play') setTarget(g.x, g.y, false);
     return;
   }
-  if (joy && e.pointerId === joy.id) { joy.x = e.clientX; joy.y = e.clientY; }
+  if (joy && e.pointerId === joy.id) { joy.x = PX(e); joy.y = PY(e); }
 });
 const release = e => {
   if (e.pointerType === 'mouse') { if (e.button === 2 || !(e.buttons & 2)) mouse.rmb = false; return; }
@@ -1961,16 +1976,16 @@ function closeUiEdit() {
 }
 $('uiEd').addEventListener('pointerdown', e => {
   if (e.target !== $('uiEd')) return;
-  const k = edPick(e.clientX, e.clientY); if (!k) return;
+  const k = edPick(PX(e), PY(e)); if (!k) return;
   e.preventDefault(); edSel = k; edMaterialize(k); edSync();
   const r = edRects()[k];
-  edDrag = { id: e.pointerId, dx: r.cx - e.clientX, dy: r.cy - e.clientY };
+  edDrag = { id: e.pointerId, dx: r.cx - PX(e), dy: r.cy - PY(e) };
   $('uiEd').classList.add('dragging');
   try { $('uiEd').setPointerCapture(e.pointerId); } catch (er) {}
 });
 $('uiEd').addEventListener('pointermove', e => {
   if (!edDrag || e.pointerId !== edDrag.id) return;
-  UIL[edSel].x = (e.clientX + edDrag.dx) / W; UIL[edSel].y = (e.clientY + edDrag.dy) / H;
+  UIL[edSel].x = (PX(e) + edDrag.dx) / W; UIL[edSel].y = (PY(e) + edDrag.dy) / H;
   /* 제한된 위치로 다시 맞춰 둬서 손을 떼도 튀지 않게 */
   const r = edRects()[edSel]; if (edSel !== 'tier') { UIL[edSel].x = r.cx / W; UIL[edSel].y = r.cy / H; }
 });
