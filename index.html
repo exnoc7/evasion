@@ -28,7 +28,9 @@ LAYOUT: 화면보다 넓은 맵을 카메라가 따라감, 위 가운데 점수,
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;overscroll-behavior:none;
   font:16px/1.5 "Noto Sans KR",system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
-#c{position:fixed;inset:0;display:block;touch-action:none}
+#c{position:fixed;left:0;top:0;display:block;touch-action:none}
+html,body{height:var(--app-h,100%)}
+.ov,#safe{bottom:auto!important;right:auto!important;width:var(--app-w,100vw);height:var(--app-h,100vh)}
 .skc canvas{display:block}
 #safe{position:fixed;inset:0;pointer-events:none;visibility:hidden;
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
@@ -639,9 +641,22 @@ function rrp(c, x, y, w, h, r) {
 
 /* ---------- 화면 크기 ---------- */
 let P = null;
+/* iOS 홈 화면 앱은 가로일 때 innerHeight가 상태바만큼 짧게 나오는 버그가 있어 화면 크기를 직접 씀 */
+const IOS_APP = (navigator.standalone === true) || (/iP(hone|od|ad)/.test(navigator.userAgent) && matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches);
+function viewSize() {
+  let w = innerWidth, h = innerHeight;
+  if (IOS_APP && screen.width && screen.height) {
+    const a = Math.max(screen.width, screen.height), b = Math.min(screen.width, screen.height);
+    if (w > h) { w = a; h = b; } else { w = b; h = a; }
+  }
+  return { w, h };
+}
 function resize() {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
-  W = innerWidth; H = innerHeight; GH = H / SE; AW = Math.round(W * 1.8); AD = GH * 1.8;
+  const vs = viewSize(); W = vs.w; H = vs.h;
+  document.documentElement.style.setProperty('--app-w', W + 'px');
+  document.documentElement.style.setProperty('--app-h', H + 'px');
+  GH = H / SE; AW = Math.round(W * 1.8); AD = GH * 1.8;
   cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
   cv.style.width = W + 'px'; cv.style.height = H + 'px';
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1581,7 +1596,8 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 addEventListener('resize', resize);
-addEventListener('orientationchange', () => setTimeout(resize, 200));
+addEventListener('orientationchange', () => { [80, 300, 700].forEach(d => setTimeout(resize, d)); });
+setTimeout(resize, 300); setTimeout(resize, 1000);
 document.body.dataset.mode = mode;
 resize(); paintTitle();
 requestAnimationFrame(frame);
