@@ -1,0 +1,39 @@
+{
+  "name": "evasion-desktop",
+  "productName": "회피의 달인",
+  "version": "1.0.0",
+  "description": "회피의 달인 · Master of Evasion",
+  "author": "exnoc7",
+  "main": "main.js",
+  "private": true,
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "io.github.exnoc7.evasion",
+    "productName": "회피의 달인",
+    "files": ["main.js", "app/**/*"],
+    "directories": { "output": "dist", "buildResources": "build" },
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "회피의 달인",
+      "artifactName": "Evasion-Setup-${version}.${ext}"
+    },
+    "mac": {
+      "target": [{ "target": "dmg", "arch": ["universal"] }],
+      "icon": "build/icon.png",
+      "category": "public.app-category.games",
+      "identity": "-",
+      "artifactName": "Evasion-${version}-mac.${ext}"
+    }
+  }
+}
