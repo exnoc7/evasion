@@ -979,13 +979,13 @@ function scoreOnce(g, near) {
 /* ---------- 상위 티어 전용 패턴: 패턴이 나오는 동안에는 다른 공격이 오지 않는다 ---------- */
 let tut = null;
 let practice = false, practiceIdx = 0, practiceCleared = 0;
-const PRACTICE_ORDER = ['ring', 'grid', 'twin', 'sweep', 'spiral', 'carpet'];
-const PATTERN_NAME = { ring: '탄막 링', grid: '레이저 격자', twin: '쌍둥이 미사일', sweep: '회전 레이저', spiral: '나선 탄막', carpet: '융단 폭격' };
-let sweeps = [], special = null, specialCd = 0, quiet = 0, unlockD = false, unlockM = false;
+const PRACTICE_ORDER = ['ring', 'grid', 'cluster', 'twin', 'carpet', 'sweep', 'spiral', 'cluster'];
+const PATTERN_NAME = { ring: '탄막 링', grid: '레이저 격자', twin: '쌍둥이 미사일', sweep: '회전 레이저', spiral: '나선 탄막', carpet: '융단 폭격', cluster: '파편 폭탄' };
+let bombs = [], sweeps = [], special = null, specialCd = 0, quiet = 0, unlockD = false, unlockM = false;
 const RING_SP = () => boltSpeed() * 0.62;
 function startSpecial() {
   const R = G.R, master = score >= 300;
-  const pool = master ? ['ring', 'grid', 'twin', 'sweep', 'spiral', 'carpet', 'sweep', 'spiral', 'carpet'] : ['ring', 'grid', 'twin'];
+  const pool = master ? ['ring', 'grid', 'twin', 'carpet', 'sweep', 'spiral', 'sweep', 'spiral', 'cluster', 'cluster', 'cluster'] : ['ring', 'grid', 'twin', 'carpet', 'cluster', 'cluster'];
   const kind = practice ? PRACTICE_ORDER[practiceIdx++ % PRACTICE_ORDER.length] : pool[Math.random() * pool.length | 0];
   if (practice) texts.push({ x: W / 2, y: H * 0.34, s: PATTERN_NAME[kind], t: 0, c: '#ffffff', big: true });
   let dur = 3;
@@ -1018,6 +1018,12 @@ function startSpecial() {
     const a = Math.random() * Math.PI * 2, d = 5 * R;
     special = { kind, t: 0, dur: 1.0 + 3.2 + 1.6, ex: P.x + Math.cos(a) * d, ey: P.y + Math.sin(a) * d, acc: 0, ang: Math.random() * 6, g: { size: 1e9 } };
     return;
+  } else if (kind === 'cluster') {
+    /* 파편 폭탄: 화면 밖에서 포물선으로 날아와 떨어진 자리에서 사방으로 파편이 퍼진다.
+       떨어질 자리는 미리 표시되고, 다음 폭탄은 앞 폭탄이 터진 뒤 그때 위치를 노린다 */
+    const n = master ? 3 : 2;
+    for (let i = 0; i < n; i++) bombs.push({ i, w0: 0.5 + i * 1.25, wt: 0, fly: false, ft: 1.25, t: 0, aimed: false, shards: master ? 16 : 14 });
+    dur = 0.5 + (n - 1) * 1.25 + 1.25 + 2.4;
   } else if (kind === 'carpet') {
     const g = { size: 7 }, a = Math.random() * Math.PI, step = 2.6 * R;
     for (let i = 0; i < 7; i++) {
@@ -1055,7 +1061,7 @@ function updateSpecial(dt, wd) {
   specialCd -= wd;
   if (specialCd <= 1.3 && quiet <= 0 && specialCd > 0) quiet = specialCd;
   if (specialCd <= 0) {
-    if (missiles.length || lasers.length || blasts.some(k => !k.done)) { quiet = 0.3; return; }
+    if (missiles.length || lasers.length || bombs.length || blasts.some(k => !k.done)) { quiet = 0.3; return; }
     startSpecial();
   }
 }
@@ -1074,7 +1080,7 @@ function start(prac) {
   practice = prac === true; practiceIdx = 0; practiceCleared = 0;
   P = { x: AW / 2, y: AD / 2, r: G.R, hr: 2.8 * U, ang: Math.PI / 2, walk: 0, moving: false, run: 0, idle: 0, px: null, py: null };
   clampP(); updateCam(0, true);
-  bolts = []; blasts = []; lasers = []; missiles = []; parts = []; trailGhosts = []; shocks = []; sweeps = []; special = null; specialCd = 0; quiet = 0; unlockD = false; unlockM = false; texts = []; ghosts = []; trail = []; clickFx = [];
+  bolts = []; blasts = []; lasers = []; missiles = []; parts = []; trailGhosts = []; shocks = []; sweeps = []; bombs = []; special = null; specialCd = 0; quiet = 0; unlockD = false; unlockM = false; texts = []; ghosts = []; trail = []; clickFx = [];
   t = 0; score = 0; spawnT = 1.5; gauge = practice ? 1 : 0; accelT = 0; shake = 0; slow = 0; pop = 0;
   if (practice) specialCd = 1.5;
   moveTarget = null; joy = null; keys.clear();
@@ -1331,6 +1337,36 @@ function update(dt) {
   }
   missiles = missiles.filter(m => !m.dead);
 
+  for (const k of bombs) {
+    if (!k.aimed) {
+      k.wt += wd;
+      if (k.wt >= k.w0 - 0.5) {
+        /* 떨어질 자리를 정하고 0.5초 동안 땅에 먼저 보여준 뒤 발사 */
+        k.aimed = true;
+        const off = Math.random() * 2 * U, oa = Math.random() * Math.PI * 2;
+        k.tx = clamp(P.x + Math.cos(oa) * off, 0, AW); k.ty = clamp(P.y + Math.sin(oa) * off, 0, AD);
+        const la = Math.random() * Math.PI * 2, ld = Math.max(W, GH) * 0.75;
+        k.sx = k.tx + Math.cos(la) * ld; k.sy = k.ty + Math.sin(la) * ld; k.rot = Math.random() * Math.PI * 2;
+      }
+      continue;
+    }
+    if (!k.fly) { k.wt += wdAt(Math.hypot(k.tx - P.x, k.ty - P.y)); if (k.wt >= k.w0) { k.fly = true; sfx.launch(); } continue; }
+    k.t += wdAt(Math.hypot(k.tx - P.x, k.ty - P.y));
+    if (k.t >= k.ft) {
+      k.dead = true; sfx.boom(); buzz(12); shake = Math.max(shake, 5);
+      burst(k.tx, k.ty, 0.4 * G.R, '#ffb020', 12, 0.6);
+      blasts.push({ x: k.tx, y: k.ty, R: 6 * U, w: 1, wt: 1, boom: 0.32, done: true, spin: 0 });
+      const d = Math.hypot(P.x - k.tx, P.y - k.ty);
+      if (d < 6 * U + P.hr * 0.5) { die(); return; }
+      const g = { size: k.shards }, v = boltSpeed() * 0.5;
+      for (let i = 0; i < k.shards; i++) {
+        const a = k.rot + i / k.shards * Math.PI * 2;
+        bolts.push({ x: k.tx + Math.cos(a) * 2 * U, y: k.ty + Math.sin(a) * 2 * U, sx: k.tx, sy: k.ty, dx: Math.cos(a), dy: Math.sin(a), v, r: 1.4 * U, w0: 0, wt: 0, fly: true, min: 1e9, passed: false, dead: false, grp: g, shard: true, spin: Math.random() * 6 });
+      }
+    }
+  }
+  bombs = bombs.filter(k => !k.dead);
+
   for (const k of blasts) {
     if (!k.done) {
       k.wt += wdAt(Math.hypot(k.x - P.x, k.y - P.y) - k.R);
@@ -1465,6 +1501,21 @@ function draw(now) {
   for (const b of bolts) if (b.fly) groundEllipse(b.x, b.y, 1.6 * U, '#3c2a12', 0.25);
   for (const k of blasts) if (!k.done) { const p = Math.min(1, k.wt / k.w); groundEllipse(k.x, k.y, (1.5 + 2.5 * p) * U, '#3c2a12', 0.15 + 0.3 * p); }
   for (const m of missiles) if (m.fly) groundEllipse(m.x, m.y, 4.5 * U, '#3c2a12', 0.25);
+  for (const k of bombs) {
+    if (!k.aimed) continue;
+    const p = k.fly ? 0.35 + 0.65 * Math.min(1, k.t / k.ft) : 0.35 * Math.min(1, (k.wt - (k.w0 - 0.5)) / 0.5), yy = sy(k.ty), rr = 6 * U;
+    ctx.fillStyle = 'rgba(232,50,30,' + (0.1 + 0.22 * p).toFixed(3) + ')';
+    ctx.beginPath(); ctx.ellipse(k.tx, yy, rr * p, rr * p * SE, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(232,50,30,0.85)'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.ellipse(k.tx, yy, rr, rr * SE, 0, 0, Math.PI * 2); ctx.stroke();
+    /* 파편이 퍼질 방향을 짧은 선으로 미리 보여 준다 */
+    ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(232,50,30,' + (0.35 + 0.4 * p).toFixed(3) + ')';
+    for (let i = 0; i < k.shards; i++) {
+      const a = k.rot + i / k.shards * Math.PI * 2, r1 = rr * 1.25, r2 = rr * (1.25 + 0.6 * p);
+      ctx.beginPath(); ctx.moveTo(k.tx + Math.cos(a) * r1, yy + Math.sin(a) * r1 * SE); ctx.lineTo(k.tx + Math.cos(a) * r2, yy + Math.sin(a) * r2 * SE); ctx.stroke();
+    }
+    if (k.fly) { const q = k.t / k.ft; groundEllipse(k.sx + (k.tx - k.sx) * q, k.sy + (k.ty - k.sy) * q, (2 + 2 * q) * U, '#3c2a12', 0.12 + 0.2 * q); }
+  }
 
   const live = P && (state === 'play' || state === 'pause');
   if (live) {
@@ -1514,6 +1565,25 @@ function draw(now) {
   }
   for (const b of bolts) {
     if (!b.fly) continue;
+    if (b.shard) {
+      /* 파편: 빙글빙글 도는 뜨거운 쇳조각 + 불씨 꼬리 */
+      const X = b.x, Y = sy(b.y, hb * 0.8), ang = b.spin + clock * 11, rr = 2.3 * U, tl = 6 * U;
+      ctx.save(); ctx.translate(X, Y); ctx.rotate(Math.atan2(b.dy * SE, b.dx));
+      const sg = ctx.createLinearGradient(-tl, 0, 0, 0);
+      sg.addColorStop(0, 'rgba(255,80,20,0)'); sg.addColorStop(1, 'rgba(255,90,30,0.7)');
+      ctx.fillStyle = sg; ctx.beginPath(); ctx.moveTo(-tl, 0); ctx.lineTo(-0.5 * U, -0.9 * U); ctx.lineTo(-0.5 * U, 0.9 * U); ctx.closePath(); ctx.fill();
+      ctx.restore();
+      glowCircle(X, Y, 3.4 * U, '#ff4a1a', 0.35);
+      ctx.save(); ctx.translate(X, Y); ctx.rotate(ang);
+      ctx.beginPath();
+      ctx.moveTo(rr, 0); ctx.lineTo(rr * 0.15, rr * 0.55); ctx.lineTo(-rr * 0.8, rr * 0.35); ctx.lineTo(-rr * 0.45, -rr * 0.2); ctx.lineTo(-rr * 0.7, -rr * 0.75); ctx.lineTo(rr * 0.3, -rr * 0.5);
+      ctx.closePath();
+      ctx.fillStyle = '#3a2418'; ctx.fill();
+      ctx.lineWidth = Math.max(1.5, 0.45 * U); ctx.strokeStyle = '#ff7a2a'; ctx.stroke();
+      ctx.fillStyle = '#ffd36a'; ctx.beginPath(); ctx.arc(rr * 0.05, 0, rr * 0.28, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      continue;
+    }
     const tl = 7 * U * 2;
     ctx.save(); ctx.translate(b.x, sy(b.y, hb)); ctx.rotate(Math.atan2(b.dy * SE, b.dx));
     const sg = ctx.createLinearGradient(-tl, 0, 0, 0);
@@ -1524,6 +1594,22 @@ function draw(now) {
     bullet3d(b);
   }
   flush(ctx);
+  for (const k of bombs) {
+    if (!k.fly) continue;
+    const q = Math.min(1, k.t / k.ft), gx = k.sx + (k.tx - k.sx) * q, gy = k.sy + (k.ty - k.sy) * q, h = 16 * G.R * 4 * q * (1 - q) + 2 * U;
+    const X = gx, Y = sy(gy, h), r = 3.4 * U;
+    /* 둥근 폭탄 몸통 + 빨간 띠 + 타들어가는 심지 */
+    const bg = ctx.createRadialGradient(X - r * 0.35, Y - r * 0.4, r * 0.1, X, Y, r);
+    bg.addColorStop(0, '#6a6f78'); bg.addColorStop(1, '#1d1f24');
+    ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(X, Y, r, 0, Math.PI * 2); ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = '#111'; ctx.stroke();
+    ctx.strokeStyle = '#e8321e'; ctx.lineWidth = Math.max(2, 0.7 * U);
+    ctx.beginPath(); ctx.ellipse(X, Y, r * 0.98, r * 0.32, 0, 0, Math.PI); ctx.stroke();
+    ctx.fillStyle = '#2a2c30'; ctx.fillRect(X - r * 0.22, Y - r * 1.25, r * 0.44, r * 0.35);
+    const fl = 0.7 + 0.3 * Math.sin(clock * 40 + k.i);
+    glowCircle(X + r * 0.15, Y - r * 1.4, 2.2 * U * fl, '#ffb020', 0.85);
+    glowCircle(X + r * 0.15, Y - r * 1.4, 0.9 * U, '#fff3d0', 1);
+  }
   for (const k of blasts) {
     if (!k.done) continue;
     const q = 1 - k.boom / 0.32, yy = sy(k.y);
