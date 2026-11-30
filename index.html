@@ -979,62 +979,28 @@ function scoreOnce(g, near) {
 /* ---------- 상위 티어 전용 패턴: 일반 공격 위에 겹쳐 나오고, 점수가 오를수록 더 자주 · 더 많이 섞인다 ---------- */
 let tut = null;
 let practice = false, practiceIdx = 0, practiceCleared = 0;
-const PRACTICE_ORDER = ['ring', 'grid', 'cluster', 'twin', 'carpet', 'sweep', 'spiral', 'cluster'];
-const PATTERN_NAME = { ring: '탄막 링', grid: '레이저 격자', twin: '쌍둥이 미사일', sweep: '회전 레이저', spiral: '나선 탄막', carpet: '융단 폭격', cluster: '파편 폭탄' };
-let gridWait = null, bombs = [], sweeps = [], special = null, specialCd = 0, quiet = 0, unlockD = false, unlockM = false;
+const PRACTICE_ORDER = ['carpet', 'cluster'];
+const PATTERN_NAME = { carpet: '융단 폭격', cluster: '파편 폭탄' };
+let bombs = [], sweeps = [], special = null, specialCd = 0, quiet = 0, unlockD = false, unlockM = false;
 const RING_SP = () => boltSpeed() * 0.62;
 /* 다이아 진입(220점) 0 → 420점 1: 특수 패턴 위에 섞이는 일반 공격 양과 특수 패턴 빈도 */
 const mixK = () => clamp((score - 220) / 200, 0, 1);
 function spawnMixed(kind) {
-  if (kind === 'grid') return;              /* 격자 안에서는 피할 칸이 좁아서 아무것도 섞지 않는다 */
+  /* 폭탄 패턴 중에는 일반 폭격만 빼고 섞는다 */
   const r = Math.random();
-  const noLaser = kind === 'sweep', noMiss = kind === 'twin', noBlast = kind === 'carpet' || kind === 'cluster';
-  if (!noMiss && r < 0.12) spawnMissile();
-  else if (!noLaser && r < 0.26) spawnLaser();
-  else if (!noBlast && r < 0.48) spawnBlast();
+  if (r < 0.14) spawnMissile();
+  else if (r < 0.32) spawnLaser();
   else if (r < 0.62) spawnBullets(3, 0.12);
   else spawnBullets(1, 0);
 }
 function startSpecial() {
   const R = G.R, master = score >= 300;
-  const pool = master ? ['ring', 'grid', 'twin', 'carpet', 'sweep', 'spiral', 'sweep', 'spiral', 'cluster', 'cluster', 'cluster'] : ['ring', 'grid', 'twin', 'carpet', 'cluster', 'cluster'];
-  /* 레이저 격자는 다른 공격이 남아 있으면 갇힐 수 있어서, 고르면 새 공격을 멈추고 화면이 빌 때까지 기다린다 */
-  if (!gridWait) gridWait = practice ? PRACTICE_ORDER[practiceIdx++ % PRACTICE_ORDER.length] : pool[Math.random() * pool.length | 0];
-  const kind = gridWait;
-  if (kind === 'grid' && (missiles.length || lasers.length || bombs.length || blasts.some(k => !k.done) || bolts.some(b => !b.passed && !b.dead))) { quiet = 0.3; return; }
-  gridWait = null;
+  /* 특수 패턴은 융단 폭격과 파편 폭탄 두 가지만. 마스터에서는 파편 폭탄이 3발로 늘어난다 */
+  const pool = ['carpet', 'cluster'];
+  const kind = practice ? PRACTICE_ORDER[practiceIdx++ % PRACTICE_ORDER.length] : pool[Math.random() * pool.length | 0];
   if (practice) texts.push({ x: W / 2, y: H * 0.34, s: PATTERN_NAME[kind], t: 0, c: '#ffffff', big: true });
   let dur = 3;
-  if (kind === 'ring') {
-    const n = 22, gap = Math.random() * n | 0, rr = Math.min(W, GH) * 0.46, g = { size: n - 3 }, v = RING_SP();
-    for (let i = 0; i < n; i++) {
-      if (Math.abs(i - gap) <= 1 || Math.abs(i - gap) >= n - 1) continue;
-      const a = i / n * Math.PI * 2, sx = P.x + Math.cos(a) * rr, sy0 = P.y + Math.sin(a) * rr;
-      bolts.push({ x: sx, y: sy0, sx, sy: sy0, dx: -Math.cos(a), dy: -Math.sin(a), v, r: 1.5 * U, w0: 1.2, wt: 0, fly: false, min: 1e9, passed: false, dead: false, grp: g, ring: true });
-    }
-    dur = 1.2 + rr / v + 0.6;
-  } else if (kind === 'grid') {
-    const g = { size: 0 }, a = Math.random() * Math.PI, gap = 3.4 * R, cross = Math.random() < 0.5;
-    const add = (ang, off) => { g.size++; lasers.push({ x: P.x - Math.sin(ang) * off, y: P.y + Math.cos(ang) * off, dx: Math.cos(ang), dy: Math.sin(ang), w: 4.5 * U, warn: 1.4, wt: 0, beam: 0, fired: false, grp: g }); };
-    for (const k of [-1, 0, 1]) add(a, k * gap);
-    if (cross) for (const k of [-1, 1]) add(a + Math.PI / 2, k * gap * 0.75);
-    dur = 2.0;
-  } else if (kind === 'twin') {
-    const g = { size: 2 }, a = Math.random() * Math.PI * 2, d = Math.max(W, GH) * 0.6;
-    for (const sd of [-1, 1]) {
-      const sx = P.x + Math.cos(a) * d * sd, sy0 = P.y + Math.sin(a) * d * sd;
-      missiles.push({ x: sx, y: sy0, sx, sy: sy0, a: Math.atan2(P.y - sy0, P.x - sx), v: playerSpeed() * 0.85, w0: 0.9, wt: 0, fly: false, life: 3.6, min: 1e9, smoke: 0, dead: false, grp: g });
-    }
-    dur = 0.9 + 3.6 + 0.4;
-  } else if (kind === 'sweep') {
-    const a0 = Math.random() * Math.PI * 2, off = 2.6 * R;
-    sweeps.push({ px: P.x + Math.cos(a0 + Math.PI) * off, py: P.y + Math.sin(a0 + Math.PI) * off, a: a0 + (Math.random() < 0.5 ? 0.9 : -0.9), om: (Math.random() < 0.5 ? 1 : -1) * 0.95, w: 4.2 * U, warn: 1.3, wt: 0, dur: 3.6, t: 0, min: 1e9 });
-    dur = 1.3 + 3.6 + 0.3;
-  } else if (kind === 'spiral') {
-    const a = Math.random() * Math.PI * 2, d = 5 * R;
-    special = { kind, t: 0, dur: 1.0 + 3.2 + 1.6, ex: P.x + Math.cos(a) * d, ey: P.y + Math.sin(a) * d, acc: 0, ang: Math.random() * 6, g: { size: 1e9 } };
-    return;
-  } else if (kind === 'cluster') {
+  if (kind === 'cluster') {
     /* 파편 폭탄: 화면 밖에서 포물선으로 날아와 떨어진 자리에서 사방으로 파편이 퍼진다.
        떨어질 자리는 미리 표시되고, 다음 폭탄은 앞 폭탄이 터진 뒤 그때 위치를 노린다 */
     const n = master ? 3 : 2;
@@ -1053,22 +1019,11 @@ function startSpecial() {
 function updateSpecial(dt, wd) {
   if (practice) { unlockD = unlockM = true; }
   if (score >= 220 && !unlockD) { unlockD = true; specialCd = 2.5; texts.push({ x: W / 2, y: H * 0.34, s: '다이아몬드 패턴 해금!', t: 0, c: '#86acff', big: true, tier: 6 }); sfx.up(); }
-  if (score >= 300 && !unlockM) { unlockM = true; specialCd = Math.min(specialCd, 2.5); texts.push({ x: W / 2, y: H * 0.34, s: '마스터 패턴 해금!', t: 0, c: '#c98cff', big: true, tier: 7 }); sfx.up(); }
+  if (score >= 300 && !unlockM) { unlockM = true; specialCd = Math.min(specialCd, 2.5); texts.push({ x: W / 2, y: H * 0.34, s: '파편 폭탄 강화!', t: 0, c: '#c98cff', big: true, tier: 7 }); sfx.up(); }
   if (!unlockD) return;
   if (special) {
     special.t += wd;
-    if (special.kind === 'spiral' && special.t > 1.0 && special.t < 4.2) {
-      special.acc += wd * 13;
-      while (special.acc >= 1) {
-        special.acc--; special.ang += 0.52;
-        for (const k of [0, Math.PI]) {
-          const a = special.ang + k, v = boltSpeed() * 0.5;
-          bolts.push({ x: special.ex, y: special.ey, sx: special.ex, sy: special.ey, dx: Math.cos(a), dy: Math.sin(a), v, r: 1.5 * U, w0: 0, wt: 0, fly: true, min: 1e9, passed: false, dead: false, grp: special.g, ring: true });
-        }
-      }
-    }
     if (special.t >= special.dur) {
-      if (special.kind === 'spiral') addScore(false);
       special = null; specialCd = practice ? 2.2 : (12 - 5 * mixK()) + Math.random() * (4 - 2 * mixK());
       if (practice) quiet = 0.8;
       if (practice) practiceCleared++;
@@ -1098,7 +1053,7 @@ function start(prac) {
   practice = prac === true; practiceIdx = 0; practiceCleared = 0;
   P = { x: AW / 2, y: AD / 2, r: G.R, hr: 2.8 * U, ang: Math.PI / 2, walk: 0, moving: false, run: 0, idle: 0, px: null, py: null };
   clampP(); updateCam(0, true);
-  bolts = []; blasts = []; lasers = []; missiles = []; parts = []; trailGhosts = []; shocks = []; sweeps = []; bombs = []; gridWait = null; special = null; specialCd = 0; quiet = 0; unlockD = false; unlockM = false; texts = []; ghosts = []; trail = []; clickFx = [];
+  bolts = []; blasts = []; lasers = []; missiles = []; parts = []; trailGhosts = []; shocks = []; sweeps = []; bombs = []; special = null; specialCd = 0; quiet = 0; unlockD = false; unlockM = false; texts = []; ghosts = []; trail = []; clickFx = [];
   t = 0; score = 0; spawnT = 1.5; gauge = practice ? 1 : 0; accelT = 0; shake = 0; slow = 0; pop = 0;
   if (practice) specialCd = 1.5;
   moveTarget = null; joy = null; keys.clear();
