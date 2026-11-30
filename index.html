@@ -728,7 +728,7 @@ function rrp(c, x, y, w, h, r) {
 let P = null;
 /* iOS 홈 화면 앱은 가로일 때 innerHeight가 상태바만큼 짧게 나오는 버그가 있어 화면 크기를 직접 씀 */
 const IOS_APP = (navigator.standalone === true) || (/iP(hone|od|ad)/.test(navigator.userAgent) && matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches);
-/* 폰을 세로로 들고 있어도 게임은 항상 가로: 화면 전체를 90도 돌려서 그린다 */
+/* (꺼 둠) 세로 화면을 90도 돌려서 그리는 방식 */
 let ROT = false;
 function viewSize() {
   let w = innerWidth, h = innerHeight;
@@ -736,7 +736,7 @@ function viewSize() {
     const a = Math.max(screen.width, screen.height), b = Math.min(screen.width, screen.height);
     if (w > h) { w = a; h = b; } else { w = b; h = a; }
   }
-  ROT = coarse && h > w;
+  ROT = false;   /* 세로 화면을 돌려 그리는 방식은 아이폰에서 화면이 잘려서 끔: 세로면 '가로로 돌려 주세요' 안내 */
   return ROT ? { w: h, h: w } : { w, h };
 }
 /* 돌린 화면에서의 터치 좌표 → 게임 좌표 */
