@@ -298,6 +298,16 @@ body.rot #pauseBtn,body.rot #setBtn{top:12px;right:max(14px,env(safe-area-inset-
   </div>
 </div>
 
+<div class="ov hidden" id="maintOv" style="z-index:30;background:radial-gradient(ellipse at center,rgba(23,28,43,.94),rgba(10,12,19,.99))">
+  <div class="card aucard" style="text-align:center">
+    <div style="font-size:44px;line-height:1">⚒️</div>
+    <div class="logo" style="font-size:clamp(28px,calc(8 * var(--vh, 1vh)),46px)">점검 중</div>
+    <div class="ausub" id="maintMsg" style="font-size:clamp(14px,calc(4 * var(--vh, 1vh)),17px);color:var(--ink);white-space:pre-line">더 나은 게임을 위해 잠시 서버를 손보고 있어요</div>
+    <div class="next" id="maintUntil"></div>
+    <div class="gnote" id="maintNote">점검이 끝나면 이 화면이 저절로 사라져요</div>
+  </div>
+</div>
+
 <div class="ov hidden" id="authOv" style="z-index:9;background:radial-gradient(ellipse at center,rgba(23,28,43,.85),rgba(12,15,23,.96))">
   <div class="card aucard">
     <div class="logo" style="font-size:clamp(30px,calc(9 * var(--vh, 1vh)),52px)">회피의 달인</div>
@@ -2412,6 +2422,7 @@ function tryLockLandscape() {
   if (el.requestFullscreen) el.requestFullscreen({ navigationUI: 'hide' }).then(lock).catch(() => {});
 }
 function start(prac) {
+  if (typeof maint !== 'undefined' && maint) { maintShow(); return; }
   tryLockLandscape();
   audio();
   practice = prac === true; practiceIdx = 0; practiceCleared = 0;
@@ -4171,6 +4182,34 @@ async function googleReturn() {
   return true;
 }
 $('auGoogle').addEventListener('click', () => { if (G_OK_HOST) googleLogin(); });
+/* ---- 서버 점검 ----
+   Supabase의 app_config 표에서 maintenance가 켜져 있으면 '점검 중' 화면으로 막는다.
+   게임 중에 켜지면 그 판은 끝까지 하게 두고, 끝난 뒤 막는다. 서버에 닿지 않으면(오프라인) 막지 않는다 */
+let maint = null;
+async function maintCheck() {
+  if (!rankOn()) return;
+  try {
+    const r = await fetch(authURL('/rest/v1/app_config?id=eq.1&select=maintenance,message,until'), { headers: { apikey: RANK_KEY, 'Cache-Control': 'no-cache' } });
+    if (!r.ok) return;
+    const rows = await r.json(); const c = rows && rows[0];
+    maint = c && c.maintenance ? c : null;
+  } catch (e) { return; }
+  maintShow();
+}
+function maintShow() {
+  const ov = $('maintOv');
+  if (!maint) { if (!ov.classList.contains('hidden')) { ov.classList.add('hidden'); sfx.click(); } return; }
+  if (state === 'play' || state === 'pause' || state === 'dead') return;
+  $('maintMsg').textContent = maint.message || '더 나은 게임을 위해 잠시 서버를 손보고 있어요';
+  let u = '';
+  if (maint.until) { const d = new Date(maint.until); if (!isNaN(d)) u = '예정 종료 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+  $('maintUntil').textContent = u;
+  ov.classList.remove('hidden');
+}
+maintCheck();
+setInterval(maintCheck, 60000);
+setInterval(() => { if (maint) maintShow(); }, 1500);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) maintCheck(); });
 /* 처음 켤 때: 로그인 안 했고 '로그인 없이 하기'도 안 골랐으면 로그인 화면부터 */
 googleReturn().then(back => {
   if (back) return;
