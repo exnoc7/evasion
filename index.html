@@ -1531,6 +1531,8 @@ const wepOf = id => WEPS.find(w => w.id === id) || WEPS[0];
 let swingP = null;   /* 플레이어 휘두르기: { t, phi, s, full } */
 function startSwing(phi, full) { swingP = { t: 0, phi, s: Math.cos(phi) >= -0.1 ? 1 : -1, full: !!full }; if (!full && P) slashAt(P.x + Math.cos(phi) * parryR(null) * 0.75, P.y + Math.sin(phi) * parryR(null) * 0.75, phi, true); }
 /* 검흔: 튕겨낸 자리에 날아온 방향을 가로지르는 직선 칼자국이 쌩 생겼다 사라진다 */
+/* 검흔·궤적 색: 기운이 없으면 흰색, 있으면 끼고 있는 기운 색 */
+const slashCol = () => skinIdx >= 1 && SKINS[skinIdx] && SKINS[skinIdx].aura ? SKINS[skinIdx].aura : '#ffffff';
 let slashes = [];
 function slashAt(x, y, a, whiff) {
   if (whiff) slashes = slashes.filter(z => !z.whiff);
@@ -1544,7 +1546,7 @@ function hitSlash(bx, by) {
 }
 function drawSlashes(c, dt) {
   /* 검흔: 맞은 자리를 대각선으로 길게 가르는 칼자국(양끝 뾰족) + 옆으로 가는 실선 두어 가닥 + 사방으로 튀는 짧은 불똥 선 */
-  const R = G.R, au = SKINS[skinIdx] && skinIdx >= 2 ? SKINS[skinIdx].aura : '#5fc8ff';
+  const R = G.R, au = slashCol();
   for (const z of slashes) {
     z.t += dt; const life = z.whiff ? 0.2 : 0.36; if (z.t > life) continue;
     if (!z.sp) { z.sp = []; const n = z.whiff ? 0 : 9; for (let i = 0; i < n; i++) z.sp.push({ a: Math.random() * Math.PI * 2, l: 0.18 + Math.random() * 0.3, d: 0.15 + Math.random() * 0.25 }); }
@@ -1555,7 +1557,7 @@ function drawSlashes(c, dt) {
     c.save(); c.translate(c0[0], c0[1]); c.rotate(ang);
     const hl = L * grow;
     const lens = (len, w, off) => { c.beginPath(); c.moveTo(-len, off); c.quadraticCurveTo(0, off - w, len, off); c.quadraticCurveTo(0, off + w, -len, off); c.fill(); };
-    c.fillStyle = hexA(au, 0.55 * f); lens(hl, 0.2 * R * f + 0.5, 0);
+    c.fillStyle = au === '#ffffff' ? 'rgba(235,240,245,' + (0.6 * f).toFixed(2) + ')' : hexA(au, 0.55 * f); lens(hl, 0.2 * R * f + 0.5, 0);
     c.fillStyle = 'rgba(255,255,255,' + (0.95 * f).toFixed(2) + ')'; lens(hl * 0.92, 0.06 * R * f + 0.4, 0);
     /* 옆으로 나란히 그어진 가는 칼선 */
     c.strokeStyle = 'rgba(20,18,24,' + (0.55 * f).toFixed(2) + ')'; c.lineWidth = 0.025 * R + 0.5; c.lineCap = 'round';
@@ -1718,12 +1720,12 @@ function drawSwingTrail(c, id, sp, pose) {
   if (pose.thrust) {
     const R = G.R, L0 = (BP.upArm + BP.foreArm) * R, L1 = L0 + wepOf(id).L * R + pose.ext * 0.45 * R, D = pose.D;
     const a = scr([sp[0] + D[0] * L0, sp[1] + D[1] * L0, sp[2] + D[2] * L0]), b = scr([sp[0] + D[0] * (L1 + 0.5 * R), sp[1] + D[1] * L1, sp[2] + D[2] * (L1 + 0.5 * R)]);
-    const au = SKINS[skinIdx] && skinIdx >= 2 ? SKINS[skinIdx].aura : '#aee6ff';
+    const au = slashCol();
     c.lineCap = 'round'; c.strokeStyle = hexA(au, 0.45 * pose.tr); c.lineWidth = 0.4 * R * pose.tr; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke();
     c.strokeStyle = 'rgba(255,255,255,' + (0.8 * pose.tr).toFixed(2) + ')'; c.lineWidth = 0.12 * R * pose.tr + 1; c.stroke();
     return;
   }
-  const R = G.R, rad = (BP.upArm + BP.foreArm) * R + wepOf(id).L * R, a0 = pose.a0, a1 = pose.a1, n = 18, au = SKINS[skinIdx] && skinIdx >= 2 ? SKINS[skinIdx].aura : null;
+  const R = G.R, rad = (BP.upArm + BP.foreArm) * R + wepOf(id).L * R, a0 = pose.a0, a1 = pose.a1, n = 18, au = skinIdx >= 1 ? slashCol() : null;
   const col = WEP_TRAIL[id] || (au ? parseInt(au.slice(1, 3), 16) + ',' + parseInt(au.slice(3, 5), 16) + ',' + parseInt(au.slice(5, 7), 16) : '170,230,255');
   for (const [rr, lw, al] of [[rad * 0.82, 0.5, 0.5], [rad, 0.22, 0.85]]) {
     c.strokeStyle = 'rgba(' + (lw > 0.3 ? col : '245,252,255') + ',' + (al * pose.tr).toFixed(2) + ')'; c.lineWidth = lw * R * pose.tr + 1; c.lineCap = 'round';
@@ -1758,7 +1760,7 @@ function flyingSwords(x, y, sw, t) {
 }
 function flyPick(t, phi) { let bi = 0, bd = 9; for (let i = 0; i < 3; i++) { const th = t * 1.3 + i * Math.PI * 2 / 3, dd = Math.abs(Math.atan2(Math.sin(th - phi), Math.cos(th - phi))); if (dd < bd) { bd = dd; bi = i; } } return bi; }
 function drawFlyTrail(c, tr) {
-  if (!tr) return; const au = SKINS[skinIdx] && skinIdx >= 2 ? SKINS[skinIdx].aura : '#aee6ff', [, p, a0, a1, rr] = tr, cx = p[0] - Math.cos(a1) * rr, cy = p[2] - Math.sin(a1) * rr;
+  if (!tr) return; const au = slashCol(), [, p, a0, a1, rr] = tr, cx = p[0] - Math.cos(a1) * rr, cy = p[2] - Math.sin(a1) * rr;
   c.lineCap = 'round';
   for (const [lw, al] of [[0.32, 0.3], [0.1, 0.8]]) {
     c.strokeStyle = lw > 0.2 ? hexA(au, al) : 'rgba(255,255,255,' + al + ')'; c.lineWidth = lw * G.R; c.beginPath();
