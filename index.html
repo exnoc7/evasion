@@ -1549,8 +1549,8 @@ function swingPose(sw, ang, wid) {
   }
   if (wid === 'flying' && !sw.full) {
     /* 이기어검: 손가락으로 가리키기만 하고, 떠 있는 검이 날아간다 */
-    if (t > 0.3) return null;
-    return { D: [Math.cos(sw.phi), 0.05, Math.sin(sw.phi)], a0: sw.phi, a1: sw.phi, tr: 0, point: true };
+    if (t > 0.4) return null;
+    return { D: [Math.cos(sw.phi) * 0.6, 0.8, Math.sin(sw.phi) * 0.6], a0: sw.phi, a1: sw.phi, tr: 0, point: true };
   }
   if (sw.full) {
     if (t > 0.42) return null;
@@ -1589,8 +1589,8 @@ function bladePath(id, Ls, q) {
   else { P.moveTo(4 * q, -3.5 * q); P.lineTo(Ls - 10 * q, -3 * q); P.lineTo(Ls, 0); P.lineTo(Ls - 10 * q, 3 * q); P.lineTo(4 * q, 3.5 * q); }
   P.closePath(); return P;
 }
-function drawWep(c, id, hp, d) {
-  const w = wepOf(id), R = G.R, Lw = w.L * R, tip = [hp[0] + d[0] * Lw, hp[1] + d[1] * Lw, hp[2] + d[2] * Lw];
+function drawWep(c, id, hp, d, Lo) {
+  const w = wepOf(id), R = G.R, Lw = (Lo || w.L) * R, tip = [hp[0] + d[0] * Lw, hp[1] + d[1] * Lw, hp[2] + d[2] * Lw];
   const a = scr(hp), b = scr(tip), Ls0 = Math.max(0.15 * R, Math.hypot(b[0] - a[0], b[1] - a[1])), q = R / 50, OLc = '#1d1a16';
   const tier = skinIdx, aura = (SKINS[tier] && SKINS[tier].aura) || '#bfe6ff', dark = tier >= 7;
   c.save(); c.translate(a[0], a[1]); c.rotate(Math.atan2(b[1] - a[1], b[0] - a[0])); c.lineJoin = 'round';
@@ -1686,36 +1686,39 @@ function drawSwingTrail(c, id, sp, pose) {
     c.stroke();
   }
 }
-/* 캐릭터 + 장신구 + 무기를 한 번에 그린다 */
 /* 이기어검: 몸 주위를 도는 검 세 자루. 튕겨낼 때 가장 가까운 검이 그쪽으로 날아갔다 돌아온다 */
 function flyingSwords(x, y, sw, t) {
+  /* 평소: 장검 세 자루가 칼끝을 바깥 위로 기울인 채 몸 주위를 돈다.
+     튕겨낼 때: 세 자루가 동시에 튕겨내기 원 끝까지 퍼지며 주인공 둘레를 한 바퀴 휙 돈다 (회선검은 더 크게 두 바퀴) */
   const R = G.R, out = [];
+  let go = 0, spin = 0, rr = 0.95 * R, sgn = 1;
+  if (sw) {
+    const tt = sw.t, T1 = sw.full ? 0.5 : 0.34;
+    go = tt < 0.07 ? easeO(tt / 0.07) : tt < T1 ? 1 : tt < T1 + 0.16 ? 1 - easeO((tt - T1) / 0.16) : 0;
+    spin = Math.PI * 2 * (sw.full ? 2 : 1) * easeO(Math.min(1, tt / T1)); sgn = sw.s || 1;
+    rr = 0.95 * R + ((sw.full ? WHIRL_R() : parryR(null)) - 0.95 * R) * go;
+  }
   for (let i = 0; i < 3; i++) {
-    const th = t * 1.3 + i * Math.PI * 2 / 3, bob = Math.sin(t * 2.4 + i * 2) * 0.08 * R;
-    let p = [x + Math.cos(th) * 0.95 * R, 1.45 * R + bob, y + Math.sin(th) * 0.95 * R], d = [Math.cos(th) * 0.3, 0.92, Math.sin(th) * 0.3];
+    const th = t * 1.3 + i * Math.PI * 2 / 3 + sgn * spin, bob = Math.sin(t * 2.4 + i * 2) * 0.08 * R * (1 - go);
+    const p = [x + Math.cos(th) * rr, 1.45 * R + (HB() - 1.45 * R) * go + bob, y + Math.sin(th) * rr];
+    const idle = [Math.cos(th) * 0.6, 0.7, Math.sin(th) * 0.6], tan = [-Math.sin(th) * sgn, 0, Math.cos(th) * sgn];
+    let d = [idle[0] + (tan[0] - idle[0]) * go, idle[1] + (tan[1] - idle[1]) * go, idle[2] + (tan[2] - idle[2]) * go]; const l = Math.hypot(d[0], d[1], d[2]); d = [d[0] / l, d[1] / l, d[2] / l];
+    /* 도는 중엔 지나온 자리에 잔상 */
     let trail = null;
-    if (sw) {
-      const k0 = sw.full || i === (sw.pick != null ? sw.pick : (sw.pick = flyPick(t - sw.t, sw.phi)));
-      if (k0) {
-        const tt = sw.t - (sw.full ? 0 : 0), go = tt < 0.12 ? easeO(tt / 0.12) : tt < 0.42 ? 1 - easeO((tt - 0.12) / 0.3) : 0;
-        if (go > 0) {
-          const ph = sw.full ? th + sw.s * Math.PI * 2 * easeO(Math.min(1, tt / 0.3)) : sw.phi, rr = sw.full ? WHIRL_R() : parryR(null) * 1.05;
-          const q = [x + Math.cos(ph) * rr, HB(), y + Math.sin(ph) * rr];
-          const np = [p[0] + (q[0] - p[0]) * go, p[1] + (q[1] - p[1]) * go, p[2] + (q[2] - p[2]) * go];
-          trail = [p, np]; p = np;
-          const dd = sw.full ? [-Math.sin(ph) * sw.s, 0, Math.cos(ph) * sw.s] : [Math.cos(ph), 0, Math.sin(ph)];
-          d = [d[0] + (dd[0] - d[0]) * go, d[1] + (dd[1] - d[1]) * go, d[2] + (dd[2] - d[2]) * go]; const l = Math.hypot(d[0], d[1], d[2]); d = [d[0] / l, d[1] / l, d[2] / l];
-        }
-      }
-    }
+    if (go > 0.3) { const th0 = th - sgn * 0.9; trail = [[x + Math.cos(th0) * rr, p[1], y + Math.sin(th0) * rr], p, th0, th, rr]; }
     out.push({ p, d, trail });
   }
   return out;
 }
 function flyPick(t, phi) { let bi = 0, bd = 9; for (let i = 0; i < 3; i++) { const th = t * 1.3 + i * Math.PI * 2 / 3, dd = Math.abs(Math.atan2(Math.sin(th - phi), Math.cos(th - phi))); if (dd < bd) { bd = dd; bi = i; } } return bi; }
 function drawFlyTrail(c, tr) {
-  if (!tr) return; const a = scr(tr[0]), b = scr(tr[1]), au = SKINS[skinIdx] && skinIdx >= 2 ? SKINS[skinIdx].aura : '#aee6ff';
-  c.lineCap = 'round'; c.strokeStyle = hexA(au, 0.35); c.lineWidth = 0.25 * G.R; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke();
+  if (!tr) return; const au = SKINS[skinIdx] && skinIdx >= 2 ? SKINS[skinIdx].aura : '#aee6ff', [, p, a0, a1, rr] = tr, cx = p[0] - Math.cos(a1) * rr, cy = p[2] - Math.sin(a1) * rr;
+  c.lineCap = 'round';
+  for (const [lw, al] of [[0.32, 0.3], [0.1, 0.8]]) {
+    c.strokeStyle = lw > 0.2 ? hexA(au, al) : 'rgba(255,255,255,' + al + ')'; c.lineWidth = lw * G.R; c.beginPath();
+    for (let k = 0; k <= 10; k++) { const a = a0 + (a1 - a0) * k / 10, q = scr([cx + Math.cos(a) * rr, p[1], cy + Math.sin(a) * rr]); k ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); }
+    c.stroke();
+  }
 }
 /* 캐릭터 + 장신구 + 무기를 한 번에 그린다 */
 function drawHeroGear(c, x, y, ang, walk, run, sw, acc, wid, t) {
@@ -1724,12 +1727,12 @@ function drawHeroGear(c, x, y, ang, walk, run, sw, acc, wid, t) {
   if (pose && pose.thrust) { const e = pose.ext * 0.45 * G.R; wp = [hp.p[0] + d[0] * e, hp.p[1] + d[1] * e, hp.p[2] + d[2] * e]; }
   const flying = wid === 'flying', fs = flying ? flyingSwords(x, y, sw && (sw.t < 0.45) ? sw : null, t) : null;
   const front = !hp.idle && hp.p[2] + d[2] * wepOf(wid).L * G.R * 0.5 > y - 0.05 * G.R;
-  if (flying) { for (const f of fs) if (f.p[2] < y) { drawFlyTrail(c, f.trail); drawWep(c, 'jian', f.p, f.d); } }
+  if (flying) { for (const f of fs) if (f.p[2] < y) { drawFlyTrail(c, f.trail); drawWep(c, 'jian', f.p, f.d, 1.35); } }
   else if (!front) drawWep(c, wid, wp, d);
   accDraw(c, acc, x, y, ang, walk, 'back', t);
   armOvG = pose ? pose.D : null; drawHero(c, x, y, ang, walk, run); armOvG = null;
   accDraw(c, acc, x, y, ang, walk, 'front', t);
-  if (flying) { for (const f of fs) if (f.p[2] >= y) { drawFlyTrail(c, f.trail); drawWep(c, 'jian', f.p, f.d); } }
+  if (flying) { for (const f of fs) if (f.p[2] >= y) { drawFlyTrail(c, f.trail); drawWep(c, 'jian', f.p, f.d, 1.35); } }
   else if (front) drawWep(c, wid, wp, d);
   if (!flying) drawSwingTrail(c, wid, hp.s, pose);
 }
