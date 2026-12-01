@@ -1293,7 +1293,7 @@ const BUILD = {
   chukji: { kind: 'skill', name: '축지법', desc: '움직이는 방향으로 짧게 순간이동', cost: 0.45, tag: '게이지 적게~중간' },
   gyeongsin: { kind: 'passive', name: '경신술', desc: '이동 속도 +25%, 피할 때 차는 게이지 +50%', minus: '튕겨내기 범위가 조금 좁아져요' },
   clone: { kind: 'skill', name: '분신술', desc: '3초 동안 분신이 곁을 지키며 다가오는 무기를 대신 쳐내요', cost: 1.0, tag: '게이지 많이' },
-  simAn: { kind: 'passive', name: '심안', desc: '아슬·튕겨내기 범위가 크게(+50%) 넓어져요', minus: '스킬을 쓸 수 없어요 (장착해도 꺼져요)' },
+  simAn: { kind: 'passive', name: '심안', desc: '아슬·튕겨내기 범위가 크게(+50%) 넓어지고, 헛쳐도 0.4초 · 성공하면 바로 다시 튕겨낼 수 있어요', minus: '스킬을 쓸 수 없어요 (장착해도 꺼져요)' },
   muyeong: { kind: 'skill', name: '무영신법', desc: '몸이 그림자처럼 흐려져 3.5초 동안 무적', cost: 2.0, tag: '게이지 매우 많이' },
   whirl: { kind: 'skill', name: '회선검', desc: '원 안의 모든 공격을 한꺼번에 쳐내요 (떨어지는 것·검기·사슬추까지)', cost: 0.7, tag: '게이지 조금 많이' },
   heupgi: { kind: 'passive', name: '흡기', desc: '튕겨내면 게이지 2배', minus: '그냥 피하기로는 게이지가 안 차요' },
@@ -1837,7 +1837,7 @@ function gaugeAdd(n) {
 const ELIXIR_ON = true, ELIXIR_CD = 60;
 function parry() {
   if (state !== 'play' || parryCd > 0) return;
-  startSwing(swingTarget()); parryT = PARRY_WIN; parryHit = false; parryCd = parryCdMax = hasP('pacheon') ? 1.6 : PARRY_CD; parryFx = 0.22; sfx.swish();
+  startSwing(swingTarget()); parryT = PARRY_WIN; parryHit = false; parryCd = parryCdMax = hasP('pacheon') ? 1.6 : hasP('simAn') ? 0.4 : PARRY_CD; parryFx = 0.22; sfx.swish();
   tryParry();
 }
 /* 사람(자객 등)은 패링하면 튕겨 나가지 않고 연기로 사라진다 */
@@ -1920,7 +1920,7 @@ function tryParry() {
   }
   if (hit) {
     parryHit = true; comboHit(hit);
-    parryT = 0; parryCd = parryCdMax = PARRY_CD_HIT; parryCount += hit;
+    parryT = 0; parryCd = hasP('simAn') ? 0 : PARRY_CD_HIT; parryCdMax = Math.max(0.01, parryCd); parryCount += hit;
     sfx.clang(); buzz(20); slow = Math.max(slow, 0.07);
     popLabel(hit > 1 ? '튕겨냄 ×' + hit + '!' : '튕겨냄!', '#7fe3ff');
     burst(P.x, P.y, HB(), '#bff2ff', 12, 0.7);
