@@ -161,6 +161,31 @@ body.rot #pauseBtn,body.rot #setBtn{top:12px;right:max(14px,env(safe-area-inset-
 #result,#pause{background:radial-gradient(ellipse at center,rgba(14,18,32,.35),rgba(8,10,18,.72))}
 #result>.card,#pause>.card,#nickOv>.card{background:linear-gradient(180deg,rgba(28,35,58,.96),rgba(14,18,32,.97));border:2px solid rgba(232,193,90,.6);border-radius:24px;padding:clamp(12px,calc(3.5 * var(--vh, 1vh)),24px) clamp(18px,4vw,34px);box-shadow:0 14px 44px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.08);width:min(640px,100%)}
 #pause>.card{width:min(380px,100%)}
+.setcard{width:min(780px,100%)!important;background:linear-gradient(180deg,rgba(28,35,58,.97),rgba(14,18,32,.98));border:2px solid rgba(232,193,90,.6);border-radius:24px;padding:clamp(10px,calc(3 * var(--vh, 1vh)),20px) clamp(14px,3vw,24px)!important;box-shadow:0 14px 44px rgba(0,0,0,.55);gap:clamp(6px,calc(2 * var(--vh, 1vh)),12px)!important}
+.sethd{display:flex;align-items:center;justify-content:center;position:relative;width:100%}
+.settl{font-size:clamp(22px,calc(7 * var(--vh, 1vh)),32px);font-weight:900;color:#fbf8f1;letter-spacing:.08em}
+.setx{position:absolute;right:0;top:50%;transform:translateY(-50%);width:clamp(36px,calc(10 * var(--vh, 1vh)),44px);height:clamp(36px,calc(10 * var(--vh, 1vh)),44px);border-radius:12px;background:rgba(255,255,255,.08);border:1.5px solid rgba(232,193,90,.35);color:var(--ink);font-size:18px;font-weight:900}
+.setgrid{display:grid;grid-template-columns:1.25fr 1fr;gap:clamp(8px,2vw,16px);width:100%;text-align:left}
+.setcol{display:flex;flex-direction:column;gap:clamp(8px,calc(2 * var(--vh, 1vh)),12px)}
+.setsec{display:flex;flex-direction:column;gap:clamp(6px,calc(1.8 * var(--vh, 1vh)),10px);padding:clamp(8px,calc(2.6 * var(--vh, 1vh)),14px) clamp(10px,1.6vw,16px);border-radius:16px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
+.setsec h3{margin:0;font-size:clamp(12px,calc(3.4 * var(--vh, 1vh)),14px);font-weight:800;color:var(--gold);letter-spacing:.12em}
+.setsec h3 small{color:var(--quiet);letter-spacing:0;font-weight:700;margin-left:6px}
+.setsec .sl{width:100%;grid-template-columns:4em 1fr 2.4em;gap:10px;font-size:clamp(13px,calc(3.8 * var(--vh, 1vh)),15px)}
+.setsec .sl input{height:24px}
+.setsec #gqBtns{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.setsec #gqBtns button{padding:7px 4px}
+.sbtn{width:100%;min-height:clamp(36px,calc(10.5 * var(--vh, 1vh)),44px);border-radius:12px;background:rgba(32,40,66,.9);border:1.5px solid rgba(232,193,90,.3);color:var(--ink);font-weight:800;font-size:clamp(13px,calc(3.8 * var(--vh, 1vh)),15px)}
+.sbtn.gold{background:linear-gradient(180deg,#fbf8f1,#e9e0c8);color:#1d1a16;border-color:#e8c15a}
+.sbtn.warn{background:rgba(120,40,30,.55);border-color:#ff9a8a;color:#fff}
+.acsec{justify-content:flex-start}
+.acrow{display:flex;align-items:center;gap:10px;padding:4px 0}
+.acav{flex:none;width:clamp(36px,calc(11 * var(--vh, 1vh)),46px);height:clamp(36px,calc(11 * var(--vh, 1vh)),46px);border-radius:50%;display:flex;align-items:center;justify-content:center;background:#e8c15a;color:#1d1a16;font-weight:900;font-size:clamp(16px,calc(5 * var(--vh, 1vh)),20px)}
+.acinfo{display:flex;flex-direction:column;min-width:0}
+.acinfo b{color:#fbf8f1;font-size:clamp(14px,calc(4.2 * var(--vh, 1vh)),17px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acinfo small{color:var(--quiet);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acfoot{margin-top:auto;display:flex;justify-content:center}
+#delAcct{color:#ff9a8a;opacity:.8;font-size:12px}
+#delMsg{font-size:12px}
 #title.hidden{display:none!important}
 #title .ibtn,#title .dbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:var(--ink);background:rgba(14,18,32,.72);border:1.5px solid rgba(255,255,255,.16);font-weight:800}
 #tProf,#tTop,#tDock,#tPlay,#tLogo,#tGear{zoom:var(--uiz,1)}
@@ -293,17 +318,30 @@ body.rot #pauseBtn,body.rot #setBtn{top:12px;right:max(14px,env(safe-area-inset-
 </div>
 
 <div class="ov hidden" id="setOv">
-  <div class="card">
-    <div class="logo" style="font-size:clamp(28px,calc(8 * var(--vh, 1vh)),44px)">설정</div>
-    <label class="sl"><span>효과음</span><input type="range" id="sfxR" min="0" max="100" step="5"><b id="sfxV"></b></label>
-    <label class="sl"><span>배경음</span><input type="range" id="musR" min="0" max="100" step="5"><b id="musV"></b></label>
-    <div class="sl"><span>화질</span><div id="gqBtns"><button data-q="auto">자동</button><button data-q="0">고화질</button><button data-q="1">중화질</button><button data-q="2">저화질</button></div><b id="gqV"></b></div>
-    <button class="ghost" id="acctBtn">로그인 · 회원가입</button>
-    <button class="ghost" id="nameBtn">닉네임 · 정하기</button>
-    <button class="ghost" id="uiEditBtn">조작 UI 위치 · 크기 조정</button>
-    <button class="ghost" id="setClose">닫기</button>
-    <button class="aulink hidden" id="delAcct" style="color:#ff9a8a;opacity:.85;margin-top:2px">계정 삭제</button>
-    <div class="next" id="delMsg"></div>
+  <div class="card setcard">
+    <div class="sethd"><div class="settl">설정</div><button class="setx" id="setClose" aria-label="닫기">✕</button></div>
+    <div class="setgrid">
+      <div class="setcol">
+        <section class="setsec">
+          <h3>소리</h3>
+          <label class="sl"><span>효과음</span><input type="range" id="sfxR" min="0" max="100" step="5"><b id="sfxV"></b></label>
+          <label class="sl"><span>배경음</span><input type="range" id="musR" min="0" max="100" step="5"><b id="musV"></b></label>
+        </section>
+        <section class="setsec">
+          <h3>화면 <small id="gqV"></small></h3>
+          <div id="gqBtns"><button data-q="auto">자동</button><button data-q="0">고화질</button><button data-q="1">중화질</button><button data-q="2">저화질</button></div>
+          <button class="sbtn" id="uiEditBtn">조작 버튼 위치 · 크기 바꾸기</button>
+        </section>
+      </div>
+      <section class="setsec acsec">
+        <h3>계정</h3>
+        <div class="acrow"><div class="acav" id="acAv">?</div><div class="acinfo"><b id="acName">이름 없는 무인</b><small id="acSub">게스트</small></div></div>
+        <button class="sbtn" id="nameBtn">닉네임 바꾸기</button>
+        <button class="sbtn gold" id="acctBtn">Google 로그인</button>
+        <div class="acfoot"><button class="aulink hidden" id="delAcct">계정 삭제</button></div>
+        <div class="next" id="delMsg"></div>
+      </section>
+    </div>
   </div>
 </div>
 
@@ -4065,9 +4103,15 @@ document.querySelectorAll('#gqBtns button').forEach(b => b.addEventListener('cli
 function syncSettings() {
   document.querySelectorAll('#gqBtns button').forEach(b => b.setAttribute('aria-pressed', String(String(gqMode) === b.dataset.q)));
   $('gqV').textContent = gqMode === 'auto' ? GQ_NAME[gq] : '';
-  if ($('nameBtn')) $('nameBtn').textContent = auth ? '닉네임 · ' + (nick || '정하기') : '닉네임 · 로그인하면 정할 수 있어요';
+  if ($('acName')) {
+    $('acName').textContent = auth ? (nick || '닉네임을 정해 주세요') : '게스트';
+    $('acSub').textContent = auth ? (ADM ? '관리자 · ' : '') + (auth.g ? 'Google · ' : '') + auth.id : '기록이 이 기기에만 저장돼요 · 랭킹 제외';
+    $('acAv').textContent = auth ? ((nick || auth.id || '?').trim()[0] || '?').toUpperCase() : '客';
+    $('nameBtn').classList.toggle('hidden', !auth);
+    $('nameBtn').textContent = nick ? '닉네임 바꾸기' : '닉네임 정하기';
+  }
   if ($('delAcct')) { $('delAcct').classList.toggle('hidden', !auth); if (!$('delAcct').dataset.sure) $('delAcct').textContent = '계정 삭제'; $('delMsg').textContent = ''; }
-  if ($('acctBtn') && !$('acctBtn').dataset.sure) $('acctBtn').textContent = auth ? '계정 · ' + (auth.g ? 'Google ' : '') + auth.id + ' · 로그아웃' : 'Google 로그인';
+  if ($('acctBtn') && !$('acctBtn').dataset.sure) { $('acctBtn').textContent = auth ? '로그아웃' : 'Google로 로그인'; $('acctBtn').classList.toggle('gold', !auth); }
   $('sfxR').value = Math.round(sfxVol * 100); $('sfxV').textContent = Math.round(sfxVol * 100);
   $('musR').value = Math.round(musVol * 100); $('musV').textContent = Math.round(musVol * 100);
 }
@@ -4225,7 +4269,7 @@ $('delAcct').addEventListener('click', async () => {
   if (!auth || delBusy) return;
   sfx.click();
   if (b.dataset.sure !== '1') {
-    b.dataset.sure = '1'; b.textContent = '정말 지울까요? 내공·외형·랭킹 기록이 모두 사라지고 되돌릴 수 없어요. 한 번 더 누르면 삭제해요';
+    b.dataset.sure = '1'; b.textContent = '정말 지울까요? 모든 기록이 사라져요 · 한 번 더 누르면 삭제';
     setTimeout(() => { if (!delBusy) { b.dataset.sure = ''; b.textContent = '계정 삭제'; } }, 5000);
     return;
   }
@@ -4242,7 +4286,7 @@ $('delAcct').addEventListener('click', async () => {
 function confirmLogout() {
   const b = $('acctBtn');
   if (b.dataset.sure === '1') return true;
-  b.dataset.sure = '1'; b.textContent = '한 번 더 누르면 로그아웃해요'; setTimeout(() => { b.dataset.sure = ''; syncSettings(); }, 3000);
+  b.dataset.sure = '1'; b.textContent = '한 번 더 누르면 로그아웃'; setTimeout(() => { b.dataset.sure = ''; syncSettings(); }, 3000);
   return false;
 }
 /* ---- Google 로그인 ----
