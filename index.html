@@ -205,6 +205,16 @@ body.rot #pauseBtn,body.rot #setBtn{top:12px;right:max(14px,env(safe-area-inset-
 .auf{display:flex;flex-direction:column;gap:3px;text-align:left;font-weight:700;font-size:clamp(12px,calc(3.4 * var(--vh, 1vh)),14px);color:var(--quiet)}
 .auf input{font:inherit;font-size:16px;font-weight:700;padding:9px 12px;border-radius:12px;border:2px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:var(--ink);outline:none}
 .auf input:focus{border-color:var(--gold)}
+#splashOv{z-index:8;cursor:pointer;flex-direction:column;gap:clamp(4px,calc(1.4 * var(--vh, 1vh)),12px);background:radial-gradient(ellipse at 50% 42%,#26304a 0%,#171c2b 55%,#0d1019 100%);user-select:none;-webkit-user-select:none}
+.spl-glow{position:absolute;left:50%;top:40%;width:min(80vw,calc(110 * var(--vh, 1vh)));aspect-ratio:1;transform:translate(-50%,-50%);background:radial-gradient(circle,rgba(232,193,90,.22),rgba(232,193,90,0) 62%);pointer-events:none;animation:splGlow 3.2s ease-in-out infinite}
+@keyframes splGlow{0%,100%{opacity:.7;transform:translate(-50%,-50%) scale(.94)}50%{opacity:1;transform:translate(-50%,-50%) scale(1.04)}}
+.spl-ic{position:relative;width:clamp(90px,calc(34 * var(--vh, 1vh)),220px);height:auto;border-radius:22%;box-shadow:0 10px 40px rgba(0,0,0,.55),0 0 0 2px rgba(232,193,90,.55)}
+.spl-logo{position:relative;font-family:var(--title-font,inherit);font-weight:900;font-size:clamp(34px,calc(13 * var(--vh, 1vh)),78px);color:#fbf8f1;letter-spacing:.04em;text-shadow:0 3px 0 #000,0 0 26px rgba(232,193,90,.45);line-height:1.05}
+.spl-en{position:relative;color:var(--gold);font-weight:800;letter-spacing:.38em;font-size:clamp(10px,calc(3 * var(--vh, 1vh)),15px);opacity:.85;margin-top:-2px}
+.spl-tap{position:relative;margin-top:clamp(8px,calc(4 * var(--vh, 1vh)),26px);color:#fbf8f1;font-weight:800;font-size:clamp(15px,calc(5 * var(--vh, 1vh)),24px);animation:splBlink 1.6s ease-in-out infinite;text-shadow:0 2px 0 #000}
+@keyframes splBlink{0%,100%{opacity:1}50%{opacity:.25}}
+.spl-tap.busy{animation:none;opacity:.75}
+.spl-acc{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom));left:0;right:0;text-align:center;color:var(--quiet);font-size:12px;font-weight:700;opacity:.75}
 .ausub{color:var(--quiet);font-weight:700;font-size:clamp(12px,calc(3.6 * var(--vh, 1vh)),15px);margin:-4px 0 6px;text-align:center}
 .aulink{background:none;color:var(--quiet);font-weight:700;font-size:13px;text-decoration:underline;opacity:.8}
 .gbtn{display:flex;align-items:center;justify-content:center;gap:12px;width:min(360px,100%);padding:13px 18px;border-radius:14px;background:#fff;color:#1f1f1f;font-weight:800;font-size:clamp(15px,calc(4.4 * var(--vh, 1vh)),19px);border:2px solid rgba(232,193,90,.9);box-shadow:0 4px 0 rgba(0,0,0,.35),0 0 22px rgba(232,193,90,.18);cursor:pointer}
@@ -298,13 +308,23 @@ body.rot #pauseBtn,body.rot #setBtn{top:12px;right:max(14px,env(safe-area-inset-
   </div>
 </div>
 
-<div class="ov hidden" id="maintOv" style="z-index:30;background:radial-gradient(ellipse at center,rgba(23,28,43,.94),rgba(10,12,19,.99))">
+<div class="ov" id="splashOv">
+  <div class="spl-glow"></div>
+  <img class="spl-ic" src="icons/icon-512.png" alt="">
+  <div class="spl-logo">회피의 달인</div>
+  <div class="spl-en">MASTER OF EVASION</div>
+  <div class="spl-tap" id="splTap">화면을 터치해서 시작</div>
+  <div class="spl-acc" id="splAcc"></div>
+</div>
+
+<div class="ov hidden" id="maintOv" style="z-index:12;background:rgba(8,10,16,.72)">
   <div class="card aucard" style="text-align:center">
     <div style="font-size:44px;line-height:1">⚒️</div>
     <div class="logo" style="font-size:clamp(28px,calc(8 * var(--vh, 1vh)),46px)">점검 중</div>
     <div class="ausub" id="maintMsg" style="font-size:clamp(14px,calc(4 * var(--vh, 1vh)),17px);color:var(--ink);white-space:pre-line">더 나은 게임을 위해 잠시 서버를 손보고 있어요</div>
     <div class="next" id="maintUntil"></div>
-    <div class="gnote" id="maintNote">점검이 끝나면 이 화면이 저절로 사라져요</div>
+    <div class="gnote" id="maintNote">점검이 끝나면 다시 터치해서 들어올 수 있어요</div>
+    <button class="big" id="maintOk" style="min-width:160px">확인</button>
   </div>
 </div>
 
@@ -1340,6 +1360,9 @@ addEventListener('keydown', e => {
   } else if (state === 'pause') {
     if (k === 'escape' || k === 'p' || ((k === ' ' || k === 'enter') && !e.repeat)) resume();
   } else if (state === 'uiedit') { if (k === 'escape' || k === 'enter') closeUiEdit(); }
+  else if (!$('maintOv').classList.contains('hidden')) { if (k === 'escape' || k === 'enter' || k === ' ') $('maintOv').classList.add('hidden'); }
+  else if (!$('authOv').classList.contains('hidden')) { return; }
+  else if (!$('splashOv').classList.contains('hidden')) { if ((k === ' ' || k === 'enter') && !e.repeat) splashTap(); }
   else if (!$('nickOv').classList.contains('hidden')) { return; }
   else if (!$('rankOv').classList.contains('hidden')) { if (k === 'escape') closeRanks(); }
   else if (!$('buildOv').classList.contains('hidden')) { if (k === 'escape') closeBuild(); }
@@ -2422,7 +2445,7 @@ function tryLockLandscape() {
   if (el.requestFullscreen) el.requestFullscreen({ navigationUI: 'hide' }).then(lock).catch(() => {});
 }
 function start(prac) {
-  if (typeof maint !== 'undefined' && maint) { maintShow(); return; }
+  if (typeof maint !== 'undefined' && maint) { goSplash(); maintPopup(); return; }
   tryLockLandscape();
   audio();
   practice = prac === true; practiceIdx = 0; practiceCleared = 0;
@@ -4141,7 +4164,7 @@ async function logout() {
   ks.forEach(k => localStorage.removeItem(k));
   location.reload();
 }
-$('auGuest').addEventListener('click', () => { sfx.click(); store.set('guestOk', true); closeAuth(); });
+$('auGuest').addEventListener('click', () => { sfx.click(); store.set('guestOk', true); closeAuth(); paintSplash(); });
 $('acctBtn').addEventListener('click', () => { sfx.click(); if (auth) { if (confirmLogout()) logout(); } else { closeSettings(); openAuth(); } });
 function confirmLogout() {
   const b = $('acctBtn');
@@ -4177,40 +4200,66 @@ async function googleReturn() {
   try { had = await cloudLoadAndMerge(); } catch (e) {}
   if (had) { location.reload(); return true; }
   /* 처음 온 구글 계정: 이 기기에 닉네임이 없으면 정하게 한다 */
-  closeAuth(); paintTitle(); syncSettings();
-  if (!nick) openNick(false);
+  closeAuth(); paintSplash();
   return true;
 }
 $('auGoogle').addEventListener('click', () => { if (G_OK_HOST) googleLogin(); });
-/* ---- 서버 점검 ----
-   Supabase의 app_config 표에서 maintenance가 켜져 있으면 '점검 중' 화면으로 막는다.
-   게임 중에 켜지면 그 판은 끝까지 하게 두고, 끝난 뒤 막는다. 서버에 닿지 않으면(오프라인) 막지 않는다 */
-let maint = null;
+/* ---- 시작 화면(터치해서 시작)과 서버 점검 ----
+   로그인 창 → 시작 화면 → 터치하면 점검인지 서버에 물어보고, 점검이면 점검 창, 아니면 처음 화면으로.
+   게임 중에 점검이 켜지면 그 판은 끝까지 하게 두고, 끝난 뒤 시작 화면으로 돌려보낸다. 서버에 닿지 않으면(오프라인) 막지 않는다 */
+let maint = null, splBusy = false;
 async function maintCheck() {
-  if (!rankOn()) return;
+  if (!rankOn()) return false;
   try {
-    const r = await fetch(authURL('/rest/v1/app_config?id=eq.1&select=maintenance,message,until'), { headers: { apikey: RANK_KEY, 'Cache-Control': 'no-cache' } });
-    if (!r.ok) return;
+    const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 4000);
+    const r = await fetch(authURL('/rest/v1/app_config?id=eq.1&select=maintenance,message,until'), { headers: { apikey: RANK_KEY, 'Cache-Control': 'no-cache' }, signal: ctl.signal });
+    clearTimeout(to);
+    if (!r.ok) return !!maint;
     const rows = await r.json(); const c = rows && rows[0];
     maint = c && c.maintenance ? c : null;
-  } catch (e) { return; }
-  maintShow();
+  } catch (e) { return !!maint; }
+  if (!maint) $('maintOv').classList.add('hidden');
+  return !!maint;
 }
-function maintShow() {
-  const ov = $('maintOv');
-  if (!maint) { if (!ov.classList.contains('hidden')) { ov.classList.add('hidden'); sfx.click(); } return; }
-  if (state === 'play' || state === 'pause' || state === 'dead') return;
-  $('maintMsg').textContent = maint.message || '더 나은 게임을 위해 잠시 서버를 손보고 있어요';
+function maintPopup() {
+  $('maintMsg').textContent = (maint && maint.message) || '더 나은 게임을 위해 잠시 서버를 손보고 있어요';
   let u = '';
-  if (maint.until) { const d = new Date(maint.until); if (!isNaN(d)) u = '예정 종료 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+  if (maint && maint.until) { const d = new Date(maint.until); if (!isNaN(d)) u = '예정 종료 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
   $('maintUntil').textContent = u;
-  ov.classList.remove('hidden');
+  $('maintOv').classList.remove('hidden');
 }
-maintCheck();
+function splashOn() { return !$('splashOv').classList.contains('hidden'); }
+function paintSplash() {
+  $('splAcc').textContent = auth ? (auth.g ? 'Google · ' : '') + auth.id : store.get('guestOk', false) ? '게스트로 하는 중 · 기록은 이 기기에만 저장돼요' : '';
+}
+function goSplash() {
+  for (const id of ['rankOv', 'buildOv', 'setOv', 'skinOv', 'nickOv']) { const el = $(id); if (el) el.classList.add('hidden'); }
+  if (state === 'result') { $('result').classList.add('hidden'); state = 'title'; $('title').classList.remove('hidden'); }
+  paintSplash(); $('splTap').textContent = '화면을 터치해서 시작'; $('splTap').classList.remove('busy');
+  $('splashOv').classList.remove('hidden');
+}
+async function splashTap() {
+  if (splBusy || !$('authOv').classList.contains('hidden') || !$('maintOv').classList.contains('hidden')) return;
+  splBusy = true; audio(); sfx.click();
+  const tap = $('splTap'); tap.textContent = '서버 확인 중…'; tap.classList.add('busy');
+  const m = await maintCheck();
+  splBusy = false; tap.textContent = '화면을 터치해서 시작'; tap.classList.remove('busy');
+  if (m) { maintPopup(); return; }
+  $('splashOv').classList.add('hidden');
+  paintTitle(); syncSettings();
+  if (auth && !nick) openNick(false);
+}
+$('splashOv').addEventListener('click', splashTap);
+$('maintOk').addEventListener('click', () => { sfx.click(); $('maintOv').classList.add('hidden'); });
+/* 켜 둔 동안 점검이 켜지면: 판이 끝난 뒤 시작 화면으로 */
 setInterval(maintCheck, 60000);
-setInterval(() => { if (maint) maintShow(); }, 1500);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) maintCheck(); });
+setInterval(() => {
+  if (!maint || splashOn()) return;
+  if (state === 'title' || state === 'result') { goSplash(); maintPopup(); }
+}, 1500);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !splashOn()) maintCheck(); });
 /* 처음 켤 때: 로그인 안 했고 '로그인 없이 하기'도 안 골랐으면 로그인 화면부터 */
+paintSplash();
 googleReturn().then(back => {
   if (back) return;
   if (!auth && !store.get('guestOk', false)) openAuth();
