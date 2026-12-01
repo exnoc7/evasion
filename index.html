@@ -1365,19 +1365,19 @@ function useSkill() {
     popLabel('무영신법!', '#e8f4ff');
   } else if (runS === 'whirl') {
     /* 회선검: 원 안의 모든 공격을 쳐낸다 — 날아오는 것, 검기, 자객, 떨어지는 것, 폭탄, 사슬추까지 */
-    let hit = 0; cosHits = -2; const R = WHIRL_HIT(), sc = g => { if (g) { g.parry = true; scoreOnce(g, true); } else addScore(true, 'parry'); };
+    let hit = 0; cosHits = -2; const R = WHIRL_HIT(), sc = g => { if (g) { g.parry = true; g.whirl = true; scoreOnce(g, true); } else addScore(true, 'whirl'); };
     for (const b of bolts) {
       if (b.ref || b.dead) continue;
       let q = Math.hypot(b.x - P.x, b.y - P.y);
       if (b.kind === 'wave') { const rx = P.x - b.x, ry = P.y - b.y; q = Math.max(Math.abs(rx * b.dx + ry * b.dy), Math.abs(rx * b.dy - ry * b.dx) - b.hw); }
       if (q > R) continue;
       if (!b.fly) { b.dead = true; b.passed = true; burst(b.x, b.y, HB(), '#bff2ff', 6, 0.4); }
-      else hitBolt(b);
+      else { hitBolt(b); b.wref = true; }
       hit++; sc(b.grp); cosParry(b.x, b.y);
     }
-    for (const m of missiles) if (!m.ref && !m.dead && Math.hypot(m.x - P.x, m.y - P.y) < R) { m.ref = true; m.fly = true; m.a = Math.atan2(m.y - P.y, m.x - P.x); m.v *= 1.4; m.life = 1.6; hit++; sc(m.grp); }
+    for (const m of missiles) if (!m.ref && !m.dead && Math.hypot(m.x - P.x, m.y - P.y) < R) { m.ref = true; m.wref = true; m.fly = true; m.a = Math.atan2(m.y - P.y, m.x - P.x); m.v *= 1.4; m.life = 1.6; hit++; sc(m.grp); }
     for (const k of blasts) if (!k.done && Math.hypot(k.x - P.x, k.y - P.y) < R + k.R * 0.5) { k.done = true; k.boom = 0.2; k.smash = true; hit++; cosParry(k.x, k.y, 0.3 * G.R); burst(k.x, k.y, 2 * G.R, k.rock ? '#b8b2a6' : k.arrows ? '#c9a878' : '#ffb020', 12, 0.8); sc(k.grp); }
-    for (const k of bombs) if (k.aimed && !k.dead && Math.hypot(k.tx - P.x, k.ty - P.y) < R + 6 * U) { k.dead = true; hit++; cosParry(k.tx, k.ty, 0.3 * G.R); burst(k.tx, k.ty, 0.4 * G.R, '#ffb020', 10, 0.6); addScore(true, 'parry'); }
+    for (const k of bombs) if (k.aimed && !k.dead && Math.hypot(k.tx - P.x, k.ty - P.y) < R + 6 * U) { k.dead = true; hit++; cosParry(k.tx, k.ty, 0.3 * G.R); burst(k.tx, k.ty, 0.4 * G.R, '#ffb020', 10, 0.6); addScore(true, 'whirl'); }
     for (const sw of sweeps) {
       if (sw.over) continue;
       const rx = P.x - sw.px, ry = P.y - sw.py, along = rx * Math.cos(sw.a) + ry * Math.sin(sw.a), pd = Math.abs(-rx * Math.sin(sw.a) + ry * Math.cos(sw.a));
@@ -1385,13 +1385,13 @@ function useSkill() {
       /* 사슬이 원에 걸리거나, 아직 예고 중이라도 휘둘러지면 원 안까지 닿는 사슬추는 전부 끊는다 */
       const reach = Math.hypot(P.x - sw.px, P.y - sw.py) < (sw.len || 0) + 2.8 * U + R;
       if (sw.wt >= sw.warn ? !(reach && (pd <= R || Math.hypot(bx - P.x, by - P.y) < R)) && (along < 0 || along > (sw.len || 1e9) + 2.8 * U || pd > R) : !reach) continue;
-      sw.over = true; hit++; cosParry(bx, by); burst(bx, by, HB(), '#bff2ff', 14, 0.7); addScore(true, 'parry');
+      sw.over = true; hit++; cosParry(bx, by); burst(bx, by, HB(), '#bff2ff', 14, 0.7); addScore(true, 'whirl');
     }
     for (const z of lasers) {
       if (z.over) continue;
       const pd = Math.abs((P.x - z.x) * -z.dy + (P.y - z.y) * z.dx);
       if (pd > R) continue;
-      z.over = true; hit++; burst(P.x - (P.x - z.x) * 0, P.y, HB(), '#bff2ff', 8, 0.5); addScore(true, 'parry');
+      z.over = true; hit++; burst(P.x - (P.x - z.x) * 0, P.y, HB(), '#bff2ff', 8, 0.5); addScore(true, 'whirl');
     }
     whirlFx = 0.45; startSwing(P.ang, true); if (hit) comboHit(hit); parryCount += hit; sfx.clang(); shake = Math.max(shake, 6);
     popLabel('회선검' + (hit ? ' ×' + hit : '') + '!', '#7fe3ff');
@@ -1935,7 +1935,7 @@ function refHits(x, y, r, self) {
     if (Math.hypot(o.x - x, o.y - y) < o.r + r + 1.2 * U) {
       o.dead = true; clashAt((o.x + x) / 2, (o.y + y) / 2);
       if (!o.passed) { o.passed = true; if (o.grp) scoreOnce(o.grp, false); else addScore(false); }
-      if (!(self && self.cref)) { gaugeAdd(1.6); if (state === 'play') comboHit(1); } texts.push({ x: o.x, y: sy(o.y, 2 * G.R), s: '격파!', t: 0, c: '#bff2ff', big: false, rise: true, world: true });
+      if (!(self && (self.cref || self.wref))) { gaugeAdd(1.6); if (state === 'play') comboHit(1); } texts.push({ x: o.x, y: sy(o.y, 2 * G.R), s: '격파!', t: 0, c: '#bff2ff', big: false, rise: true, world: true });
       return true;
     }
   }
@@ -1944,7 +1944,7 @@ function refHits(x, y, r, self) {
     if (Math.hypot(m.x - x, m.y - y) < 2.6 * U + r) {
       m.dead = true; clashAt((m.x + x) / 2, (m.y + y) / 2);
       if (m.grp) scoreOnce(m.grp, false); else addScore(false);
-      if (!(self && self.cref)) { gaugeAdd(1.6); if (state === 'play') comboHit(1); } texts.push({ x: m.x, y: sy(m.y, 2 * G.R), s: '격파!', t: 0, c: '#bff2ff', big: false, rise: true, world: true });
+      if (!(self && (self.cref || self.wref))) { gaugeAdd(1.6); if (state === 'play') comboHit(1); } texts.push({ x: m.x, y: sy(m.y, 2 * G.R), s: '격파!', t: 0, c: '#bff2ff', big: false, rise: true, world: true });
       return true;
     }
   }
@@ -1973,7 +1973,7 @@ function popPlus(nearMiss) {
 function addScore(nearMiss, how) {
   score++; pop = 1; sfx.dodge();
   popPlus(nearMiss);
-  if (nearMiss && how !== 'parry') {
+  if (nearMiss && how !== 'parry' && how !== 'whirl') {
     popLabel('아슬!', '#ffd23f');
     if (accelT <= 0) slow = 0.12;
     sfx.near(); buzz(15);
@@ -1982,7 +1982,7 @@ function addScore(nearMiss, how) {
     /* 게이지: 피하기는 조금, 패링은 그보다 조금 더 (많이 날아오는 후반엔 더 줄어듦) */
     let f = how === 'parry' ? 1.6 : nearMiss ? 0.8 : 0.4;
     if (!how && !nearMiss && hasP('heupgi')) f = 0;
-    if (how === 'clone') f = 0;
+    if (how === 'clone' || how === 'whirl') f = 0;   /* 분신·회선검으로 쳐낸 것은 게이지 없음 */
     if (how !== 'parry' && hasP('gyeongsin')) f *= 1.5;
     if (how === 'parry' && hasP('heupgi')) f *= 2;
     if (f) gaugeAdd(f);
@@ -2048,7 +2048,7 @@ function spawnMissile() {
 }
 function scoreOnce(g, near) {
   g.left = (g.left || 0) + 1; g.near = g.near || near;
-  if (!g.scored && g.left >= g.size) { g.scored = true; addScore(g.near, g.parry ? 'parry' : g.clone ? 'clone' : null); }
+  if (!g.scored && g.left >= g.size) { g.scored = true; addScore(g.near, g.whirl ? 'whirl' : g.parry ? 'parry' : g.clone ? 'clone' : null); }
 }
 /* ---------- 냉병기: 경지가 오를 때마다 새 무기가 등장하고, 이전 무기는 계속 쌓인다 ----------
    kind: star 표창 / dagger 단검 / arrow 화살 / spear 창 / bido 비도(추적) / moon 원월륜(돌아옴)
