@@ -285,8 +285,11 @@ const SKINS = [
 const SEASON_T0 = Date.UTC(2026, 10, 29, 20, 0, 0), WEEK_MS = 604800000;
 const seasonNow = () => 2 + Math.floor((Date.now() - SEASON_T0) / WEEK_MS);
 const seasonEnd = s => SEASON_T0 + (s - 1) * WEEK_MS;
-let SEASON = seasonNow();
+/* 시즌제는 보류 중: false면 기록이 초기화되지 않고 랭킹은 역대 최고 기록 하나로 매긴다 (켜려면 true + supabase-ranking-v3.sql) */
+const SEASONS_ON = false;
+let SEASON = SEASONS_ON ? seasonNow() : 2;
 function seasonCheck() {
+  if (!SEASONS_ON) return false;
   const n = seasonNow(); if (store.get('season', 1) === n) return false;
   if (store.get('xp', null) === null && store.get('plays', 0)) store.set('xp', Math.round(store.get('best', 0) * 1.5));
   store.set('topBest', Math.max(store.get('topBest', 0), store.get('best', 0)));
@@ -2145,8 +2148,13 @@ function paintTitle() {
   $('buildNow').textContent = buildLabel();
   const r = LADDER[rankIdx(best)];
   if (seasonCheck()) { best = 0; bestTime = 0; bestRun = 0; myRank = 0; rk = { season: SEASON, best: 0, run: 0, s: null, p: null }; store.set('rk', rk); }
-  if (best > 0) setBadge($('tBadge'), r.tier, '시즌 ' + SEASON + ' 최고 · ' + rankName(best), r.color); else setBadge($('tBadge'), null, plays ? '시즌 ' + SEASON + ' · 경지 없음' : '경지 없음', '#e3d6bb');
-  $('tNext').textContent = best > 0 ? '이번 시즌 최고 ' + best + '점 · ' + bestTime.toFixed(1) + '초' : plays ? '이번 시즌 기록 없음 · ' + seasonLeft() : '피한 공격 수로 이번 판 경지가 정해져요';
+  if (SEASONS_ON) {
+    if (best > 0) setBadge($('tBadge'), r.tier, '시즌 ' + SEASON + ' 최고 · ' + rankName(best), r.color); else setBadge($('tBadge'), null, plays ? '시즌 ' + SEASON + ' · 경지 없음' : '경지 없음', '#e3d6bb');
+    $('tNext').textContent = best > 0 ? '이번 시즌 최고 ' + best + '점 · ' + bestTime.toFixed(1) + '초' : plays ? '이번 시즌 기록 없음 · ' + seasonLeft() : '피한 공격 수로 이번 판 경지가 정해져요';
+  } else {
+    if (best > 0) setBadge($('tBadge'), r.tier, '최고 경지 · ' + rankName(best), r.color); else setBadge($('tBadge'), null, '경지 없음', '#e3d6bb');
+    $('tNext').textContent = best > 0 ? '최고 기록 ' + best + '점 · ' + bestTime.toFixed(1) + '초' : plays ? '최고 기록 없음' : '피한 공격 수로 이번 판 경지가 정해져요';
+  }
   paintMyTitle();
   $('tBest').textContent = plays ? '지금까지 ' + plays + '판 · ' + ngLabel(xp) : '';
   hints();
@@ -2175,6 +2183,7 @@ let bestRun = store.get('bestRun', bestTime);
    내 최고 기록·경지·스킨·수련치는 그대로 남는다 */
 let rk = store.get('rk', null);
 if (!rk || rk.season !== SEASON) { rk = { season: SEASON, best: 0, run: 0, s: null, p: null }; store.set('rk', rk); }
+if (!SEASONS_ON && best > rk.best) { const bb = store.get('bestBuild', null) || {}; rk = { season: SEASON, best, run: bestRun, s: bb.s || null, p: bb.p || null }; store.set('rk', rk); }
 let devId = store.get('dev', null);
 if (!devId) {
   devId = (window.crypto && crypto.randomUUID) ? crypto.randomUUID()
@@ -2201,6 +2210,7 @@ function seasonLeft() {
 let titles = {}, titlesAt = 0;
 const TITLE_COL = { '천하제일': '#ffd45a', '무림10대고수': '#d6a8ff' };
 async function loadTitles() {
+  if (!SEASONS_ON) { titles = {}; return titles; }
   if (!rankOn() || Date.now() - titlesAt < 60000) return titles;
   try {
     const r = await fetch(RANK_URL + '/rest/v1/season_titles?season=eq.' + (SEASON - 1) + '&select=name,rnk,title', { headers: sbHeaders() });
@@ -2208,7 +2218,7 @@ async function loadTitles() {
   } catch (e) {}
   return titles;
 }
-{ const c = store.get('titles', null); if (c && c.s === SEASON) titles = c.m; }
+{ const c = store.get('titles', null); if (SEASONS_ON && c && c.s === SEASON) titles = c.m; }
 function titleTag(name) {
   const t = titles[name]; if (!t) return null;
   const e = document.createElement('em'); e.className = 'ttl'; e.textContent = t.title; e.style.color = TITLE_COL[t.title] || '#fff'; e.style.borderColor = TITLE_COL[t.title] || '#fff';
@@ -2225,6 +2235,12 @@ function paintMyTitle() {
 }
 async function sbTop() {
   const sel = 'name,best,best_time,best_skill,best_passive';
+  if (!SEASONS_ON) {
+    for (const q of [sel + ',xp', sel, 'name,best,best_time']) {
+      try { const r = await fetch(RANK_URL + '/rest/v1/players?best=gt.0&order=best.desc,best_time.asc&limit=50&select=' + q, { headers: sbHeaders() }); if (r.ok) return r.json(); } catch (e) {}
+    }
+    throw new Error('rank');
+  }
   for (const q of [sel + ',xp', sel]) {
     try {
       const r = await fetch(RANK_URL + '/rest/v1/season_ranking?season=eq.' + SEASON + '&order=best.desc,best_time.asc&limit=50&select=' + q, { headers: sbHeaders() });
@@ -2347,7 +2363,7 @@ async function loadRanks() {
   $('nickBtn').textContent = nick ? '이름 바꾸기' : '랭킹 이름 정하기';
   if (!rankOn()) { list.innerHTML = '<div class="rmsg">랭킹 서버 연결을 준비하고 있어요</div>'; return; }
   list.innerHTML = '<div class="rmsg">불러오는 중…</div>';
-  $('rankSeason').textContent = '시즌 ' + SEASON + ' · 매주 월요일 새벽 5시 ' + seasonLeft() + ' · 1위 천하제일, 2~10위 무림10대고수';
+  $('rankSeason').textContent = SEASONS_ON ? '시즌 ' + SEASON + ' · 매주 월요일 새벽 5시 ' + seasonLeft() + ' · 1위 천하제일, 2~10위 무림10대고수' : '한 판 최고 기록 순위 · 점수가 같으면 더 빨리 낸 사람이 위';
   await loadTitles(); paintMyTitle();
   if (nick && store.get('pending', false)) await submitBest();
   try {
@@ -3453,9 +3469,11 @@ if (document.fonts) document.fonts.ready.then(fitSoon);
 document.body.dataset.mode = mode;
 stageIdx = clamp(bestTier(), 0, STAGES.length - 1);
 resize(); paintTitle();
-loadTitles().then(() => { if (state === 'title') paintMyTitle(); });
+if (SEASONS_ON) loadTitles().then(() => { if (state === 'title') paintMyTitle(); });
+/* 켜자마자 내 내공을 서버에 올려 둔다 */
+setTimeout(() => { if (nick) submitXp(); }, 1500);
 /* 켜 둔 채로 월요일 5시가 지나도 처음 화면이 새 시즌으로 바뀌게 */
-setInterval(() => { if (state === 'title' && seasonNow() !== SEASON) paintTitle(); }, 30000);
+if (SEASONS_ON) setInterval(() => { if (state === 'title' && seasonNow() !== SEASON) paintTitle(); }, 30000);
 requestAnimationFrame(frame);
 }
 </script>
