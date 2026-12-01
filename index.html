@@ -1098,7 +1098,7 @@ function speedMul() {
   if (t < 90) return 1.2;
   return Math.min(1.7, 1.2 + (t - 90) / 10 * 0.04);
 }
-const boltSpeed = () => playerSpeed() * 1.65 * speedMul();   /* 패링 범위를 넓힌 만큼 투사체도 빨라짐 */
+const boltSpeed = () => playerSpeed() * 1.65 * speedMul() * (runP === 'geumjong' ? 1.25 : 1);   /* 패링 범위를 넓힌 만큼 투사체도 빨라짐 */
 const warnBolt = () => Math.max(0.35, 0.6 * (1 - t / 400));
 const warnBlast = () => Math.max(0.55, 1.0 * (1 - t / 400));
 const warnLaser = () => Math.max(0.6, 1.0 * (1 - t / 400));
@@ -1208,9 +1208,11 @@ const BUILD = {
   clone: { kind: 'skill', name: '분신술', desc: '2.5초 동안 분신이 쫓아오는 무기를 끌어가요', cost: 0.6, tag: '게이지 중간' },
   simAn: { kind: 'passive', name: '심안', desc: '아슬·패링 범위가 넓어져요', minus: '그냥 피하기로는 게이지가 안 차요' },
   whirl: { kind: 'skill', name: '회선검', desc: '주변의 쇠 무기를 한꺼번에 튕겨내요', cost: 1.4, tag: '게이지 아주 많이' },
-  heupgi: { kind: 'passive', name: '흡기', desc: '패링 성공 시 게이지 2배', minus: '그냥 피하기로는 게이지가 안 차요' }
+  heupgi: { kind: 'passive', name: '흡기', desc: '패링 성공 시 게이지 2배', minus: '그냥 피하기로는 게이지가 안 차요' },
+  pacheon: { kind: 'passive', name: '파천', desc: '떨어지는 돌·화살비도 땅에 닿기 직전, 원 안에서 패링하면 부숴요', minus: '헛친 패링 재사용 0.45초 → 0.9초' },
+  geumjong: { kind: 'passive', name: '금종조', desc: '떨어지는 돌·화살비에 맞아도 다치지 않아요 (대신 점수도 없음)', minus: '날아오는 무기 속도 +25%' }
 };
-const UNLOCK = [['roll', 30], ['geumgang', 100], ['qinggong', 200], ['hosin', 350], ['chukji', 550], ['gyeongsin', 800], ['clone', 1100], ['simAn', 1450], ['whirl', 1850], ['heupgi', 2300]];
+const UNLOCK = [['roll', 30], ['geumgang', 100], ['qinggong', 200], ['hosin', 350], ['chukji', 550], ['gyeongsin', 800], ['clone', 1100], ['simAn', 1450], ['whirl', 1850], ['heupgi', 2300], ['pacheon', 2800], ['geumjong', 3300]];
 /* 예전부터 하던 사람은 최고 기록만큼 수련치를 미리 쌓아 둔다 (초가속을 잃지 않게) */
 let xp = store.get('xp', plays ? Math.round(best * 1.5) : 0), eqS = store.get('eqS', null), eqP = store.get('eqP', null);
 store.set('xp', xp);
@@ -1336,7 +1338,7 @@ function gaugeAdd(n) {
 }
 function parry() {
   if (state !== 'play' || parryCd > 0) return;
-  parryT = PARRY_WIN; parryCd = PARRY_CD; parryFx = 0.22; sfx.swish();
+  parryT = PARRY_WIN; parryCd = hasP('pacheon') ? 0.9 : PARRY_CD; parryFx = 0.22; sfx.swish();
   tryParry();
 }
 function reflectBolt(b) {
@@ -1358,6 +1360,16 @@ function tryParry() {
     if (Math.hypot(m.x - P.x, m.y - P.y) > parryR(null) + U) continue;
     m.ref = true; m.a = Math.atan2(m.y - P.y, m.x - P.x); m.v *= 1.4; m.life = 1.6; hit++;
     if (m.grp) { m.grp.parry = true; scoreOnce(m.grp, true); } else addScore(true, 'parry');
+  }
+  if (hasP('pacheon')) {
+    /* 파천: 떨어지는 돌·화살비를 땅에 닿기 0.2초 전부터, 원 안에 있으면 쳐서 부순다 */
+    for (const k of blasts) {
+      if (k.done || !(k.rock || k.arrows) || k.w - k.wt > 0.2) continue;
+      if (Math.hypot(P.x - k.x, P.y - k.y) > k.R + P.hr + 2 * U) continue;
+      k.done = true; k.boom = 0.2; k.smash = true; hit++;
+      burst(k.x, k.y, 2 * G.R, k.rock ? '#b8b2a6' : '#c9a878', 14, 0.9); sfx.thud();
+      if (k.grp) { k.grp.parry = true; scoreOnce(k.grp, true); } else addScore(true, 'parry');
+    }
   }
   if (hit) {
     parryT = 0; parryCd = PARRY_CD_HIT; parryCount += hit;
@@ -1568,7 +1580,7 @@ function spawnChain() {
 }
 function spawnBido() {
   const s = edgePoint();
-  missiles.push({ bido: true, x: s.x, y: s.y, sx: s.x, sy: s.y, a: Math.atan2(P.y - s.y, P.x - s.x), v: playerSpeed() * 1.0 * speedMul(), w0: warnBolt() + 0.2, wt: 0, fly: false, life: 4.2, min: 1e9, smoke: 0, dead: false });
+  missiles.push({ bido: true, x: s.x, y: s.y, sx: s.x, sy: s.y, a: Math.atan2(P.y - s.y, P.x - s.x), v: playerSpeed() * 1.0 * speedMul() * (runP === 'geumjong' ? 1.25 : 1), w0: warnBolt() + 0.2, wt: 0, fly: false, life: 4.2, min: 1e9, smoke: 0, dead: false });
 }
 const WEAPONS = [
   // [이름, 등장 경지, 가중치, 함수]
@@ -2149,6 +2161,11 @@ function update(dt) {
         else if (k.arrows) { sfx.thunk(); burst(k.x, k.y, 0.2 * G.R, '#b8a888', 5, 0.35); }
         else { sfx.boom(); burst(k.x, k.y, 0.5 * G.R, '#ffb020', 10, 0.6); }
         const d = Math.hypot(P.x - k.x, P.y - k.y);
+        if ((k.rock || k.arrows) && hasP('geumjong')) {
+          /* 금종조: 떨어지는 공격은 몸에 닿아도 튕겨 나가고, 점수도 없다 */
+          if (d < k.R + P.hr * 0.5) { burst(P.x, P.y, 2.2 * G.R, '#f2c240', 10, 0.6); sfx.clash(); }
+          continue;
+        }
         if (d < k.R + P.hr * 0.5) { if (hurt()) return; }
         if (k.grp) scoreOnce(k.grp, d < k.R + NEAR_U()); else addScore(d < k.R + NEAR_U());
       }
