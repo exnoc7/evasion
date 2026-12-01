@@ -1096,9 +1096,11 @@ function interval() {
 function speedMul() {
   if (t < 45) return 1;
   if (t < 90) return 1.2;
-  return Math.min(1.7, 1.2 + (t - 90) / 10 * 0.04);
+  return Math.min(1.6, 1.2 + (t - 90) / 10 * 0.04);   /* 기본 속도를 올린 만큼 후반 상한은 살짝 낮춰 불가능해지지 않게 */
 }
-const boltSpeed = () => playerSpeed() * 1.65 * speedMul() * (runP === 'geumjong' ? 1.25 : 1);   /* 패링 범위를 넓힌 만큼 투사체도 빨라짐 */
+/* 무기 속도: 기본이 빠르고, 금종조 +25% · 심안 +20% */
+const weapMul = () => runP === 'geumjong' ? 1.25 : runP === 'simAn' ? 1.2 : 1;
+const boltSpeed = () => playerSpeed() * 1.8 * speedMul() * weapMul();
 const warnBolt = () => Math.max(0.35, 0.6 * (1 - t / 400));
 const warnBlast = () => Math.max(0.55, 1.0 * (1 - t / 400));
 const warnLaser = () => Math.max(0.6, 1.0 * (1 - t / 400));
@@ -1206,8 +1208,8 @@ const BUILD = {
   chukji: { kind: 'skill', name: '축지법', desc: '움직이는 방향으로 짧게 순간이동', cost: 0.45, tag: '게이지 적게~중간' },
   gyeongsin: { kind: 'passive', name: '경신술', desc: '이동 속도 +12%', minus: '패링 범위가 조금 좁아져요' },
   clone: { kind: 'skill', name: '분신술', desc: '2.5초 동안 분신이 쫓아오는 무기를 끌어가요', cost: 0.6, tag: '게이지 중간' },
-  simAn: { kind: 'passive', name: '심안', desc: '아슬·패링 범위가 넓어져요', minus: '그냥 피하기로는 게이지가 안 차요' },
-  muyeong: { kind: 'skill', name: '무영신법', desc: '몸이 그림자처럼 흐려져 1.5초 동안 무적', cost: 2.0, tag: '게이지 매우 많이 (피하기 34번)' },
+  simAn: { kind: 'passive', name: '심안', desc: '아슬·패링 범위가 넓어져요', minus: '날아오는 무기 속도 +20%' },
+  muyeong: { kind: 'skill', name: '무영신법', desc: '몸이 그림자처럼 흐려져 1.5초 동안 무적', cost: 2.0, tag: '게이지 매우 많이' },
   whirl: { kind: 'skill', name: '회선검', desc: '주변의 쇠 무기를 한꺼번에 튕겨내요', cost: 1.4, tag: '게이지 아주 많이' },
   heupgi: { kind: 'passive', name: '흡기', desc: '패링 성공 시 게이지 2배', minus: '그냥 피하기로는 게이지가 안 차요' },
   pacheon: { kind: 'passive', name: '파천', desc: '떨어지는 돌·화살비도 땅에 닿기 직전, 원 안에서 패링하면 부숴요', minus: '헛친 패링 재사용 0.45초 → 0.9초' },
@@ -1337,6 +1339,7 @@ const parryR = b => P.hr + (b ? b.r : 1.5 * U) + (hasP('simAn') ? 8 : hasP('gyeo
 function gaugeAdd(n) {
   if (!runS || accelT > 0 || gauge >= gaugeCap()) return;
   if (hasP('geumgang')) n *= 0.5;
+  n *= Math.max(0.5, 1 - t / 360);
   gauge = Math.min(gaugeCap(), gauge + GAUGE_PER * n * (practice ? 6 : 1));
   if (gauge >= gaugeCap()) { sfx.ready(); popLabel(BUILD[runS].name + ' 준비', '#3fd0ff'); }
 }
@@ -1391,7 +1394,7 @@ function refHits(x, y, r, self) {
     if (Math.hypot(o.x - x, o.y - y) < o.r + r + 1.2 * U) {
       o.dead = true; clashAt((o.x + x) / 2, (o.y + y) / 2);
       if (!o.passed) { o.passed = true; if (o.grp) scoreOnce(o.grp, false); else addScore(false); }
-      gaugeAdd(2); texts.push({ x: o.x, y: sy(o.y, 2 * G.R), s: '격파!', t: 0, c: '#bff2ff', big: false, rise: true, world: true });
+      gaugeAdd(0.8); texts.push({ x: o.x, y: sy(o.y, 2 * G.R), s: '격파!', t: 0, c: '#bff2ff', big: false, rise: true, world: true });
       return true;
     }
   }
@@ -1400,7 +1403,7 @@ function refHits(x, y, r, self) {
     if (Math.hypot(m.x - x, m.y - y) < 2.6 * U + r) {
       m.dead = true; clashAt((m.x + x) / 2, (m.y + y) / 2);
       if (m.grp) scoreOnce(m.grp, false); else addScore(false);
-      gaugeAdd(2); texts.push({ x: m.x, y: sy(m.y, 2 * G.R), s: '격파!', t: 0, c: '#bff2ff', big: false, rise: true, world: true });
+      gaugeAdd(0.8); texts.push({ x: m.x, y: sy(m.y, 2 * G.R), s: '격파!', t: 0, c: '#bff2ff', big: false, rise: true, world: true });
       return true;
     }
   }
@@ -1435,8 +1438,9 @@ function addScore(nearMiss, how) {
     sfx.near(); buzz(15);
   }
   {
-    let f = how === 'parry' ? 4 : nearMiss ? 2 : 1;
-    if (!how && !nearMiss && (hasP('simAn') || hasP('heupgi'))) f = 0;
+    /* 게이지: 피하기는 조금, 패링은 그보다 조금 더 (많이 날아오는 후반엔 더 줄어듦) */
+    let f = how === 'parry' ? 1.6 : nearMiss ? 0.8 : 0.4;
+    if (!how && !nearMiss && hasP('heupgi')) f = 0;
     if (how === 'parry' && hasP('heupgi')) f *= 2;
     if (f) gaugeAdd(f);
   }
@@ -1584,7 +1588,7 @@ function spawnChain() {
 }
 function spawnBido() {
   const s = edgePoint();
-  missiles.push({ bido: true, x: s.x, y: s.y, sx: s.x, sy: s.y, a: Math.atan2(P.y - s.y, P.x - s.x), v: playerSpeed() * 1.0 * speedMul() * (runP === 'geumjong' ? 1.25 : 1), w0: warnBolt() + 0.2, wt: 0, fly: false, life: 4.2, min: 1e9, smoke: 0, dead: false });
+  missiles.push({ bido: true, x: s.x, y: s.y, sx: s.x, sy: s.y, a: Math.atan2(P.y - s.y, P.x - s.x), v: playerSpeed() * 1.05 * speedMul() * weapMul(), w0: warnBolt() + 0.2, wt: 0, fly: false, life: 4.2, min: 1e9, smoke: 0, dead: false });
 }
 const WEAPONS = [
   // [이름, 등장 경지, 가중치, 함수]
