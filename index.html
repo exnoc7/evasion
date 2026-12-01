@@ -1527,7 +1527,7 @@ const BUILD = {
   clone: { kind: 'skill', name: '분신술', desc: '3초 동안 분신이 곁을 지키며 다가오는 무기를 대신 쳐내요', cost: 1.0, tag: '게이지 많이' },
   simAn: { kind: 'passive', name: '심안', desc: '아슬·튕겨내기 범위가 크게(+50%) 넓어지고, 헛쳐도 0.4초 · 성공하면 바로 다시 튕겨낼 수 있어요', minus: '스킬을 쓸 수 없어요 (장착해도 꺼져요)' },
   muyeong: { kind: 'skill', name: '무영신법', desc: '몸이 그림자처럼 흐려져 3.5초 동안 무적', cost: 2.0, tag: '게이지 매우 많이' },
-  hosin: { kind: 'skill', name: '호신강기', desc: '6초 동안 강기막이 몸을 감싸 처음 맞는 공격 1번을 막아 줘요 (막으면 주변도 튕겨냄)', cost: 0.6, tag: '게이지 중간' },
+  hosin: { kind: 'skill', name: '호신강기', desc: '6초 동안 강기막이 몸을 감싸 처음 맞는 공격 1번을 막아 줘요 (막으면 주변도 튕겨냄). 막이 있는 동안은 제자리에서 움직일 수 없어요 (튕겨내기는 가능)', cost: 1.0, tag: '게이지 많이' },
   geomgi: { kind: 'skill', name: '검기', desc: '바라보는 방향으로 검기를 날려, 지나가는 길의 공격과 장애물을 모두 없애요', cost: 0.55, tag: '게이지 중간' },
   whirl: { kind: 'skill', name: '회선검', desc: '원 안의 모든 공격을 한꺼번에 쳐내요 (떨어지는 것·검기·사슬추까지)', cost: 0.7, tag: '게이지 조금 많이' },
   heupgi: { kind: 'passive', name: '흡기', desc: '튕겨내면 게이지 2배', minus: '그냥 피하기로는 게이지가 안 차요' },
@@ -3182,7 +3182,9 @@ function update(dt) {
   const rippleR = accelT > 0 ? (ACCEL_T - accelT) * Math.max(W, GH) * 3.2 : -1;
   const wdAt = d => accelT <= 0 ? dt : d < rippleR ? dt * WORLD_SLOW : dt;
 
-  const v = moveVec(), sp = playerSpeed() * (accelT > 0 ? 1.15 : 1) * moveMul();
+  /* 호신강기를 쓰는 동안(막이 깨지거나 사라지기 전까지)은 제자리: 몸만 돌릴 수 있다 */
+  const rooted = runS === 'hosin' && shield > 0 && shieldT > 0;
+  const v = moveVec(), sp = rooted ? 0 : playerSpeed() * (accelT > 0 ? 1.15 : 1) * moveMul();
   if (v.m > 0) {
     const want = Math.atan2(v.y, v.x);
     if (v.cap !== undefined) {
@@ -3828,6 +3830,15 @@ function draw(now) {
       ctx.beginPath(); ctx.ellipse(P.x, yy, rr, rr * 1.25, 0, 0, Math.PI * 2); ctx.stroke();
       ctx.strokeStyle = 'rgba(255,250,230,0.5)'; ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.ellipse(P.x, yy, rr * 0.92, rr * 1.15, 0, clock * 2, clock * 2 + 1.2); ctx.stroke();
+      if (runS === 'hosin' && shieldT > 0) {
+        /* 발밑의 금빛 진: 제자리에 묶여 있다는 표시 */
+        ctx.save(); ctx.translate(P.x, sy(P.y)); ctx.scale(1, SE);
+        ctx.strokeStyle = 'rgba(255,224,138,0.7)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(0, 0, G.R * 1.05, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([0.5 * G.R, 0.35 * G.R]); ctx.lineDashOffset = -clock * 8;
+        ctx.beginPath(); ctx.arc(0, 0, G.R * 0.8, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+        ctx.restore();
+      }
     }
     for (const w of qiWaves) drawQi(w);
     if (runS === 'whirl' && state === 'play' && whirlFx <= 0) {
