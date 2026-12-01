@@ -1687,7 +1687,7 @@ function refHits(x, y, r, self) {
     if (Math.hypot(o.x - x, o.y - y) < o.r + r + 1.2 * U) {
       o.dead = true; clashAt((o.x + x) / 2, (o.y + y) / 2);
       if (!o.passed) { o.passed = true; if (o.grp) scoreOnce(o.grp, false); else addScore(false); }
-      if (!(self && self.cref)) gaugeAdd(0.8); texts.push({ x: o.x, y: sy(o.y, 2 * G.R), s: '격파!', t: 0, c: '#bff2ff', big: false, rise: true, world: true });
+      if (!(self && self.cref)) { gaugeAdd(1.6); if (state === 'play') comboHit(1); } texts.push({ x: o.x, y: sy(o.y, 2 * G.R), s: '격파!', t: 0, c: '#bff2ff', big: false, rise: true, world: true });
       return true;
     }
   }
@@ -1696,7 +1696,7 @@ function refHits(x, y, r, self) {
     if (Math.hypot(m.x - x, m.y - y) < 2.6 * U + r) {
       m.dead = true; clashAt((m.x + x) / 2, (m.y + y) / 2);
       if (m.grp) scoreOnce(m.grp, false); else addScore(false);
-      if (!(self && self.cref)) gaugeAdd(0.8); texts.push({ x: m.x, y: sy(m.y, 2 * G.R), s: '격파!', t: 0, c: '#bff2ff', big: false, rise: true, world: true });
+      if (!(self && self.cref)) { gaugeAdd(1.6); if (state === 'play') comboHit(1); } texts.push({ x: m.x, y: sy(m.y, 2 * G.R), s: '격파!', t: 0, c: '#bff2ff', big: false, rise: true, world: true });
       return true;
     }
   }
