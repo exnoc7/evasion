@@ -1,19 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" fill="none">
-  <desc>회피의 달인 13번 융단 폭격 폭탄 (CARPET BOMB)</desc>
+  <desc>회피의 달인 13번 융단 폭격 폭탄 (THUNDER GOURD BOMB)</desc>
   <defs>
-    <path id="bombbody" d="M52 38 L68 38 C74 42 76 48 76 56 L76 72 C76 84 70 94 60 94 C50 94 44 84 44 72 L44 56 C44 48 46 42 52 38 Z" />
-    <clipPath id="bombinside">
-      <use href="#bombbody" />
+    <path id="gourd" d="M51.55 61.88 A13 13 0 1 1 68.45 61.88 A20 20 0 1 1 51.55 61.88 Z" />
+    <clipPath id="gourdinside">
+      <use href="#gourd" />
     </clipPath>
   </defs>
-  <path d="M53 40 L45 28 L75 28 L67 40 Z" fill="#3a414e" stroke="#101217" stroke-width="2" stroke-linejoin="round" />
-  <path d="M60 28 L60 40" stroke="#101217" stroke-width="1.5" />
-  <rect x="43" y="22" width="34" height="6" rx="2" fill="#3a414e" stroke="#101217" stroke-width="2" />
-  <use href="#bombbody" fill="#3a414e" />
-  <g clip-path="url(#bombinside)">
-    <path d="M49.5 57 L49.5 72 C49.5 80 52 86 56 89" stroke="#9ba3af" stroke-width="3.5" stroke-linecap="round" />
-    <path d="M49.5 62 L49.5 72" stroke="#ffffff" stroke-width="1.2" stroke-linecap="round" opacity="0.85" />
-    <rect x="40" y="50" width="40" height="5" fill="#e8c15a" stroke="#101217" stroke-width="1.5" />
+  <path d="M60 35 C59 28 66 29 66 25" stroke="#101217" stroke-width="4.5" stroke-linecap="round" />
+  <path d="M60 35 C59 28 66 29 66 25" stroke="#845b36" stroke-width="2" stroke-linecap="round" />
+  <use href="#gourd" fill="#3a414e" />
+  <g clip-path="url(#gourdinside)">
+    <path d="M44.2 84 A16 16 0 0 1 49.7 67.7" stroke="#9ba3af" stroke-width="3.5" stroke-linecap="round" />
+    <path d="M45.5 79 L46.5 73" stroke="#ffffff" stroke-width="1.2" stroke-linecap="round" opacity="0.85" />
+    <path d="M50.2 54 A10 10 0 0 1 55 43.3" stroke="#9ba3af" stroke-width="3" stroke-linecap="round" />
   </g>
-  <use href="#bombbody" stroke="#101217" stroke-width="2.5" stroke-linejoin="round" />
+  <use href="#gourd" stroke="#101217" stroke-width="2.5" stroke-linejoin="round" />
+  <rect x="49" y="59" width="22" height="6" rx="2" fill="#845b36" stroke="#101217" stroke-width="1.5" />
+  <path d="M53 59.5 L55 64.5 M58 59.5 L60 64.5 M63 59.5 L65 64.5" stroke="#3e2714" stroke-width="1.2" stroke-linecap="round" />
+  <rect x="54" y="33" width="12" height="6" rx="1.5" fill="#e8c15a" stroke="#101217" stroke-width="2" />
+  <path d="M66 14 C71 19 72 24 66 28 C60 24 61 19 66 14 Z" fill="#49a2e6" stroke="#101217" stroke-width="2" stroke-linejoin="round" />
+  <path d="M66 19 C68 22 68 24 66 26 C64 24 64 22 66 19 Z" fill="#ffffff" />
 </svg>
