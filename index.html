@@ -141,12 +141,28 @@ body.rot #pauseBtn,body.rot #setBtn{top:12px;right:max(14px,env(safe-area-inset-
 .rbuild{font-style:normal;font-weight:700;font-size:.72em;color:#9fd8ff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* ---- 처음 화면: 구석에 나눠 두고 가운데는 캐릭터 ---- */
-#title{display:block;background:radial-gradient(ellipse at 50% 60%,rgba(40,30,14,0),rgba(25,18,8,.55));backdrop-filter:none;-webkit-backdrop-filter:none}
+#title{display:block;backdrop-filter:none;-webkit-backdrop-filter:none}
+#lobbyBg{position:fixed;inset:0;z-index:1;overflow:hidden;pointer-events:none;background:radial-gradient(ellipse at 50% 58%,rgba(232,193,90,.10),rgba(232,193,90,0) 45%),linear-gradient(180deg,#0e1220 0%,#18203a 48%,#1d2640 62%,#121726 100%)}
+#lobbyBg.hidden{display:none}
+.lb-moon{position:absolute;right:15%;top:17%;width:calc(16 * var(--vh, 1vh));height:calc(16 * var(--vh, 1vh));border-radius:50%;background:radial-gradient(circle at 40% 38%,#fffaf0 0%,#f2e2b6 50%,#e0c98e 100%);box-shadow:0 0 calc(10 * var(--vh, 1vh)) rgba(240,220,168,.35),0 0 calc(30 * var(--vh, 1vh)) rgba(240,220,168,.15);opacity:.78}
+.lb-mt{position:absolute;left:0;width:100%;bottom:0}
+.lb-mt3{height:58%;fill:#202a45;opacity:.85}
+.lb-mt2{height:46%;fill:#171f35}
+.lb-mt1{height:30%;fill:#0f1424}
+.lb-mist{position:absolute;left:-10%;right:-10%;bottom:20%;height:22%;background:radial-gradient(ellipse at 30% 50%,rgba(200,210,235,.10),rgba(200,210,235,0) 60%),radial-gradient(ellipse at 75% 60%,rgba(200,210,235,.08),rgba(200,210,235,0) 55%);animation:lbMist 18s ease-in-out infinite alternate}
+@keyframes lbMist{from{transform:translateX(-3%)}to{transform:translateX(3%)}}
+.lb-stage{position:absolute;left:50%;top:calc(71 * var(--vh, 1vh));width:calc(62 * var(--vh, 1vh));height:calc(17 * var(--vh, 1vh));transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(ellipse at 50% 40%,#4a4232 0%,#332d22 55%,#221e17 100%);box-shadow:0 calc(1.6 * var(--vh, 1vh)) 0 #15120d,0 0 0 calc(.5 * var(--vh, 1vh)) rgba(232,193,90,.55),0 calc(3 * var(--vh, 1vh)) calc(6 * var(--vh, 1vh)) rgba(0,0,0,.6)}
+.lb-stage:after{content:"";position:absolute;inset:14% 12%;border-radius:50%;border:2px solid rgba(232,193,90,.22)}
+.lb-glow{position:absolute;left:50%;top:calc(52 * var(--vh, 1vh));width:calc(70 * var(--vh, 1vh));height:calc(70 * var(--vh, 1vh));transform:translate(-50%,-50%);background:radial-gradient(circle,rgba(232,193,90,.14),rgba(232,193,90,0) 60%);animation:lbGlow 4s ease-in-out infinite}
+@keyframes lbGlow{0%,100%{opacity:.7}50%{opacity:1}}
+.lb-sparks i{position:absolute;bottom:-4%;width:4px;height:4px;border-radius:50%;background:#f3d37a;box-shadow:0 0 8px 2px rgba(243,211,122,.6);opacity:0;animation:lbSpark linear infinite}
+@keyframes lbSpark{0%{transform:translate(0,0);opacity:0}10%{opacity:.9}80%{opacity:.6}100%{transform:translate(var(--dx,20px),calc(-80 * var(--vh, 1vh)));opacity:0}}
+#title{background:none!important}
 #title.hidden{display:none!important}
-#title .ibtn,#title .dbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:var(--ink);background:rgba(25,18,8,.6);border:1.5px solid rgba(255,255,255,.16);font-weight:800}
+#title .ibtn,#title .dbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:var(--ink);background:rgba(14,18,32,.72);border:1.5px solid rgba(255,255,255,.16);font-weight:800}
 #tProf,#tTop,#tDock,#tPlay,#tLogo,#tGear{zoom:var(--uiz,1)}
 .ov>.card:not(.bcard):not(.skcard){zoom:var(--uiz,1)}
-#tProf{position:absolute;left:max(14px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:8px 12px;border-radius:14px;background:rgba(25,18,8,.55);border:1.5px solid rgba(255,255,255,.14);max-width:38vw}
+#tProf{position:absolute;left:max(14px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:8px 12px;border-radius:14px;background:rgba(14,18,32,.72);border:1.5px solid rgba(255,255,255,.14);max-width:38vw}
 #tProf .badge{font-size:clamp(14px,calc(4.2 * var(--vh, 1vh)),18px);padding:2px 10px}
 #tProf .badge img{height:1.6em}
 #tName{font-weight:900;font-size:clamp(15px,calc(4.4 * var(--vh, 1vh)),19px);color:var(--ink)}
@@ -157,7 +173,7 @@ body.rot #pauseBtn,body.rot #setBtn{top:12px;right:max(14px,env(safe-area-inset-
 #tLogo .logo{font-size:clamp(34px,calc(11 * var(--vh, 1vh)),64px)}
 #tLogo .sub{font-size:clamp(10px,calc(2.8 * var(--vh, 1vh)),13px)}
 #tHero{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:calc(60 * var(--vh, 1vh));height:calc(60 * var(--vh, 1vh));pointer-events:none}
-#tGear{position:absolute;left:50%;top:calc((50 * var(--vh, 1vh) + 24 * var(--vh, 1vh)) / var(--uiz, 1));transform:translateX(-50%);display:flex;align-items:center;gap:6px;font-size:clamp(12px,calc(3.6 * var(--vh, 1vh)),15px);font-weight:700;color:var(--ink);background:rgba(25,18,8,.55);padding:4px 12px 4px 5px;border-radius:999px;white-space:nowrap}
+#tGear{position:absolute;left:50%;top:calc((50 * var(--vh, 1vh) + 24 * var(--vh, 1vh)) / var(--uiz, 1));transform:translateX(-50%);display:flex;align-items:center;gap:6px;font-size:clamp(12px,calc(3.6 * var(--vh, 1vh)),15px);font-weight:700;color:var(--ink);background:rgba(14,18,32,.72);padding:4px 12px 4px 5px;border-radius:999px;white-space:nowrap}
 .eqs{width:clamp(30px,calc(9.5 * var(--vh, 1vh)),40px);height:clamp(30px,calc(9.5 * var(--vh, 1vh)),40px);border-radius:10px;padding:3px;background:rgba(255,255,255,.08);border:1.5px solid rgba(232,193,90,.6);display:inline-flex;align-items:center;justify-content:center}
 .eqs svg{width:100%;height:100%}.eqs.empty{border-style:dashed;border-color:rgba(255,255,255,.25);background:transparent}
 #tTip{position:absolute;bottom:calc(100% + 8px);left:0;min-width:200px;max-width:min(320px,70vw);white-space:normal;text-align:left;padding:8px 12px;border-radius:12px;background:rgba(18,14,10,.92);border:1.5px solid var(--gold);font-size:clamp(12px,calc(3.4 * var(--vh, 1vh)),14px);line-height:1.4;color:var(--ink)}
@@ -170,7 +186,7 @@ body.rot #pauseBtn,body.rot #setBtn{top:12px;right:max(14px,env(safe-area-inset-
 #title .dbtn svg{width:clamp(22px,calc(7 * var(--vh, 1vh)),30px);height:clamp(22px,calc(7 * var(--vh, 1vh)),30px)}
 #title .dbtn small{font-size:10px;color:var(--quiet);font-weight:700;max-width:90%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #tPlay{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:flex-end;gap:8px}
-#tPlay .ghost{min-height:36px;padding:0 14px;font-size:clamp(13px,calc(3.8 * var(--vh, 1vh)),15px);background:rgba(25,18,8,.6);border:1.5px solid rgba(255,255,255,.16)}
+#tPlay .ghost{min-height:36px;padding:0 14px;font-size:clamp(13px,calc(3.8 * var(--vh, 1vh)),15px);background:rgba(14,18,32,.72);border:1.5px solid rgba(255,255,255,.16)}
 #tPlay .big{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:clamp(170px,30vw,300px);height:clamp(62px,calc(19 * var(--vh, 1vh)),100px);padding:0 22px;line-height:1.1}
 #tPlay .big b{font-size:clamp(24px,calc(8 * var(--vh, 1vh)),34px)}
 #tPlay .big small{font-size:clamp(11px,calc(3.2 * var(--vh, 1vh)),13px);color:#6e5a2c;font-weight:700}
@@ -232,6 +248,16 @@ body.rot #pauseBtn,body.rot #setBtn{top:12px;right:max(14px,env(safe-area-inset-
 <div id="safe"></div>
 <button id="pauseBtn" class="hidden" aria-label="일시정지"></button>
 
+<div id="lobbyBg" aria-hidden="true">
+  <div class="lb-moon"></div>
+  <svg class="lb-mt lb-mt3" viewBox="0 0 1600 400" preserveAspectRatio="none"><path d="M0 400V250 C80 210 140 160 220 190 C290 215 330 120 420 140 C500 158 540 90 640 110 C720 126 760 200 850 180 C940 160 990 70 1090 95 C1180 118 1220 190 1310 170 C1400 150 1450 100 1530 130 C1570 145 1590 160 1600 165 V400Z"/></svg>
+  <svg class="lb-mt lb-mt2" viewBox="0 0 1600 400" preserveAspectRatio="none"><path d="M0 400V300 C120 250 190 200 300 235 C380 260 430 180 540 205 C640 228 690 290 800 270 C900 252 960 170 1070 200 C1170 228 1210 280 1320 262 C1420 246 1500 210 1600 240 V400Z"/></svg>
+  <div class="lb-mist"></div>
+  <svg class="lb-mt lb-mt1" viewBox="0 0 1600 400" preserveAspectRatio="none"><path d="M0 400V330 C150 300 260 320 380 305 C520 288 600 340 760 335 C900 330 980 300 1120 310 C1260 320 1360 345 1600 320 V400Z"/></svg>
+  <div class="lb-stage"></div>
+  <div class="lb-glow"></div>
+  <div class="lb-sparks" id="lbSparks"></div>
+</div>
 <div class="ov" id="title">
   <!-- 왼쪽 위: 프로필 -->
   <div id="tProf">
@@ -3998,7 +4024,7 @@ function iconImg(id) {
 }
 function paintBuild() {
   const nx = nextUnlock(), prev = nx ? (UNLOCK[UNLOCK.indexOf(nx) - 1] || [null, 0])[1] : 0;
-  $('bXp').textContent = ngLabel(xp) + ' · 다음 해까지 ' + ngPct(xp) + '%' + (nx ? ' · 다음 해금: ' + BUILD[nx[0]].name + ' (내공 ' + nx[2] + '년)' : ' · 모두 해금했어요!');
+  $('bXp').textContent = ngLabel(xp) + ' · 다음 해까지 ' + ngPct(xp) + '%' + (ADM ? ' · 관리자 · 모두 열림' : nx ? ' · 다음 해금: ' + BUILD[nx[0]].name + ' (내공 ' + nx[2] + '년)' : ' · 모두 해금했어요!');
   $('bBar').style.width = (nx ? clamp((xp - prev) / (nx[1] - prev), 0, 1) * 100 : 100) + '%';
   for (const kind of ['skill', 'passive']) {
     const grid = $(kind === 'skill' ? 'bSkills' : 'bPass'); grid.innerHTML = '';
@@ -4064,6 +4090,8 @@ function autoQuality(now, raw) {
     fqT = fqN = fqSlow = 0;
   }
 }
+let lobbyOn = null;
+(() => { const box = $('lbSparks'); if (!box) return; for (let i = 0; i < 22; i++) { const e = document.createElement('i'); e.style.left = (Math.random() * 100).toFixed(1) + '%'; e.style.animationDuration = (7 + Math.random() * 9).toFixed(1) + 's'; e.style.animationDelay = (-Math.random() * 16).toFixed(1) + 's'; e.style.setProperty('--dx', ((Math.random() - 0.5) * 120).toFixed(0) + 'px'); const sz = (2 + Math.random() * 3).toFixed(1) + 'px'; e.style.width = e.style.height = sz; box.append(e); } })();
 function frame(now) {
   let dt = Math.min(0.05, (now - last) / 1000); last = now;
   let ts = 1; if (slow > 0) { slow -= dt; ts = 0.35; }
@@ -4071,9 +4099,12 @@ function frame(now) {
   let n = 0;
   while (acc >= STEP && n < 8) { update(STEP); acc -= STEP; n++; }
   if (n >= 8) acc = 0;
-  autoQuality(now, (now - lastRaw) / 1000); lastRaw = now;
+  if (state !== 'title') autoQuality(now, (now - lastRaw) / 1000); lastRaw = now;
   if (bgFade > 0) bgFade = Math.max(0, bgFade - dt / 1.4);
-  draw(now / 1000);
+  /* 로비(시작 전)에는 게임 판 대신 로비 전용 배경을 보여 주고, 판은 그리지 않는다 */
+  const lobby = state === 'title';
+  if (lobby !== lobbyOn) { lobbyOn = lobby; $('lobbyBg').classList.toggle('hidden', !lobby); }
+  if (!lobby) draw(now / 1000);
   requestAnimationFrame(frame);
 }
 addEventListener('resize', resize);
