@@ -176,7 +176,7 @@ body.rot #pauseBtn,body.rot #setBtn{top:12px;right:max(14px,env(safe-area-inset-
 <div id="uiEd" class="hidden">
   <div class="edPanel">
     <div class="edHint">끌어서 옮겨요 · 조이스틱은 왼쪽, 버튼은 오른쪽 안에서만</div>
-    <div id="edTabs"><button data-k="joy">조이스틱</button><button data-k="btn">패링 버튼</button><button data-k="skl">스킬 버튼</button><button data-k="tier">경지 표시</button></div>
+    <div id="edTabs"><button data-k="joy">조이스틱</button><button data-k="btn">튕겨내기 버튼</button><button data-k="skl">스킬 버튼</button><button data-k="tier">경지 표시</button></div>
     <label class="sl"><span id="edName">조이스틱</span><input type="range" id="edSize" min="60" max="160" step="5"><b id="edSizeV">100%</b></label>
     <div class="row"><button class="ghost" id="edReset">전부 기본값</button><button class="big" id="edDone">완료</button></div>
   </div>
@@ -191,7 +191,7 @@ body.rot #pauseBtn,body.rot #setBtn{top:12px;right:max(14px,env(safe-area-inset-
     <div class="bgrid" id="bSkills"></div>
     <div class="bhead">패시브 · 판 내내 적용돼요 (하나만 장착)</div>
     <div class="bgrid" id="bPass"></div>
-    <div class="next">패링은 누구나 기본으로 써요 · 내공은 판마다 점수 + 패링 수만큼 쌓여요</div>
+    <div class="next">튕겨내기는 누구나 기본으로 써요 · 내공은 판마다 점수 + 튕겨낸 수만큼 쌓여요</div>
     <button class="ghost" id="buildClose">닫기</button>
   </div>
 </div>
@@ -232,7 +232,7 @@ body.rot #pauseBtn,body.rot #setBtn{top:12px;right:max(14px,env(safe-area-inset-
 
 <div class="ov hidden" id="skinOv">
   <div class="card">
-    <div class="rtabs"><button class="tab on" id="skTabAura">기운</button><button class="tab" id="skTabFx">패링 임팩트</button><button class="tab" id="skTabAcc">장신구</button></div>
+    <div class="rtabs"><button class="tab on" id="skTabAura">기운</button><button class="tab" id="skTabFx">튕겨내기 효과</button><button class="tab" id="skTabAcc">장신구</button></div>
     <div class="next" id="skinInfo">도달한 최고 경지에 따라 기운이 열려요</div>
     <div class="skgrid" id="skinGrid"></div>
     <button class="ghost" id="skinClose">닫기</button>
@@ -1179,8 +1179,8 @@ const mouse = { x: 0, y: 0, rmb: false };
 function setMode(m) { if (mode !== m) { mode = m; document.body.dataset.mode = m; hints(); } }
 function hints() {
   $('tHint').textContent = mode === 'touch'
-    ? '왼손으로 이동 · 오른쪽 탭으로 패링 · 왼쪽 버튼으로 스킬'
-    : 'WASD·우클릭 이동 · Space/클릭 패링 · F 스킬 · Esc 일시정지';
+    ? '왼손으로 이동 · 오른쪽 탭으로 튕겨내기 · 왼쪽 버튼으로 스킬'
+    : 'WASD·우클릭 이동 · Space/클릭 튕겨내기 · F 스킬 · Esc 일시정지';
   $('rHint').classList.toggle('hidden', mode === 'touch');
 }
 addEventListener('pointerdown', e => { setMode(e.pointerType === 'mouse' ? 'kb' : 'touch'); audio(); }, true);
@@ -1274,13 +1274,13 @@ const BUILD = {
   geumgang: { kind: 'passive', name: '금강불괴', desc: '최대 목숨 2개. 목숨이 깎이면 1분마다 목숨을 채우는 영약이 떨어져요', minus: '이동 속도 -15%' },
   qinggong: { kind: 'skill', name: '경공', desc: '3초 동안 주변이 느려져요', cost: 1.0, tag: '게이지 많이' },
   chukji: { kind: 'skill', name: '축지법', desc: '움직이는 방향으로 짧게 순간이동', cost: 0.45, tag: '게이지 적게~중간' },
-  gyeongsin: { kind: 'passive', name: '경신술', desc: '이동 속도 +25%, 피할 때 차는 게이지 +50%', minus: '패링 범위가 조금 좁아져요' },
+  gyeongsin: { kind: 'passive', name: '경신술', desc: '이동 속도 +25%, 피할 때 차는 게이지 +50%', minus: '튕겨내기 범위가 조금 좁아져요' },
   clone: { kind: 'skill', name: '분신술', desc: '3초 동안 분신이 곁을 지키며 다가오는 무기를 대신 쳐내요', cost: 1.0, tag: '게이지 많이' },
-  simAn: { kind: 'passive', name: '심안', desc: '아슬·패링 범위가 넓어져요', minus: '스킬을 쓸 수 없어요 (장착해도 꺼져요)' },
+  simAn: { kind: 'passive', name: '심안', desc: '아슬·튕겨내기 범위가 크게(+50%) 넓어져요', minus: '스킬을 쓸 수 없어요 (장착해도 꺼져요)' },
   muyeong: { kind: 'skill', name: '무영신법', desc: '몸이 그림자처럼 흐려져 3.5초 동안 무적', cost: 2.0, tag: '게이지 매우 많이' },
   whirl: { kind: 'skill', name: '회선검', desc: '원 안의 모든 공격을 한꺼번에 쳐내요 (떨어지는 것·검기·사슬추까지)', cost: 0.7, tag: '게이지 조금 많이' },
-  heupgi: { kind: 'passive', name: '흡기', desc: '패링 성공 시 게이지 2배', minus: '그냥 피하기로는 게이지가 안 차요' },
-  pacheon: { kind: 'passive', name: '파천', desc: '모든 공격을 패링해요 — 검기·자객·사슬추, 떨어지는 것은 닿기 0.5초 전부터 (원이 하늘색으로 빛날 때)', minus: '헛친 패링 재사용 1초 → 1.6초' }
+  heupgi: { kind: 'passive', name: '흡기', desc: '튕겨내면 게이지 2배', minus: '그냥 피하기로는 게이지가 안 차요' },
+  pacheon: { kind: 'passive', name: '파천', desc: '모든 공격을 튕겨내요 — 검기·자객·사슬추, 떨어지는 것은 닿기 0.5초 전부터 (원이 하늘색으로 빛날 때)', minus: '헛치면 다시 쓰기까지 1초 → 1.6초' }
 };
 /* 해금은 내공 몇 년에 열리는지로 정한다 (n년 = 수련치 10·n·(n+1)) */
 const UNLOCK_Y = [['roll', 1], ['geumgang', 3], ['qinggong', 4], ['chukji', 7], ['gyeongsin', 8], ['clone', 10], ['simAn', 11], ['whirl', 13], ['heupgi', 15], ['muyeong', 16], ['pacheon', 17]];
@@ -2137,7 +2137,7 @@ function openSkins(tab) {
 /* 패링 임팩트 · 장신구 고르기 (내공으로 열림) */
 function openCos() {
   const isFx = skinTab === 'fx', list = isFx ? FXS : ACCS, cur = isFx ? eqFx : eqAcc, grid = $('skinGrid'); grid.innerHTML = '';
-  $('skinInfo').textContent = (isFx ? '패링에 성공하면 터지는 효과예요' : '머리·등에 다는 장신구예요') + ' · 지금 ' + ngLabel(xp);
+  $('skinInfo').textContent = (isFx ? '튕겨내면 터지는 효과예요' : '머리·등에 다는 장신구예요') + ' · 지금 ' + ngLabel(xp);
   list.forEach(it => {
     const ok = cosOk(it), b = document.createElement('button');
     b.className = 'skc' + (ok ? '' : ' lock'); b.setAttribute('aria-pressed', String(it.id === cur));
@@ -3234,8 +3234,8 @@ function draw(now) {
   }
   if (tut && state === 'play') {
     const msgs = mode === 'touch'
-      ? ['왼쪽 화면을 누르고 끌어서 움직여요', '빨간 표시 쪽에서 공격이 날아와요 · 피하면 +1', '쇠 무기가 점선 원 안에 들어온 순간 오른쪽을 탭하면 패링!', '피하고 패링할수록 스킬 버튼의 게이지가 차요', '게이지가 찼어요! 스킬 버튼을 탭하면 스킬 발동', '좋아요! 이제 최대한 오래 버텨 보세요']
-      : ['WASD·방향키 또는 우클릭으로 움직여요', '빨간 표시 쪽에서 공격이 날아와요 · 피하면 +1', '쇠 무기가 점선 원 안에 들어온 순간 Space(또는 클릭)로 패링!', '피하고 패링할수록 스킬 버튼의 게이지가 차요', '게이지가 찼어요! F를 누르면 스킬 발동', '좋아요! 이제 최대한 오래 버텨 보세요'];
+      ? ['왼쪽 화면을 누르고 끌어서 움직여요', '빨간 표시 쪽에서 공격이 날아와요 · 피하면 +1', '쇠 무기가 점선 원 안에 들어온 순간 오른쪽을 탭하면 튕겨내요!', '피하고 튕겨낼수록 스킬 버튼의 게이지가 차요', '게이지가 찼어요! 스킬 버튼을 탭하면 스킬 발동', '좋아요! 이제 최대한 오래 버텨 보세요']
+      : ['WASD·방향키 또는 우클릭으로 움직여요', '빨간 표시 쪽에서 공격이 날아와요 · 피하면 +1', '쇠 무기가 점선 원 안에 들어온 순간 Space(또는 클릭)로 튕겨내요!', '피하고 튕겨낼수록 스킬 버튼의 게이지가 차요', '게이지가 찼어요! F를 누르면 스킬 발동', '좋아요! 이제 최대한 오래 버텨 보세요'];
     const msg = msgs[tut.step], fa = Math.min(1, tut.t / 0.25), fs2 = Math.round(mode === 'touch' ? clamp(H * 0.04, 13, 17) : clamp(H * 0.05, 16, 22));
     ctx.globalAlpha = fa; ctx.font = '700 ' + fs2 + 'px "Noto Sans KR", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const tw = ctx.measureText(msg).width + 36, ty = (mode === 'touch' ? H - SA.b - fs2 - 12 : H * 0.74) - (1 - fa) * 8;
@@ -3381,7 +3381,7 @@ function edPlace() {
   }
   pn.style.top = Math.round(bestT) + 'px';
 }
-const ED_NAME = { joy: '조이스틱', btn: '패링 버튼', skl: '스킬 버튼', tier: '경지 표시' };
+const ED_NAME = { joy: '조이스틱', btn: '튕겨내기 버튼', skl: '스킬 버튼', tier: '경지 표시' };
 function edSync() {
   $('edName').textContent = ED_NAME[edSel];
   const v = Math.round(uiS(edSel) * 100);
