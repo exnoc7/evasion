@@ -704,53 +704,56 @@ function buildModels() {
   G.band = cylG(2.5 * U, 2.5 * U, 0.7 * U, 12, true);
 }
 let clock = 0;
+/* 몸 비율 (R 단위). 예전 졸라맨보다 머리는 작게, 팔다리는 길게 (예전: hipH .9, thigh .4, shin .38, spine .56, headS 1 …) */
+const BP = { hipH: 1.02, thigh: 0.46, shin: 0.44, spine: 0.62, chestW: 1.12, shY: 0.56, shW: 0.18, upArm: 0.35, foreArm: 0.31, headY: 0.98, headS: 0.86, armS: 0.92, legS: 0.92 };
+const headH = () => BP.hipH + BP.headY;
 let armOvG = null, handCap = null;
 function soldier(x, y, ang, walk, run, alpha, colIn, part) {
   flatShade = true;
   const R = G.R, col = colIn || COL.body, sw = Math.sin(walk) * run;
   const bob = Math.abs(Math.cos(walk)) * 0.06 * R * run + Math.sin(clock * 2.2) * 0.012 * R * (1 - run);
   const base = M.c(M.t(x, 0, y), M.ry(-ang));
-  const pelvis = M.c(base, M.t(0, 0.9 * R + bob, 0));
+  const pelvis = M.c(base, M.t(0, BP.hipH * R + bob, 0));
   const want = (kind, side) => !part || (part.kind === kind && (part.side == null || part.side === side));
-  const seg = (pm, L, g) => { prim(g || G.limb, M.c(pm, M.t(0, -L / 2, 0), M.s(1, L, 1)), col, alpha, true); return M.c(pm, M.t(0, -L, 0)); };
+  const seg = (pm, L, g) => { const k = g === G.leg ? BP.legS : BP.armS; prim(g || G.limb, M.c(pm, M.t(0, -L / 2, 0), M.s(k, L, k)), col, alpha, true); return M.c(pm, M.t(0, -L, 0)); };
   for (const side of [-1, 1]) {
     if (!want('leg', side)) continue;
     const swing = sw * 0.7 * side;
     const hip = M.c(pelvis, M.t(0, -0.06 * R, side * 0.12 * R), M.rz(swing), M.rx(-side * 0.13 * (1 - run)));
-    const knee = seg(hip, 0.4 * R, G.leg);
-    prim(G.knee, knee, col, alpha, true);
+    const knee = seg(hip, BP.thigh * R, G.leg);
+    prim(G.knee, M.c(knee, M.s(BP.legS, BP.legS, BP.legS)), col, alpha, true);
     const kneeR = M.c(knee, M.rz(-(Math.max(0, -swing) * 0.9 + 0.15 * run)));
-    const ankle = seg(kneeR, 0.38 * R, G.leg);
+    const ankle = seg(kneeR, BP.shin * R, G.leg);
     prim(G.foot, M.c(ankle, M.t(0.05 * R, 0.02 * R, 0), M.ry(-side * 0.35 * (1 - run)), M.s(1.35, 0.7, 1.1)), col, alpha, true);
   }
   const torso = M.c(pelvis, M.rz(-0.2 * run));
   if (want('body')) {
     prim(G.hip, M.c(pelvis, M.s(1, 0.7, 1)), col, alpha, true);
-    prim(G.spine, M.c(torso, M.t(0, 0.28 * R, 0), M.s(1, 0.56 * R, 1)), col, alpha, true);
-    prim(G.chest, M.c(torso, M.t(0, 0.56 * R, 0), M.s(1, 0.75, 1)), col, alpha, true);
-    prim(G.head, M.c(torso, M.t(0.02 * R, 0.92 * R, 0)), col, alpha, true);
+    prim(G.spine, M.c(torso, M.t(0, BP.spine * 0.5 * R, 0), M.s(1, BP.spine * R, BP.chestW * 0.95 + 0.05)), col, alpha, true);
+    prim(G.chest, M.c(torso, M.t(0, BP.spine * R, 0), M.s(1, 0.75, BP.chestW)), col, alpha, true);
+    prim(G.head, M.c(torso, M.t(0.02 * R, BP.headY * R, 0), M.s(BP.headS, BP.headS, BP.headS)), col, alpha, true);
   }
   for (const side of [-1, 1]) {
     if (!want('arm', side)) continue;
     if (side === 1 && armOvG) {
       /* 무기를 든 팔: 주어진 방향(월드 [x, 높이, y])으로 곧게 뻗는다 */
-      const sp = ap(M.c(torso, M.t(0, 0.5 * R, side * 0.16 * R)), [0, 0, 0]), D = armOvG, Y = [-D[0], -D[1], -D[2]];
+      const sp = ap(M.c(torso, M.t(0, BP.shY * R, side * BP.shW * R)), [0, 0, 0]), D = armOvG, Y = [-D[0], -D[1], -D[2]];
       let X = Math.abs(Y[1]) < 0.95 ? [Y[2], 0, -Y[0]] : [0, -Y[2], Y[1]]; const xl = Math.hypot(X[0], X[1], X[2]) || 1; X = [X[0] / xl, X[1] / xl, X[2] / xl];
       const Z = [X[1] * Y[2] - X[2] * Y[1], X[2] * Y[0] - X[0] * Y[2], X[0] * Y[1] - X[1] * Y[0]];
       const sh = [X[0], Y[0], Z[0], sp[0], X[1], Y[1], Z[1], sp[1], X[2], Y[2], Z[2], sp[2]];
       prim(G.joint, sh, col, alpha, true);
-      const elbow = seg(sh, 0.31 * R); prim(G.joint, elbow, col, alpha, true);
-      const wrist = seg(elbow, 0.27 * R); prim(G.handS, wrist, col, alpha, true);
+      const elbow = seg(sh, BP.upArm * R); prim(G.joint, elbow, col, alpha, true);
+      const wrist = seg(elbow, BP.foreArm * R); prim(G.handS, wrist, col, alpha, true);
       if (handCap) { handCap.p = ap(wrist, [0, 0, 0]); handCap.s = sp; }
       continue;
     }
     const swing = -sw * 0.75 * side;
-    const sh = M.c(torso, M.t(0, 0.5 * R, side * 0.16 * R), M.rx(-side * (0.85 - 0.55 * run)), M.rz(swing));
+    const sh = M.c(torso, M.t(0, BP.shY * R, side * BP.shW * R), M.rx(-side * (0.85 - 0.55 * run)), M.rz(swing));
     prim(G.joint, sh, col, alpha, true);
-    const elbow = seg(sh, 0.31 * R);
+    const elbow = seg(sh, BP.upArm * R);
     prim(G.joint, elbow, col, alpha, true);
     const fore = M.c(elbow, M.rx(side * 0.25 * (1 - run)), M.rz(0.05 + 0.7 * run + Math.max(0, swing) * 0.25));
-    const wrist = seg(fore, 0.27 * R);
+    const wrist = seg(fore, BP.foreArm * R);
     prim(G.handS, wrist, col, alpha, true);
     if (side === 1 && handCap) { handCap.p = ap(wrist, [0, 0, 0]); handCap.s = ap(sh, [0, 0, 0]); }
   }
@@ -1463,33 +1466,34 @@ function cosParry(wx, wy, h) { if (!eqFx || cosHits >= 3) return; cosHits++; cos
 function accDraw(c, id, x, y, ang, walk, phase, t) {
   if (!id) return;
   const R = G.R, ca = Math.cos(ang), sa = Math.sin(ang), towardCam = sa > 0, OLc = '#1d1a16';
-  const hx = x, hy = sy(y, 1.82 * R + Math.abs(Math.cos(walk)) * 0.04 * R);
+  const hx = x, hy = sy(y, headH() * R + Math.abs(Math.cos(walk)) * 0.04 * R), HS = BP.headS;
+  const RH = R * HS;
   if (id === 'band') {
     if (phase === 'front') {
-      c.strokeStyle = OLc; c.lineWidth = 0.2 * R; c.beginPath(); c.ellipse(hx, hy - 0.04 * R, 0.4 * R, 0.16 * R, 0, 0.05, Math.PI - 0.05); c.stroke();
-      c.strokeStyle = '#c62828'; c.lineWidth = 0.12 * R; c.beginPath(); c.ellipse(hx, hy - 0.04 * R, 0.4 * R, 0.16 * R, 0, 0.05, Math.PI - 0.05); c.stroke();
+      c.strokeStyle = OLc; c.lineWidth = 0.2 * RH; c.beginPath(); c.ellipse(hx, hy - 0.04 * RH, 0.4 * RH, 0.16 * RH, 0, 0.05, Math.PI - 0.05); c.stroke();
+      c.strokeStyle = '#c62828'; c.lineWidth = 0.12 * RH; c.beginPath(); c.ellipse(hx, hy - 0.04 * RH, 0.4 * RH, 0.16 * RH, 0, 0.05, Math.PI - 0.05); c.stroke();
     }
     if ((phase === 'back') === towardCam) {
-      const bx = hx - ca * 0.34 * R, by = hy - 0.04 * R - sa * SE * 0.14 * R;
+      const bx = hx - ca * 0.34 * RH, by = hy - 0.04 * RH - sa * SE * 0.14 * RH;
       c.lineCap = 'round';
       for (const o of [0, 1]) {
-        const pts = []; for (let i = 0; i <= 7; i++) { const d = i * 0.17 * R; pts.push([bx - ca * d + Math.sin(t * 9 - i * 0.8 + o * 2) * 0.05 * R * i / 7 * (o ? -1 : 1), by - sa * SE * d + i * 0.03 * R + o * 0.08 * R + Math.sin(t * 9 - i * 0.8 + o) * 0.05 * R * i / 7]); }
-        for (const [col, lw] of [[OLc, 0.13 * R], ['#c62828', 0.08 * R]]) { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (const q of pts) c.lineTo(q[0], q[1]); c.stroke(); }
+        const pts = []; for (let i = 0; i <= 7; i++) { const d = i * 0.17 * RH; pts.push([bx - ca * d + Math.sin(t * 9 - i * 0.8 + o * 2) * 0.05 * RH * i / 7 * (o ? -1 : 1), by - sa * SE * d + i * 0.03 * RH + o * 0.08 * RH + Math.sin(t * 9 - i * 0.8 + o) * 0.05 * RH * i / 7]); }
+        for (const [col, lw] of [[OLc, 0.13 * RH], ['#c62828', 0.08 * RH]]) { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (const q of pts) c.lineTo(q[0], q[1]); c.stroke(); }
       }
     }
   } else if (id === 'hat') {
     if (phase !== 'front') return;
-    const by = hy - 0.22 * R, BR = 0.95 * R;
-    c.strokeStyle = 'rgba(240,240,240,0.5)'; c.lineWidth = 0.05 * R;
-    for (let i = 0; i <= 8; i++) { const a = i / 8 * Math.PI, ex = hx + Math.cos(a) * BR * 0.92, ey = by + Math.sin(a) * BR * 0.42; c.beginPath(); c.moveTo(ex, ey); c.lineTo(ex + Math.sin(t * 4 + i) * 0.04 * R, ey + 0.45 * R); c.stroke(); }
-    c.fillStyle = '#d8b56a'; c.strokeStyle = OLc; c.lineWidth = 0.08 * R;
+    const by = hy - 0.22 * RH, BR = 0.95 * RH;
+    c.strokeStyle = 'rgba(240,240,240,0.5)'; c.lineWidth = 0.05 * RH;
+    for (let i = 0; i <= 8; i++) { const a = i / 8 * Math.PI, ex = hx + Math.cos(a) * BR * 0.92, ey = by + Math.sin(a) * BR * 0.42; c.beginPath(); c.moveTo(ex, ey); c.lineTo(ex + Math.sin(t * 4 + i) * 0.04 * RH, ey + 0.45 * RH); c.stroke(); }
+    c.fillStyle = '#d8b56a'; c.strokeStyle = OLc; c.lineWidth = 0.08 * RH;
     c.beginPath(); c.ellipse(hx, by, BR, BR * 0.45, 0, 0, TAU); c.fill(); c.stroke();
-    c.beginPath(); c.moveTo(hx - BR * 0.98, by); c.lineTo(hx, by - 0.7 * R); c.lineTo(hx + BR * 0.98, by); c.ellipse(hx, by, BR * 0.98, BR * 0.44, 0, 0, Math.PI); c.closePath(); c.fill(); c.stroke();
-    c.strokeStyle = 'rgba(120,80,30,0.6)'; c.lineWidth = 0.035 * R;
-    for (let i = -3; i <= 3; i++) { const a = Math.PI / 2 - i * 0.4; c.beginPath(); c.moveTo(hx, by - 0.7 * R); c.lineTo(hx + Math.cos(a) * BR * 0.95 * (i ? 1 : 0) + (i ? 0 : 0), by + Math.sin(a) * BR * 0.43); c.stroke(); }
+    c.beginPath(); c.moveTo(hx - BR * 0.98, by); c.lineTo(hx, by - 0.7 * RH); c.lineTo(hx + BR * 0.98, by); c.ellipse(hx, by, BR * 0.98, BR * 0.44, 0, 0, Math.PI); c.closePath(); c.fill(); c.stroke();
+    c.strokeStyle = 'rgba(120,80,30,0.6)'; c.lineWidth = 0.035 * RH;
+    for (let i = -3; i <= 3; i++) { const a = Math.PI / 2 - i * 0.4; c.beginPath(); c.moveTo(hx, by - 0.7 * RH); c.lineTo(hx + Math.cos(a) * BR * 0.95 * (i ? 1 : 0) + (i ? 0 : 0), by + Math.sin(a) * BR * 0.43); c.stroke(); }
   } else if (id === 'cape') {
     if ((phase === 'back') !== towardCam) return;
-    const px = -sa, py = ca, sh = 1.45 * R;
+    const px = -sa, py = ca, sh = (BP.hipH + BP.shY + 0.05) * R;
     const S1 = [x + px * 0.26 * R, sy(y + py * 0.26 * R, sh)], S2 = [x - px * 0.26 * R, sy(y - py * 0.26 * R, sh)];
     const tx = x - ca * 0.95 * R, ty = y - sa * 0.95 * R, wv = Math.sin(t * 6) * 0.12 * R, wv2 = Math.sin(t * 6 + 1.3) * 0.12 * R;
     const T1 = [tx + px * 0.5 * R + wv, sy(ty + py * 0.5 * R, 0.35 * R + wv2)], T2 = [tx - px * 0.5 * R - wv2, sy(ty - py * 0.5 * R, 0.3 * R + wv)];
@@ -1547,10 +1551,10 @@ function swingPose(sw, ang) {
 /* 무기를 쥔 손 위치를 그리기 전에 미리 계산 (soldier와 같은 계산) */
 function handPos(x, y, ang, walk, run, D) {
   const R = G.R, sw = Math.sin(walk) * run, bob = Math.abs(Math.cos(walk)) * 0.06 * R * run + Math.sin(clock * 2.2) * 0.012 * R * (1 - run);
-  const pelvis = M.c(M.t(x, 0, y), M.ry(-ang), M.t(0, 0.9 * R + bob, 0)), torso = M.c(pelvis, M.rz(-0.2 * run));
-  if (D) { const sp = ap(M.c(torso, M.t(0, 0.5 * R, 0.16 * R)), [0, 0, 0]); return { p: [sp[0] + D[0] * 0.58 * R, sp[1] + D[1] * 0.58 * R, sp[2] + D[2] * 0.58 * R], s: sp, d: D }; }
-  const swing = -sw * 0.75, sh = M.c(torso, M.t(0, 0.5 * R, 0.16 * R), M.rx(-(0.85 - 0.55 * run)), M.rz(swing));
-  const elbow = M.c(sh, M.t(0, -0.31 * R, 0)), fore = M.c(elbow, M.rx(0.25 * (1 - run)), M.rz(0.05 + 0.7 * run + Math.max(0, swing) * 0.25)), wrist = M.c(fore, M.t(0, -0.27 * R, 0));
+  const pelvis = M.c(M.t(x, 0, y), M.ry(-ang), M.t(0, BP.hipH * R + bob, 0)), torso = M.c(pelvis, M.rz(-0.2 * run)), AL = (BP.upArm + BP.foreArm) * R;
+  if (D) { const sp = ap(M.c(torso, M.t(0, BP.shY * R, BP.shW * R)), [0, 0, 0]); return { p: [sp[0] + D[0] * AL, sp[1] + D[1] * AL, sp[2] + D[2] * AL], s: sp, d: D }; }
+  const swing = -sw * 0.75, sh = M.c(torso, M.t(0, BP.shY * R, BP.shW * R), M.rx(-(0.85 - 0.55 * run)), M.rz(swing));
+  const elbow = M.c(sh, M.t(0, -BP.upArm * R, 0)), fore = M.c(elbow, M.rx(0.25 * (1 - run)), M.rz(0.05 + 0.7 * run + Math.max(0, swing) * 0.25)), wrist = M.c(fore, M.t(0, -BP.foreArm * R, 0));
   const p = ap(wrist, [0, 0, 0]), f0 = ap(fore, [0, 0, 0]), f1 = ap(fore, [0, -1, 0]);
   /* 평소엔 몸 바깥쪽 아래로 칼을 늘어뜨려 쥔다 (칼날이 다리 옆으로) */
   const s0 = ap(sh, [0, 0, 0]); let ox = s0[0] - x, oy = s0[2] - y; const ol = Math.hypot(ox, oy) || 1; ox /= ol; oy /= ol;
@@ -1632,7 +1636,7 @@ function drawWep(c, id, hp, d) {
 const WEP_TRAIL = { qing: '120,220,255', shen: '255,210,90' };
 function drawSwingTrail(c, id, sp, pose) {
   if (!pose || pose.tr <= 0.02) return;
-  const R = G.R, rad = 0.58 * R + wepOf(id).L * R, a0 = pose.a0, a1 = pose.a1, n = 18, au = SKINS[skinIdx] && skinIdx >= 2 ? SKINS[skinIdx].aura : null;
+  const R = G.R, rad = (BP.upArm + BP.foreArm) * R + wepOf(id).L * R, a0 = pose.a0, a1 = pose.a1, n = 18, au = SKINS[skinIdx] && skinIdx >= 2 ? SKINS[skinIdx].aura : null;
   const col = WEP_TRAIL[id] || (au ? parseInt(au.slice(1, 3), 16) + ',' + parseInt(au.slice(3, 5), 16) + ',' + parseInt(au.slice(5, 7), 16) : '170,230,255');
   for (const [rr, lw, al] of [[rad * 0.82, 0.5, 0.5], [rad, 0.22, 0.85]]) {
     c.strokeStyle = 'rgba(' + (lw > 0.3 ? col : '245,252,255') + ',' + (al * pose.tr).toFixed(2) + ')'; c.lineWidth = lw * R * pose.tr + 1; c.lineCap = 'round';
@@ -1879,7 +1883,7 @@ function popLabel(str, col) {
   /* 같은 말이 이미 떠 있으면 새로 띄우지 않음 (패링 직후의 '아슬!' 등) */
   if (str === '아슬!' && texts.some(x => x.lab && x.t < 0.4 && /튕겨냄|회선검/.test(x.s))) return;
   const lh = clamp(U * 6, 22, 36) * 0.95, busy = texts.filter(x => x.lab && x.t < 0.5).length;
-  texts.push({ x: P.x, y: sy(P.y, 3.55 * G.R) - busy * lh, s: str, t: 0, c: col, big: false, rise: true, world: true, lab: true });
+  texts.push({ x: P.x, y: sy(P.y, (headH() + 0.39 * BP.headS + 1.34) * G.R) - busy * lh, s: str, t: 0, c: col, big: false, rise: true, world: true, lab: true });
 }
 function popPlus(nearMiss) {
   const cur = texts.find(x => x.plus && x.t < 0.45);
@@ -3315,7 +3319,7 @@ function draw(now) {
       ctx.restore();
     }
     const rk = LADDER[rankIdx(score)], es = G.R * 0.95 * (1 + Math.max(0, rankPop) * 0.6);
-    drawEmblem(ctx, P.x, sy(P.y, 2.55 * G.R) - es * 0.55 + (P.run ? Math.abs(Math.cos(P.walk)) * -0.04 * G.R : 0), es, rk.tier);
+    drawEmblem(ctx, P.x, sy(P.y, (headH() + 0.39 * BP.headS + 0.34) * G.R) - es * 0.55 + (P.run ? Math.abs(Math.cos(P.walk)) * -0.04 * G.R : 0), es, rk.tier);
   }
   for (const k of blasts) if (!k.done) {
     const p = Math.min(1, k.wt / k.w), h = 18 * G.R * (1 - p * p) + 1.5 * U;
