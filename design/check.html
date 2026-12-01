@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>무기 확인</title>
+<style>
+  body { margin: 0; font-family: sans-serif; }
+  section { padding: 16px; }
+  .dark { background: #1b1d24; color: #eee; }
+  .light { background: #e9e4d8; color: #222; }
+  .grid { display: flex; flex-wrap: wrap; gap: 12px; }
+  .cell { text-align: center; font-size: 12px; }
+  .cell img { display: block; outline: 1px dashed rgba(128,128,128,0.5); }
+</style>
+</head>
+<body>
+<script>
+  const files = ["03","04","05","06","07","08","09","10","11","12","13","14","14-bomb"];
+  const sections = [
+    ["dark", "어두운 배경 · 원래 크기", 120],
+    ["light", "밝은 배경 · 원래 크기", 120],
+    ["dark", "어두운 배경 · 게임에서 보일 크기", 40]
+  ];
+  for (const [cls, title, size] of sections) {
+    const s = document.createElement("section");
+    s.className = cls;
+    s.innerHTML = "<h3>" + title + "</h3>";
+    const g = document.createElement("div");
+    g.className = "grid";
+    for (const f of files) {
+      const c = document.createElement("div");
+      c.className = "cell";
+      const img = new Image(size, size);
+      img.src = f + ".svg";
+      img.onerror = () => { c.textContent = f + " 없음"; };
+      c.append(img, f);
+      g.append(c);
+    }
+    s.append(g);
+    document.body.append(s);
+  }
+</script>
+</body>
+</html>
