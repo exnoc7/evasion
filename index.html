@@ -1869,7 +1869,9 @@ function handPos(x, y, ang, walk, run, D) {
   const p = ap(wrist, [0, 0, 0]), f0 = ap(fore, [0, 0, 0]), f1 = ap(fore, [0, -1, 0]);
   /* 평소엔 몸 바깥쪽 아래로 칼을 늘어뜨려 쥔다 (칼날이 다리 옆으로) */
   const s0 = ap(sh, [0, 0, 0]); let ox = s0[0] - x, oy = s0[2] - y; const ol = Math.hypot(ox, oy) || 1; ox /= ol; oy /= ol;
-  let d = [ox * 0.55 + Math.cos(ang) * 0.3, -0.62, oy * 0.55 + Math.sin(ang) * 0.3]; const l = Math.hypot(d[0], d[1], d[2]); d = [d[0] / l, d[1] / l, d[2] / l];
+  /* 옆모습(바깥쪽이 화면 안쪽/바깥쪽)일수록 칼끝을 앞으로 더 기울여, 손이 몸 뒤에 있어도 칼날은 몸 밖으로 보이게 */
+  const fw = 0.3 + 0.75 * Math.abs(oy);
+  let d = [ox * 0.55 + Math.cos(ang) * fw, -0.62, oy * 0.55 + Math.sin(ang) * fw]; const l = Math.hypot(d[0], d[1], d[2]); d = [d[0] / l, d[1] / l, d[2] / l];
   return { p, s: s0, d, idle: true };
 }
 const scr = v => [v[0], v[2] * SE - v[1] * CE];
@@ -2038,7 +2040,9 @@ function drawHeroGear(c, x, y, ang, walk, run, sw, acc, wid, t) {
   let wp = hp.p;
   if (pose && pose.thrust) { const e = pose.ext * 0.45 * G.R; wp = [hp.p[0] + d[0] * e, hp.p[1] + d[1] * e, hp.p[2] + d[2] * e]; }
   const flying = wid === 'flying', fs = flying ? flyingSwords(x, y, sw && (sw.t < 0.45) ? sw : null, t) : null;
-  const front = !hp.idle && hp.p[2] + d[2] * wepOf(wid).L * G.R * 0.5 > y - 0.05 * G.R;
+  /* 칼이 몸 앞(카메라 쪽)인지 뒤인지: 손과 칼 가운데의 깊이로 정한다. 서 있을 때는 손이 분명히 앞쪽일 때만 앞으로 */
+  const wz = hp.p[2] + d[2] * wepOf(wid).L * G.R * 0.5;
+  const front = hp.idle ? hp.p[2] > y + 0.08 * G.R : wz > y - 0.05 * G.R;
   if (flying) { for (const f of fs) if (f.p[2] < y) { drawFlyTrail(c, f.trail); drawWepOL(c, 'jian', f.p, f.d, 1.35); } }
   else if (!front) drawWepOL(c, wid, wp, d);
   accDraw(c, acc, x, y, ang, walk, 'back', t);
