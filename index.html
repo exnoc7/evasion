@@ -2445,7 +2445,7 @@ function tryLockLandscape() {
   if (el.requestFullscreen) el.requestFullscreen({ navigationUI: 'hide' }).then(lock).catch(() => {});
 }
 function start(prac) {
-  if (typeof maint !== 'undefined' && maint) { goSplash(); maintPopup(); return; }
+  if (typeof maint !== 'undefined' && blocked()) { goSplash(); maintPopup(); return; }
   tryLockLandscape();
   audio();
   practice = prac === true; practiceIdx = 0; practiceCleared = 0;
@@ -4207,7 +4207,22 @@ $('auGoogle').addEventListener('click', () => { if (G_OK_HOST) googleLogin(); })
 /* ---- 시작 화면(터치해서 시작)과 서버 점검 ----
    로그인 창 → 시작 화면 → 터치하면 점검인지 서버에 물어보고, 점검이면 점검 창, 아니면 처음 화면으로.
    게임 중에 점검이 켜지면 그 판은 끝까지 하게 두고, 끝난 뒤 시작 화면으로 돌려보낸다. 서버에 닿지 않으면(오프라인) 막지 않는다 */
-let maint = null, splBusy = false;
+let maint = null, splBusy = false, isAdmin = false, adminAsked = false;
+/* 관리자 확인: 명단은 서버에만 있고, 로그인한 사람의 토큰을 보고 서버가 답한다 */
+async function checkAdmin() {
+  if (!auth || adminAsked) return isAdmin;
+  try {
+    const r = await authFetch('/rest/v1/rpc/am_i_admin', { method: 'POST', body: '{}' });
+    if (r.ok) { isAdmin = (await r.json()) === true; adminAsked = true; }
+  } catch (e) {}
+  return isAdmin;
+}
+const blocked = () => !!maint && !isAdmin;
+function showToast(t) {
+  const el = document.createElement('div'); el.textContent = t;
+  el.style.cssText = 'position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);z-index:40;background:rgba(23,28,43,.94);color:#fbf8f1;border:2px solid #e8c15a;border-radius:12px;padding:8px 16px;font-weight:800;font-size:14px;pointer-events:none;transition:opacity .4s';
+  document.body.append(el); setTimeout(() => { el.style.opacity = '0'; }, 2600); setTimeout(() => el.remove(), 3100);
+}
 async function maintCheck() {
   if (!rankOn()) return false;
   try {
@@ -4230,7 +4245,7 @@ function maintPopup() {
 }
 function splashOn() { return !$('splashOv').classList.contains('hidden'); }
 function paintSplash() {
-  $('splAcc').textContent = auth ? (auth.g ? 'Google · ' : '') + auth.id : store.get('guestOk', false) ? '게스트로 하는 중 · 기록은 이 기기에만 저장돼요' : '';
+  $('splAcc').textContent = auth ? (isAdmin ? '관리자 · ' : '') + (auth.g ? 'Google · ' : '') + auth.id : store.get('guestOk', false) ? '게스트로 하는 중 · 기록은 이 기기에만 저장돼요' : '';
 }
 function goSplash() {
   for (const id of ['rankOv', 'buildOv', 'setOv', 'skinOv', 'nickOv']) { const el = $(id); if (el) el.classList.add('hidden'); }
@@ -4242,11 +4257,13 @@ async function splashTap() {
   if (splBusy || !$('authOv').classList.contains('hidden') || !$('maintOv').classList.contains('hidden')) return;
   splBusy = true; audio(); sfx.click();
   const tap = $('splTap'); tap.textContent = '서버 확인 중…'; tap.classList.add('busy');
-  const m = await maintCheck();
+  let m = await maintCheck();
+  if (m && await checkAdmin()) m = false;
   splBusy = false; tap.textContent = '화면을 터치해서 시작'; tap.classList.remove('busy');
   if (m) { maintPopup(); return; }
   $('splashOv').classList.add('hidden');
   paintTitle(); syncSettings();
+  if (maint && isAdmin) showToast('관리자 · 점검 중이지만 들어왔어요');
   if (auth && !nick) openNick(false);
 }
 $('splashOv').addEventListener('click', splashTap);
@@ -4254,7 +4271,7 @@ $('maintOk').addEventListener('click', () => { sfx.click(); $('maintOv').classLi
 /* 켜 둔 동안 점검이 켜지면: 판이 끝난 뒤 시작 화면으로 */
 setInterval(maintCheck, 60000);
 setInterval(() => {
-  if (!maint || splashOn()) return;
+  if (!blocked() || splashOn()) return;
   if (state === 'title' || state === 'result') { goSplash(); maintPopup(); }
 }, 1500);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !splashOn()) maintCheck(); });
