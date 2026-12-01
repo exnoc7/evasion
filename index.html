@@ -161,7 +161,7 @@ body.rot #pauseBtn,body.rot #setBtn{top:12px;right:max(14px,env(safe-area-inset-
     <div class="logo" style="font-size:clamp(28px,calc(8 * var(--vh, 1vh)),44px)">설정</div>
     <label class="sl"><span>효과음</span><input type="range" id="sfxR" min="0" max="100" step="5"><b id="sfxV"></b></label>
     <label class="sl"><span>배경음</span><input type="range" id="musR" min="0" max="100" step="5"><b id="musV"></b></label>
-    <div class="sl"><span>그래픽</span><div id="gqBtns"><button data-q="auto">자동</button><button data-q="0">높게</button><button data-q="1">보통</button><button data-q="2">낮게</button></div><b id="gqV"></b></div>
+    <div class="sl"><span>화질</span><div id="gqBtns"><button data-q="auto">자동</button><button data-q="0">고화질</button><button data-q="1">중화질</button><button data-q="2">저화질</button></div><b id="gqV"></b></div>
     <button class="ghost" id="nameBtn">랭킹 이름 · 정하기</button>
     <button class="ghost" id="uiEditBtn">조작 UI 위치 · 크기 조정</button>
     <button class="ghost" id="setClose">닫기</button>
@@ -2836,7 +2836,7 @@ function closeBuild() { $('buildOv').classList.add('hidden'); paintTitle(); $('t
 $('buildBtn').addEventListener('click', () => { audio(); sfx.click(); openBuild(); });
 $('buildClose').addEventListener('click', () => { sfx.click(); closeBuild(); });
 /* ---------- 설정 화면 ---------- */
-const GQ_NAME = ['높게', '보통', '낮게', '최저'];
+const GQ_NAME = ['고화질', '중화질', '저화질', '최저'];
 document.querySelectorAll('#gqBtns button').forEach(b => b.addEventListener('click', () => {
   const q = b.dataset.q; gqMode = q === 'auto' ? 'auto' : +q; store.set('gq', gqMode);
   gq = gqMode === 'auto' ? 0 : gqMode; store.set('gqAuto', 0); fqCool = 2; resize(); sfx.click(); syncSettings();
