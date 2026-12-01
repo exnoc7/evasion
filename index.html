@@ -1681,7 +1681,7 @@ function tryParry() {
     parryHit = true; comboHit(hit);
     parryT = 0; parryCd = parryCdMax = PARRY_CD_HIT; parryCount += hit;
     sfx.clang(); buzz(20); slow = Math.max(slow, 0.07);
-    popLabel(hit > 1 ? '패링 ×' + hit + '!' : '패링!', '#7fe3ff');
+    popLabel(hit > 1 ? '튕겨냄 ×' + hit + '!' : '튕겨냄!', '#7fe3ff');
     burst(P.x, P.y, HB(), '#bff2ff', 12, 0.7);
   }
   return hit;
@@ -1720,7 +1720,7 @@ function accel() {
 /* 머리 위 글씨가 한곳에 겹치지 않게: 설명 글씨는 위로 한 줄씩 쌓고, +1은 오른쪽에서 하나로 합쳐 센다 */
 function popLabel(str, col) {
   /* 같은 말이 이미 떠 있으면 새로 띄우지 않음 (패링 직후의 '아슬!' 등) */
-  if (str === '아슬!' && texts.some(x => x.lab && x.t < 0.4 && /패링|회선검/.test(x.s))) return;
+  if (str === '아슬!' && texts.some(x => x.lab && x.t < 0.4 && /튕겨냄|회선검/.test(x.s))) return;
   const lh = clamp(U * 6, 22, 36) * 0.95, busy = texts.filter(x => x.lab && x.t < 0.5).length;
   texts.push({ x: P.x, y: sy(P.y, 3.55 * G.R) - busy * lh, s: str, t: 0, c: col, big: false, rise: true, world: true, lab: true });
 }
@@ -3224,12 +3224,12 @@ function draw(now) {
       const col = pCombo >= 10 ? '#ff7a3a' : pCombo >= 3 ? '#ffcf5a' : '#bff2ff';
       ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
       ctx.font = '900 ' + Math.round(cs * 0.42) + 'px "Noto Sans KR", sans-serif'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(30,22,10,0.75)';
-      ctx.strokeText('패링 콤보', cx, cy); ctx.fillStyle = '#fff6e0'; ctx.fillText('패링 콤보', cx, cy);
+      ctx.strokeText('반탄 콤보', cx, cy); ctx.fillStyle = '#fff6e0'; ctx.fillText('반탄 콤보', cx, cy);
       ctx.font = Math.round(cs) + 'px "Black Han Sans", sans-serif'; ctx.lineWidth = 6;
       const tx = '×' + pCombo; ctx.strokeText(tx, cx, cy + cs); ctx.fillStyle = col; ctx.fillText(tx, cx, cy + cs);
       const bw = Math.max(ctx.measureText(tx).width, cs * 2), by = cy + cs + 8;
       ctx.fillStyle = 'rgba(30,22,10,0.55)'; ctx.fillRect(cx, by, bw, 5); ctx.fillStyle = col; ctx.fillRect(cx, by, bw * Math.max(0, comboT / COMBO_WIN), 5);
-      if (pCombo >= 3) { ctx.font = '700 ' + Math.round(cs * 0.36) + 'px "Noto Sans KR", sans-serif'; ctx.lineWidth = 3; const st = '패링마다 +' + (pCombo >= 10 ? 2 : 1) + '점'; ctx.strokeText(st, cx, by + 6 + cs * 0.4); ctx.fillStyle = '#fff6e0'; ctx.fillText(st, cx, by + 6 + cs * 0.4); }
+      if (pCombo >= 3) { ctx.font = '700 ' + Math.round(cs * 0.36) + 'px "Noto Sans KR", sans-serif'; ctx.lineWidth = 3; const st = '튕겨낼 때마다 +' + (pCombo >= 10 ? 2 : 1) + '점'; ctx.strokeText(st, cx, by + 6 + cs * 0.4); ctx.fillStyle = '#fff6e0'; ctx.fillText(st, cx, by + 6 + cs * 0.4); }
     }
   }
   if (tut && state === 'play') {
