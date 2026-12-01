@@ -127,6 +127,10 @@ body.rot #pauseBtn,body.rot #setBtn{top:12px;right:max(14px,env(safe-area-inset-
 .bhead{font-weight:800;color:var(--quiet);font-size:clamp(12px,calc(3.4 * var(--vh, 1vh)),14px);align-self:flex-start}
 .bbar{width:min(420px,80vw);height:8px;border-radius:4px;background:rgba(255,255,255,.15);overflow:hidden}
 .bbar i{display:block;height:100%;width:0;background:var(--orange)}
+
+#gqBtns{display:flex;gap:6px;flex-wrap:wrap}
+#gqBtns button{padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.14);color:var(--ink);font-weight:700;font-size:clamp(13px,calc(3.8 * var(--vh, 1vh)),15px)}
+#gqBtns button[aria-pressed="true"]{background:var(--orange);color:#1f1205}
 </style>
 </head>
 <body data-mode="kb">
@@ -153,6 +157,7 @@ body.rot #pauseBtn,body.rot #setBtn{top:12px;right:max(14px,env(safe-area-inset-
     <div class="logo" style="font-size:clamp(28px,calc(8 * var(--vh, 1vh)),44px)">설정</div>
     <label class="sl"><span>효과음</span><input type="range" id="sfxR" min="0" max="100" step="5"><b id="sfxV"></b></label>
     <label class="sl"><span>배경음</span><input type="range" id="musR" min="0" max="100" step="5"><b id="musV"></b></label>
+    <div class="sl"><span>그래픽</span><div id="gqBtns"><button data-q="auto">자동</button><button data-q="0">높게</button><button data-q="1">보통</button><button data-q="2">낮게</button></div><b id="gqV"></b></div>
     <button class="ghost" id="nameBtn">랭킹 이름 · 정하기</button>
     <button class="ghost" id="uiEditBtn">조작 UI 위치 · 크기 조정</button>
     <button class="ghost" id="setClose">닫기</button>
@@ -246,6 +251,13 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem('evasion.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem('evasion.' + k, JSON.stringify(v)); } catch (e) {} }
 };
+/* ---------- 그래픽 품질: 사양이 낮으면 자동으로 해상도와 효과를 줄인다 ----------
+   0 높음(최대 2배 해상도) · 1 보통(1.5배) · 2 낮음(1배, 효과 줄임) · 3 최저(0.75배) */
+let gqMode = store.get('gq', 'auto');            /* 'auto' | 0 | 1 | 2 | 3 */
+let gq = gqMode === 'auto' ? store.get('gqAuto', 0) : gqMode;
+const GQ_DPR = [2, 1.5, 1, 0.75];
+const rdpr = () => Math.min(GQ_DPR[gq], window.devicePixelRatio || 1);
+const lite = () => gq >= 2;
 const SKINS = [
   { name: '기본', how: '처음부터' },
   { name: '삼류의 기운', aura: '#e09a5a', glow: 0.3, ring: true },
@@ -334,8 +346,13 @@ function emblem(c, x, y, s, tier) {
   c.fillStyle = m.dark ? '#ff6a4a' : 'rgba(40,24,10,0.82)'; c.fillText(m.ch, 0, 6);
   c.restore();
 }
-const EMB = [];
-if (document.fonts) document.fonts.ready.then(() => { EMB.length = 0; if (typeof paintTitle === 'function' && state === 'title') paintTitle(); });
+const EMB = [], EMBC = [];
+/* 패 그림은 한 번만 그려 두고 이미지로 재사용 (매 프레임 다시 그리면 무거움) */
+function drawEmblem(c, x, y, s, tier) {
+  if (!EMBC[tier]) { const e = document.createElement('canvas'); e.width = e.height = 192; emblem(e.getContext('2d'), 96, 99, 162, tier); EMBC[tier] = e; }
+  const k = s / 162; c.drawImage(EMBC[tier], x - 96 * k, y - 99 * k, 192 * k, 192 * k);
+}
+if (document.fonts) document.fonts.ready.then(() => { EMB.length = 0; EMBC.length = 0; if (typeof paintTitle === 'function' && state === 'title') paintTitle(); });
 function emblemURL(tier) {
   if (!EMB[tier]) { const e = document.createElement('canvas'); e.width = e.height = 128; emblem(e.getContext('2d'), 64, 66, 108, tier); EMB[tier] = e.toDataURL(); }
   return EMB[tier];
@@ -640,14 +657,14 @@ function soldier(x, y, ang, walk, run, alpha, colIn, part) {
 }
 const offA = document.createElement('canvas'), offB = document.createElement('canvas');
 function drawHero(c, x, y, ang, walk, run) {
-  const R = G.R, S = Math.ceil(R * 3.4), dpr = Math.min(2, window.devicePixelRatio || 1), px = Math.round(S * dpr);
+  const R = G.R, S = Math.ceil(R * 3.4), dpr = rdpr(), px = Math.round(S * dpr);
   for (const cv2 of [offA, offB]) if (cv2.width !== px) { cv2.width = px; cv2.height = px; }
   const sx0 = x, sy0 = sy(y), ox = sx0 - S / 2, oy = sy0 - S * 0.74;
   const a = offA.getContext('2d'), b = offB.getContext('2d');
   const render = part => { a.setTransform(dpr, 0, 0, dpr, 0, 0); a.clearRect(0, 0, S, S); a.save(); a.translate(S / 2 - sx0, S * 0.74 - sy0); soldier(x, y, ang, walk, run, 1, null, part); flush(a); a.restore(); };
   const tint = col => { b.setTransform(1, 0, 0, 1, 0, 0); b.clearRect(0, 0, px, px); b.drawImage(offA, 0, 0); b.globalCompositeOperation = 'source-in'; b.fillStyle = col; b.fillRect(0, 0, px, px); b.globalCompositeOperation = 'source-over'; };
   const stamp = (w, n) => { for (let i = 0; i < n; i++) { const an = i / n * Math.PI * 2; c.drawImage(offB, ox + Math.cos(an) * w, oy + Math.sin(an) * w, S, S); } };
-  render(null); tint('#16120c'); stamp(Math.max(1.6, R * 0.065), 12);
+  render(null); tint('#16120c'); stamp(Math.max(1.6, R * 0.065), lite() ? 6 : 8);
   c.drawImage(offA, ox, oy, S, S);
 }
 function auraBack(c, x, y, sk, now, k) {
@@ -938,7 +955,7 @@ function viewSize() {
 const PX = e => ROT ? e.clientY : e.clientX;
 const PY = e => ROT ? H - e.clientX : e.clientY;
 function resize() {
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const dpr = rdpr();
   const vs = viewSize(); W = vs.w; H = vs.h;
   document.documentElement.style.setProperty('--app-w', W + 'px');
   document.documentElement.style.setProperty('--app-h', H + 'px');
@@ -1017,7 +1034,7 @@ function drawTier(label, rk, compact) {
   ctx.textAlign = 'left'; ctx.textBaseline = 'top';
   ctx.fillStyle = 'rgba(30,24,12,0.5)'; rrp(ctx, lx, ly, lw, ph, ph / 2); ctx.fill();
   ctx.fillStyle = rk.color; ctx.fillText(label, lx + fs * 1.6 + 6, ly + 5);
-  emblem(ctx, lx + fs * 0.85, ly + ph / 2, fs * 2, rk.tier);
+  drawEmblem(ctx, lx + fs * 0.85, ly + ph / 2, fs * 2, rk.tier);
   ctx.textAlign = 'center';
   return (tierRect = { x: lx, y: ly, w: lw, h: ph });
 }
@@ -1387,6 +1404,8 @@ function die() {
   $('pauseBtn').classList.add('hidden');
 }
 function burst(x, y, h, c, n, pw) {
+  if (lite()) n = Math.ceil(n / 2);
+  if (parts.length > (lite() ? 120 : 260)) return;
   for (let i = 0; i < n; i++) {
     const a = Math.random() * Math.PI * 2, s = (40 + Math.random() * 220) * pw * U / 4;
     parts.push({ x, y, h, vx: Math.cos(a) * s, vy: Math.sin(a) * s, vh: (Math.random() * 1.2) * s, life: 0.45 + Math.random() * 0.5, age: 0, c, r: (0.4 + Math.random() * 0.8) * U * 0.55, grav: true });
@@ -1876,7 +1895,7 @@ function auraTick(dt) {
   const sk = SKINS[skinIdx], R = G.R;
   if (sk.trail && P.run > 0.3) {
     P.tg = (P.tg || 0) - dt;
-    if (P.tg <= 0) { P.tg = 0.07; trailGhosts.push({ x: P.x, y: P.y, ang: P.ang, walk: P.walk, a: 0.32 }); if (trailGhosts.length > 6) trailGhosts.shift(); }
+    if (P.tg <= 0 && !lite()) { P.tg = 0.1; trailGhosts.push({ x: P.x, y: P.y, ang: P.ang, walk: P.walk, a: 0.32 }); if (trailGhosts.length > 3) trailGhosts.shift(); }
   }
   if (sk.flame) {
     flameAcc += dt * sk.flame * 38;
@@ -2214,8 +2233,12 @@ function draw(now) {
   ctx.fillStyle = '#d9c497'; ctx.fillRect(0, 0, W, H);
   if (shake > 0) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
   ctx.save(); ctx.translate(-Math.round(cam.x), -Math.round(cam.y * SE));
-  ctx.drawImage(bgc, 0, 0, AW, AD * SE);
-  if (bgFade > 0 && bgOld.width) { ctx.globalAlpha = bgFade; ctx.drawImage(bgOld, 0, 0, AW, AD * SE); ctx.globalAlpha = 1; }
+  {
+    /* 배경은 화면에 보이는 부분만 잘라서 그린다 */
+    const k = bgc.width / AW, vx = clamp(Math.round(cam.x) - 2, 0, AW), vy = clamp(Math.round(cam.y * SE) - 2, 0, AD * SE), vw = Math.min(W + 4, AW - vx), vh = Math.min(H + 4, AD * SE - vy);
+    if (vw > 0 && vh > 0) ctx.drawImage(bgc, vx * k, vy * k, vw * k, vh * k, vx, vy, vw, vh);
+  }
+  if (bgFade > 0 && bgOld.width) { ctx.globalAlpha = bgFade; const k = bgOld.width / AW, vx = clamp(Math.round(cam.x) - 2, 0, AW), vy = clamp(Math.round(cam.y * SE) - 2, 0, AD * SE), vw = Math.min(W + 4, AW - vx), vh = Math.min(H + 4, AD * SE - vy); if (vw > 0 && vh > 0) ctx.drawImage(bgOld, vx * k, vy * k, vw * k, vh * k, vx, vy, vw, vh); ctx.globalAlpha = 1; }
   const R = G.R, hb = HB();
 
   /* 지면 표시: 폭격 범위, 레이저 경고, 클릭 표시, 그림자 */
@@ -2500,7 +2523,7 @@ function draw(now) {
       ctx.restore();
     }
     const rk = LADDER[rankIdx(score)], es = G.R * 0.95 * (1 + Math.max(0, rankPop) * 0.6);
-    emblem(ctx, P.x, sy(P.y, 2.55 * G.R) - es * 0.55 + (P.run ? Math.abs(Math.cos(P.walk)) * -0.04 * G.R : 0), es, rk.tier);
+    drawEmblem(ctx, P.x, sy(P.y, 2.55 * G.R) - es * 0.55 + (P.run ? Math.abs(Math.cos(P.walk)) * -0.04 * G.R : 0), es, rk.tier);
   }
   for (const k of blasts) if (!k.done) {
     const p = Math.min(1, k.wt / k.w), h = 18 * G.R * (1 - p * p) + 1.5 * U;
@@ -2540,7 +2563,7 @@ function draw(now) {
     if (x.big) {
       const q = x.t / 1.4, s = x.t < 0.15 ? 0.6 + x.t / 0.15 * 0.4 : 1;
       ctx.globalAlpha = q > 0.7 ? (1 - q) / 0.3 : 1;
-      if (x.tier != null) { const es = clamp(H * 0.2, 60, 130) * s; emblem(ctx, x.x, x.y - es * 0.72, es, x.tier); }
+      if (x.tier != null) { const es = clamp(H * 0.2, 60, 130) * s; drawEmblem(ctx, x.x, x.y - es * 0.72, es, x.tier); }
       ctx.font = Math.round(clamp(H * 0.1, 30, 60) * s) + 'px "Black Han Sans", sans-serif';
       ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(30,22,10,0.8)'; ctx.strokeText(x.s, x.x, x.y);
       ctx.fillStyle = x.c; ctx.fillText(x.s, x.x, x.y);
@@ -2776,7 +2799,14 @@ function closeBuild() { $('buildOv').classList.add('hidden'); paintTitle(); $('t
 $('buildBtn').addEventListener('click', () => { audio(); sfx.click(); openBuild(); });
 $('buildClose').addEventListener('click', () => { sfx.click(); closeBuild(); });
 /* ---------- 설정 화면 ---------- */
+const GQ_NAME = ['높게', '보통', '낮게', '최저'];
+document.querySelectorAll('#gqBtns button').forEach(b => b.addEventListener('click', () => {
+  const q = b.dataset.q; gqMode = q === 'auto' ? 'auto' : +q; store.set('gq', gqMode);
+  gq = gqMode === 'auto' ? 0 : gqMode; store.set('gqAuto', 0); fqCool = 2; resize(); sfx.click(); syncSettings();
+}));
 function syncSettings() {
+  document.querySelectorAll('#gqBtns button').forEach(b => b.setAttribute('aria-pressed', String(String(gqMode) === b.dataset.q)));
+  $('gqV').textContent = gqMode === 'auto' ? GQ_NAME[gq] : '';
   if ($('nameBtn')) $('nameBtn').textContent = '랭킹 이름 · ' + (nick || '정하기');
   $('sfxR').value = Math.round(sfxVol * 100); $('sfxV').textContent = Math.round(sfxVol * 100);
   $('musR').value = Math.round(musVol * 100); $('musV').textContent = Math.round(musVol * 100);
@@ -2794,13 +2824,26 @@ $('musR').addEventListener('input', () => { musVol = +$('musR').value / 100; sto
 /* ---------- 루프 ---------- */
 let last = performance.now(), acc = 0;
 const STEP = 1 / 120;
+let lastRaw = 0, fqT = 0, fqN = 0, fqSlow = 0, fqCool = 0;
+function autoQuality(now, raw) {
+  /* 자동: 1.5초 동안 평균 프레임이 너무 느리면 한 단계씩 낮춘다 (올리지는 않음) */
+  if (gqMode !== 'auto' || gq >= 3 || raw > 0.25 || raw <= 0 || document.hidden) return;
+  if (state !== 'play') return;
+  fqT += raw; fqN++; if (raw > 0.024) fqSlow++;
+  if (fqCool > 0) { fqCool -= raw; fqT = fqN = fqSlow = 0; return; }
+  if (fqT >= 1.5) {
+    if (fqSlow / fqN > 0.35) { gq++; store.set('gqAuto', gq); resize(); fqCool = 2; }
+    fqT = fqN = fqSlow = 0;
+  }
+}
 function frame(now) {
   let dt = Math.min(0.05, (now - last) / 1000); last = now;
   let ts = 1; if (slow > 0) { slow -= dt; ts = 0.35; }
   acc += dt * ts;
   let n = 0;
-  while (acc >= STEP && n < 24) { update(STEP); acc -= STEP; n++; }
-  if (n >= 24) acc = 0;
+  while (acc >= STEP && n < 8) { update(STEP); acc -= STEP; n++; }
+  if (n >= 8) acc = 0;
+  autoQuality(now, (now - lastRaw) / 1000); lastRaw = now;
   if (bgFade > 0) bgFade = Math.max(0, bgFade - dt / 1.4);
   draw(now / 1000);
   requestAnimationFrame(frame);
