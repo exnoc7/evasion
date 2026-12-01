@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" fill="none">
+  <desc>회피의 달인 5번 화살비 (ARROW RAIN)</desc>
+  <defs>
+    <g id="arrow">
+      <polygon points="-1,24 -7,7 -7,3 -1,9" fill="#bd262a" stroke="#101217" stroke-width="1.2" stroke-linejoin="round" />
+      <polygon points="1,24 7,7 7,3 1,9" fill="#8f1c20" stroke="#101217" stroke-width="1.2" stroke-linejoin="round" />
+      <line x1="0" y1="5" x2="0" y2="76" stroke="#101217" stroke-width="4" stroke-linecap="round" />
+      <line x1="0" y1="5" x2="0" y2="76" stroke="#845b36" stroke-width="2" stroke-linecap="round" />
+      <polygon points="0,92 -5,75 0,78 5,75" fill="#3b414e" stroke="#101217" stroke-width="1.4" stroke-linejoin="round" />
+      <polygon points="0,92 -5,75 0,78" fill="#9ba3af" />
+      <line x1="-1.5" y1="77" x2="-1.5" y2="88" stroke="#ffffff" stroke-width="0.9" opacity="0.85" />
+    </g>
+  </defs>
+  <use href="#arrow" transform="translate(36, 12) rotate(5)" />
+  <use href="#arrow" transform="translate(82, 22) rotate(-4)" />
+  <use href="#arrow" transform="translate(20, 34) rotate(8) scale(0.9)" />
+  <use href="#arrow" transform="translate(59, 30) rotate(2) scale(0.92)" />
+  <use href="#arrow" transform="translate(99, 36) rotate(-7) scale(0.9)" />
+</svg>
