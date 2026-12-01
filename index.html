@@ -1235,12 +1235,12 @@ function hurt() {
   if (invulT > 0) return false;
   if (shield > 0) {
     shield = 0; hosinCd = 40; invulT = 1.0; clearNear(parryR(null) * 2);
-    texts.push({ x: P.x, y: sy(P.y, 3.2 * G.R), s: '호신강기!', t: 0, c: '#9fe8ff', big: false, rise: true, world: true });
+    popLabel('호신강기!', '#9fe8ff');
     sfx.clash(); sfx.thud(); shake = Math.max(shake, 8); buzz(40); return false;
   }
   if (lives > 1) {
     lives--; invulT = 1.5; clearNear(Math.min(W, GH) * 0.38);
-    texts.push({ x: P.x, y: sy(P.y, 3.2 * G.R), s: '목숨 -1', t: 0, c: '#ff8a7a', big: false, rise: true, world: true });
+    popLabel('목숨 -1', '#ff8a7a');
     sfx.hit(); shake = Math.max(shake, 12); buzz([50, 30, 50]);
     if (hasP('geumgang') && !elixir && elixirT <= 0) elixirT = 45 + Math.random() * 15;
     return false;
@@ -1264,7 +1264,7 @@ function useSkill() {
     for (const b of bolts) if (b.fly && b.par && !b.ref && !b.dead && Math.hypot(b.x - P.x, b.y - P.y) < R) { reflectBolt(b); hit++; if (b.grp) { b.grp.parry = true; scoreOnce(b.grp, true); } else addScore(true, 'parry'); }
     for (const m of missiles) if (m.fly && m.bido && !m.ref && !m.dead && Math.hypot(m.x - P.x, m.y - P.y) < R) { m.ref = true; m.a = Math.atan2(m.y - P.y, m.x - P.x); m.v *= 1.4; m.life = 1.6; hit++; addScore(true, 'parry'); }
     whirlFx = 0.45; parryCount += hit; sfx.clang(); shake = Math.max(shake, 6);
-    texts.push({ x: P.x, y: sy(P.y, 3.4 * G.R), s: '회선검' + (hit ? ' ×' + hit : '') + '!', t: 0, c: '#7fe3ff', big: false, rise: true, world: true });
+    popLabel('회선검' + (hit ? ' ×' + hit : '') + '!', '#7fe3ff');
   }
 }
 let whirlFx = 0, rollGhostT = 0;
@@ -1276,7 +1276,7 @@ function startBuild() {
 function updateBuild(dt) {
   invulT = Math.max(0, invulT - dt); whirlFx = Math.max(0, whirlFx - dt);
   if (decoy) { decoy.t -= dt; if (decoy.t <= 0) { burst(decoy.x, decoy.y, HB(), '#e8f4ff', 8, 0.5); decoy = null; } }
-  if (hasP('hosin') && shield === 0) { hosinCd -= dt; if (hosinCd <= 0) { shield = 1; sfx.ready(); texts.push({ x: P.x, y: sy(P.y, 3.2 * G.R), s: '호신강기 회복', t: 0, c: '#9fe8ff', big: false, rise: true, world: true }); } }
+  if (hasP('hosin') && shield === 0) { hosinCd -= dt; if (hosinCd <= 0) { shield = 1; sfx.ready(); popLabel('호신강기 회복', '#9fe8ff'); } }
   if (hasP('geumgang') && lives < maxLives) {
     if (!elixir) {
       elixirT -= dt;
@@ -1292,7 +1292,7 @@ function updateBuild(dt) {
     elixir.t -= dt;
     if (Math.hypot(P.x - elixir.x, P.y - elixir.y) < P.hr + 3.5 * U) {
       lives = Math.min(maxLives, lives + 1); burst(elixir.x, elixir.y, HB(), '#c8ff7a', 18, 0.8); sfx.up();
-      texts.push({ x: P.x, y: sy(P.y, 3.2 * G.R), s: '영약! 목숨 +1', t: 0, c: '#c8ff7a', big: false, rise: true, world: true });
+      popLabel('영약! 목숨 +1', '#c8ff7a');
       elixir = null; elixirT = lives < maxLives ? 45 + Math.random() * 15 : 0;
     } else if (elixir.t <= 0) { elixir = null; elixirT = 45 + Math.random() * 15; }
   }
@@ -1332,7 +1332,7 @@ function gaugeAdd(n) {
   if (!runS || accelT > 0 || gauge >= gaugeCap()) return;
   if (hasP('geumgang')) n *= 0.5;
   gauge = Math.min(gaugeCap(), gauge + GAUGE_PER * n * (practice ? 6 : 1));
-  if (gauge >= gaugeCap()) { sfx.ready(); texts.push({ x: P.x, y: sy(P.y, 3.5 * G.R), s: BUILD[runS].name + ' 준비', t: 0, c: '#3fd0ff', big: false, rise: true, world: true }); }
+  if (gauge >= gaugeCap()) { sfx.ready(); popLabel(BUILD[runS].name + ' 준비', '#3fd0ff'); }
 }
 function parry() {
   if (state !== 'play' || parryCd > 0) return;
@@ -1362,7 +1362,7 @@ function tryParry() {
   if (hit) {
     parryT = 0; parryCd = PARRY_CD_HIT; parryCount += hit;
     sfx.clang(); buzz(20); slow = Math.max(slow, 0.07);
-    texts.push({ x: P.x, y: sy(P.y, 3.3 * G.R), s: hit > 1 ? '패링 ×' + hit + '!' : '패링!', t: 0, c: '#7fe3ff', big: false, rise: true, world: true });
+    popLabel(hit > 1 ? '패링 ×' + hit + '!' : '패링!', '#7fe3ff');
     burst(P.x, P.y, HB(), '#bff2ff', 12, 0.7);
   }
   return hit;
@@ -1398,11 +1398,23 @@ function accel() {
   buzz(25);
   shocks.push({ x: P.x, y: P.y, t: 0, col: fx.ghost, rings: skinIdx >= 3 ? 2 : 1 });
 }
+/* 머리 위 글씨가 한곳에 겹치지 않게: 설명 글씨는 위로 한 줄씩 쌓고, +1은 오른쪽에서 하나로 합쳐 센다 */
+function popLabel(str, col) {
+  /* 같은 말이 이미 떠 있으면 새로 띄우지 않음 (패링 직후의 '아슬!' 등) */
+  if (str === '아슬!' && texts.some(x => x.lab && x.t < 0.4 && /패링|회선검/.test(x.s))) return;
+  const lh = clamp(U * 6, 22, 36) * 0.95, busy = texts.filter(x => x.lab && x.t < 0.5).length;
+  texts.push({ x: P.x, y: sy(P.y, 3.55 * G.R) - busy * lh, s: str, t: 0, c: col, big: false, rise: true, world: true, lab: true });
+}
+function popPlus(nearMiss) {
+  const cur = texts.find(x => x.plus && x.t < 0.45);
+  if (cur) { cur.n++; cur.s = '+' + cur.n; cur.t = Math.min(cur.t, 0.12); cur.x = P.x + G.R * 1.25; cur.y = sy(P.y, 2.1 * G.R); if (nearMiss) cur.c = '#ffd23f'; cur.scale = Math.min(1.6, 1 + cur.n * 0.08); return; }
+  texts.push({ x: P.x + G.R * 1.25, y: sy(P.y, 2.1 * G.R), s: '+1', n: 1, t: 0, c: nearMiss ? '#ffd23f' : '#ffffff', big: false, rise: true, world: true, plus: true, scale: nearMiss ? 1.2 : 1 });
+}
 function addScore(nearMiss, how) {
   score++; pop = 1; sfx.dodge();
-  texts.push({ x: P.x + (Math.random() - 0.5) * G.R * 0.8, y: sy(P.y, 2.35 * G.R), s: '+1', t: 0, c: nearMiss ? '#ffd23f' : '#ffffff', big: false, rise: true, world: true, plus: true, scale: nearMiss ? 1.25 : 1 });
+  popPlus(nearMiss);
   if (nearMiss && how !== 'parry') {
-    texts.push({ x: P.x, y: sy(P.y, 2.95 * G.R), s: '아슬!', t: 0, c: '#ffd23f', big: false, rise: true, world: true });
+    popLabel('아슬!', '#ffd23f');
     if (accelT <= 0) slow = 0.12;
     sfx.near(); buzz(15);
   }
@@ -2588,7 +2600,7 @@ function draw(now) {
     if (!x.world) continue;
     const q = x.t / 0.8, ty = x.y - (x.rise ? (x.plus ? 7 : 4) * U * (1 - (1 - q) * (1 - q)) : 0);
     ctx.globalAlpha = 1 - q * q * q;
-    const ps = x.plus ? (x.t < 0.08 ? 0.6 + x.t / 0.08 * 0.6 : 1.2 - Math.min(0.2, (x.t - 0.08) * 1.5)) * (x.scale || 1) : 1;
+    const ps = x.plus ? (x.t < 0.08 ? 0.6 + x.t / 0.08 * 0.6 : 1.2 - Math.min(0.2, (x.t - 0.08) * 1.5)) * (x.scale || 1) : x.lab ? 0.85 : 1;
     ctx.font = Math.round(clamp(U * 6, 22, 36) * ps) + 'px "Black Han Sans", sans-serif';
     ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(30,22,10,0.8)'; ctx.strokeText(x.s, x.x, ty);
     ctx.fillStyle = x.c; ctx.fillText(x.s, x.x, ty);
