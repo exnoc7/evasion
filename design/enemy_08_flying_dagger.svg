@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" fill="none">
+  <desc>회피의 달인 8번 비도 (THROWING KNIFE)</desc>
+  <circle cx="17" cy="58" r="6" stroke="#101217" stroke-width="4.5" />
+  <circle cx="17" cy="58" r="6" stroke="#3a414e" stroke-width="2" />
+  <rect x="23" y="54.5" width="30" height="7" rx="1.5" fill="#845b36" stroke="#101217" stroke-width="1.5" />
+  <path d="M27 55 L31 61 M33 55 L37 61 M39 55 L43 61 M45 55 L49 61" stroke="#3e2714" stroke-width="1.2" stroke-linecap="round" />
+  <rect x="52" y="53" width="4" height="10" rx="1" fill="#3a414e" stroke="#101217" stroke-width="1.5" />
+  <path d="M56 54 L70 49 L108 58 L70 67 L56 62 Z" fill="#3a414e" stroke="#101217" stroke-width="2" stroke-linejoin="round" />
+  <path d="M58 55.5 L70 51 L103 58 L58 58 Z" fill="#9ba3af" />
+  <line x1="62" y1="56" x2="92" y2="56" stroke="#ffffff" stroke-width="1.2" stroke-linecap="round" opacity="0.8" />
+</svg>
