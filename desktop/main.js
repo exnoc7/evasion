@@ -33,6 +33,9 @@ function createWindow() {
   });
 }
 
+// 구글 로그인은 'Electron'이라고 적힌 브라우저를 막는다 → 보통 크롬처럼 보이게 이름표에서 뺀다
+app.userAgentFallback = app.userAgentFallback.replace(/\s?(Electron|[\w-]*evasion[\w-]*)\/\S+/gi, '');
+
 // 윈도우에서는 메뉴 막대를 없애고, 맥에서는 기본 메뉴(종료 단축키 등)를 남긴다
 if (process.platform !== 'darwin') Menu.setApplicationMenu(null);
 
