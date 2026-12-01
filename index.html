@@ -1212,7 +1212,7 @@ const BUILD = {
   muyeong: { kind: 'skill', name: '무영신법', desc: '몸이 그림자처럼 흐려져 1.5초 동안 무적', cost: 2.0, tag: '게이지 매우 많이' },
   whirl: { kind: 'skill', name: '회선검', desc: '주변의 쇠 무기를 한꺼번에 튕겨내요', cost: 1.4, tag: '게이지 아주 많이' },
   heupgi: { kind: 'passive', name: '흡기', desc: '패링 성공 시 게이지 2배', minus: '그냥 피하기로는 게이지가 안 차요' },
-  pacheon: { kind: 'passive', name: '파천', desc: '모든 공격을 패링해요 — 검기·자객·사슬추, 떨어지는 것은 닿기 직전에', minus: '헛친 패링 재사용 0.45초 → 0.9초' },
+  pacheon: { kind: 'passive', name: '파천', desc: '모든 공격을 패링해요 — 검기·자객·사슬추, 떨어지는 것은 닿기 직전에', minus: '헛친 패링 재사용 1초 → 1.6초' },
   geumjong: { kind: 'passive', name: '금종조', desc: '떨어지는 돌·화살비에 맞아도 다치지 않아요 (대신 점수도 없음)', minus: '날아오는 무기 속도 +25%' }
 };
 const UNLOCK = [['roll', 30], ['geumgang', 100], ['qinggong', 200], ['hosin', 350], ['chukji', 550], ['gyeongsin', 800], ['clone', 1100], ['simAn', 1450], ['whirl', 1850], ['heupgi', 2300], ['muyeong', 2550], ['pacheon', 2800], ['geumjong', 3300]];
@@ -1363,7 +1363,8 @@ function drawElixirEdge() {
   ctx.fillStyle = '#e8c25a'; ctx.beginPath(); ctx.arc(ex, ey + 2, r * 0.38, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(ex, ey - r * 0.35, r * 0.24, 0, 7); ctx.fill();
 }
 /* ---------- 패링: 아슬 범위에 들어온 순간 누르면 튕겨낸다 ---------- */
-const PARRY_WIN = 0.14, PARRY_CD = 0.45, PARRY_CD_HIT = 0.12;
+const PARRY_WIN = 0.14, PARRY_CD = 1.0, PARRY_CD_HIT = 0.1;
+let parryCdMax = PARRY_CD;
 let parryT = 0, parryCd = 0, parryFx = 0, parryCount = 0;
 const parryR = b => P.hr + (b ? b.r : 1.5 * U) + (hasP('simAn') ? 6.5 : hasP('gyeongsin') ? 3.3 : 4.5) * U;   /* 패링은 고수용: 범위는 좁게 */
 function gaugeAdd(n) {
@@ -1375,7 +1376,7 @@ function gaugeAdd(n) {
 }
 function parry() {
   if (state !== 'play' || parryCd > 0) return;
-  parryT = PARRY_WIN; parryCd = hasP('pacheon') ? 0.9 : PARRY_CD; parryFx = 0.22; sfx.swish();
+  parryT = PARRY_WIN; parryCd = parryCdMax = hasP('pacheon') ? 1.6 : PARRY_CD; parryFx = 0.22; sfx.swish();
   tryParry();
 }
 function reflectBolt(b) {
@@ -1428,7 +1429,7 @@ function tryParry() {
     }
   }
   if (hit) {
-    parryT = 0; parryCd = PARRY_CD_HIT; parryCount += hit;
+    parryT = 0; parryCd = parryCdMax = PARRY_CD_HIT; parryCount += hit;
     sfx.clang(); buzz(20); slow = Math.max(slow, 0.07);
     popLabel(hit > 1 ? '패링 ×' + hit + '!' : '패링!', '#7fe3ff');
     burst(P.x, P.y, HB(), '#bff2ff', 12, 0.7);
@@ -2799,7 +2800,7 @@ function drawControls(now, touch) {
     if (parryFx > 0) glowCircle(bx, by, br * (1 + parryFx), '#bff2ff', parryFx * 2);
     ctx.strokeStyle = pready ? 'rgba(234,246,255,0.75)' : 'rgba(255,255,255,0.25)'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.stroke();
-    if (!pready) { ctx.strokeStyle = '#eaf6ff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(bx, by, br, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - parryCd / PARRY_CD)); ctx.stroke(); }
+    if (!pready) { ctx.strokeStyle = '#eaf6ff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(bx, by, br, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - parryCd / parryCdMax)); ctx.stroke(); }
     /* 칼 아이콘 */
     ctx.save(); ctx.translate(bx, by - (touch ? 0 : br * 0.12)); ctx.rotate(-Math.PI / 4); ctx.globalAlpha = pready ? 1 : 0.45;
     const s2 = br * 0.42; ctx.fillStyle = '#eaf6ff'; ctx.beginPath(); ctx.moveTo(0, -s2); ctx.lineTo(s2 * 0.16, s2 * 0.45); ctx.lineTo(-s2 * 0.16, s2 * 0.45); ctx.closePath(); ctx.fill();
