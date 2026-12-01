@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" fill="none">
+  <desc>회피의 달인 2번 돌팔매 (ROCK)</desc>
+  
+  <rect width="120" height="120" fill="transparent" />
+  
+  
+  
+  <path d="M35 45 C30 30 50 25 65 35 C80 45 90 40 95 55 C100 70 95 90 75 95 C55 100 30 90 25 75 C20 60 40 60 35 45 Z" fill="#4e4e4e" stroke="#101217" stroke-width="2" stroke-linejoin="round" />
+  
+  
+  
+  <path d="M40 50 C35 40 45 35 55 40 C65 45 75 40 80 50 C85 60 80 70 70 75 C60 80 45 75 40 60 C35 55 40 55 40 50 Z" fill="#2d2d2d" />
+  
+  
+  <path d="M45 55 C42 48 48 45 55 50 C62 55 68 52 72 58 C76 64 72 70 65 73 C58 76 48 72 45 62 C42 58 45 58 45 55 Z" fill="#4e4e4e" />
+  
+  
+  <path d="M55 50 C53 48 57 45 61 48 C65 51 69 49 71 53 C73 57 71 61 67 63 C63 65 57 63 55 59 C53 57 55 57 55 50 Z" fill="#6c6c6c" />
+  
+  
+  <path d="M55 40 L58 45 M68 48 L70 52 M75 65 L79 62" stroke="#101217" stroke-width="1" stroke-linecap="round" />
+</svg>
