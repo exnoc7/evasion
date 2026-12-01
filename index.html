@@ -108,6 +108,8 @@ body[data-mode=touch] #pauseBtn::before{width:14px;height:15px;border-left-width
 .rn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rs{font-family:"Black Han Sans",sans-serif;font-weight:400}
 .rrow small{color:var(--quiet);text-align:right}
+.rtabs{display:flex;gap:6px;justify-content:center}.rtabs .tab{font:inherit;font-weight:900;font-size:clamp(16px,calc(5 * var(--vh, 1vh)),22px);padding:6px 18px;border-radius:12px;border:2px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:var(--quiet);cursor:pointer}.rtabs .tab.on{background:var(--orange);border-color:var(--orange);color:#fff}
+.ngic{font-style:normal;font-weight:900;width:30px;text-align:center;color:#9fe8ff;text-shadow:0 0 8px #3fb8ff}
 .ttl{font-style:normal;font-size:.68em;font-weight:900;border:1.5px solid;border-radius:6px;padding:0 .3em;margin-right:.35em;vertical-align:.12em;letter-spacing:-.02em}
 .ttlbig{display:flex;align-items:baseline;justify-content:center;gap:.5em;margin-top:2px}.ttlbig b{font-size:clamp(16px,calc(5 * var(--vh, 1vh)),22px);font-weight:900;text-shadow:0 0 10px currentColor}.ttlbig small{color:var(--quiet);font-weight:700}
 .rrow.me{background:rgba(255,122,26,.35)!important;outline:2px solid var(--orange)}
@@ -196,7 +198,7 @@ body.rot #pauseBtn,body.rot #setBtn{top:12px;right:max(14px,env(safe-area-inset-
 
 <div class="ov hidden" id="rankOv">
   <div class="card">
-    <div class="logo" style="font-size:clamp(28px,calc(8 * var(--vh, 1vh)),44px)">랭킹</div>
+    <div class="rtabs"><button class="tab on" id="tabSeason">시즌 랭킹</button><button class="tab" id="tabXp">수련 랭킹</button></div>
     <div class="next" id="rankSeason"></div>
     <div class="rlist" id="rankList"></div>
     <div class="next" id="rankMe"></div>
@@ -1264,6 +1266,12 @@ const BUILD = {
 };
 const UNLOCK = [['roll', 30], ['geumgang', 100], ['qinggong', 200], ['hosin', 350], ['chukji', 550], ['gyeongsin', 800], ['clone', 1100], ['simAn', 1450], ['whirl', 1850], ['heupgi', 2300], ['muyeong', 2550], ['pacheon', 2800], ['geumjong', 3300]];
 /* 예전부터 하던 사람은 최고 기록만큼 수련치를 미리 쌓아 둔다 (초가속을 잃지 않게) */
+/* 내공: 누적 수련치로 끝없이 오르는 '오래 수련한 정도'. 1년 = 20, 2년 = 60, n년 = 10·n·(n+1).
+   60년마다 갑자(일갑자, 이갑자 …)로 부른다. 실력·점수에는 영향 없음 */
+const ngYears = x => Math.max(0, Math.floor((-1 + Math.sqrt(1 + 0.4 * Math.max(0, x))) / 2));
+const ngNeed = n => 10 * n * (n + 1);
+const GAPJA = ['', '일', '이', '삼', '사', '오', '육', '칠', '팔', '구', '십'];
+const ngLabel = x => { const n = ngYears(x), g = Math.floor(n / 60), r = n % 60; return g ? (GAPJA[g] || g + '') + '갑자' + (r ? ' ' + r + '년' : '') + ' 내공' : '내공 ' + n + '년'; };
 let xp = store.get('xp', plays ? Math.round(best * 1.5) : 0), eqS = store.get('eqS', null), eqP = store.get('eqP', null);
 store.set('xp', xp);
 const unlocked = id => { const u = UNLOCK.find(q => q[0] === id); return !!u && xp >= u[1]; };
@@ -1881,10 +1889,13 @@ function showResult() {
   {
     /* 수련치 */
     const gain = score + parryCount, before = xp; xp += gain; store.set('xp', xp);
+    const ngUp = ngYears(xp) - ngYears(before);
     const newly = UNLOCK.filter(q => before < q[1] && xp >= q[1]).map(q => q[0]);
     for (const id of newly) { if (BUILD[id].kind === 'skill' && !eqS) { eqS = id; store.set('eqS', eqS); } if (BUILD[id].kind === 'passive' && !eqP) { eqP = id; store.set('eqP', eqP); } }
     const nx = nextUnlock();
-    $('rXp').textContent = '수련치 +' + gain + ' (총 ' + xp + ')' + (nx ? ' · 다음 해금 ' + BUILD[nx[0]].name + '까지 ' + (nx[1] - xp) : '');
+    $('rXp').textContent = '수련치 +' + gain + ' · ' + ngLabel(xp) + (ngUp ? ' (+' + ngUp + '년!)' : '') + ' · 다음 해 까지 ' + (ngNeed(ngYears(xp) + 1) - xp) + (nx ? ' · 다음 해금 ' + BUILD[nx[0]].name + '까지 ' + (nx[1] - xp) : '');
+    if (ngUp && !newly.length) sfx.small();
+    if (nick) submitXp();
     $('rUnlock').classList.toggle('hidden', !newly.length);
     $('rUnlock').textContent = newly.length ? '새로 열림! ' + newly.map(id => BUILD[id].name + (BUILD[id].kind === 'skill' ? '(스킬)' : '(패시브)')).join(', ') + ' · 처음 화면 [빌드]에서 장착해요' : '';
     if (newly.length) sfx.up();
@@ -1955,7 +1966,7 @@ function paintTitle() {
   if (best > 0) setBadge($('tBadge'), r.tier, '시즌 ' + SEASON + ' 최고 · ' + rankName(best), r.color); else setBadge($('tBadge'), null, plays ? '시즌 ' + SEASON + ' · 경지 없음' : '경지 없음', '#e3d6bb');
   $('tNext').textContent = best > 0 ? '이번 시즌 최고 ' + best + '점 · ' + bestTime.toFixed(1) + '초' : plays ? '이번 시즌 기록 없음 · ' + seasonLeft() : '피한 공격 수로 이번 판 경지가 정해져요';
   paintMyTitle();
-  $('tBest').textContent = plays ? '지금까지 ' + plays + '판' : '';
+  $('tBest').textContent = plays ? '지금까지 ' + plays + '판 · ' + ngLabel(xp) : '';
   hints();
 }
 $('startBtn').addEventListener('click', () => { start(false); try { musicTick(); } catch (e) {} });
@@ -2029,15 +2040,26 @@ function paintMyTitle() {
 }
 async function sbTop() {
   const sel = 'name,best,best_time,best_skill,best_passive';
-  try {
-    const r = await fetch(RANK_URL + '/rest/v1/season_ranking?season=eq.' + SEASON + '&order=best.desc,best_time.asc&limit=50&select=' + sel, { headers: sbHeaders() });
-    if (r.ok) return r.json();
-  } catch (e) {}
+  for (const q of [sel + ',xp', sel]) {
+    try {
+      const r = await fetch(RANK_URL + '/rest/v1/season_ranking?season=eq.' + SEASON + '&order=best.desc,best_time.asc&limit=50&select=' + q, { headers: sbHeaders() });
+      if (r.ok) return r.json();
+    } catch (e) {}
+  }
   /* 서버에 시즌 표가 아직 없으면 예전 방식으로 */
   const base = RANK_URL.replace(/\/$/, '') + '/rest/v1/players?best=gt.0&order=best.desc,best_time.asc&limit=50&select=';
   let r = await fetch(base + 'name,best,best_time,best_skill,best_passive', { headers: sbHeaders() });
   if (!r.ok) r = await fetch(base + 'name,best,best_time', { headers: sbHeaders() });
   if (!r.ok) throw new Error(r.status + ' ' + await r.text());
+  return r.json();
+}
+async function submitXp() {
+  if (!rankOn() || !nick || xp <= 0) return null;
+  try { return await sbRpc('submit_xp', { p_device: devId, p_xp: Math.floor(xp) }); } catch (e) { return null; }
+}
+async function sbXpTop() {
+  const r = await fetch(RANK_URL + '/rest/v1/players?xp=gt.0&order=xp.desc&limit=50&select=name,xp', { headers: sbHeaders() });
+  if (!r.ok) throw new Error('xp ' + r.status);
   return r.json();
 }
 async function submitBest() {
@@ -2091,20 +2113,51 @@ async function saveNick() {
   if (nickThen && state === 'result') resultRank(false);
   if (!$('rankOv').classList.contains('hidden')) loadRanks();
 }
-function rankRow(i, name, sc, tm, me, sk, ps) {
+function rankRow(i, name, sc, tm, me, sk, ps, rx) {
   const row = document.createElement('div'); row.className = 'rrow' + (me ? ' me' : '');
   const no = document.createElement('b'); no.textContent = i;
   const im = document.createElement('img'); im.src = emblemURL(LADDER[rankIdx(sc)].tier); im.alt = '';
   const nm = document.createElement('span'); nm.className = 'rn';
   const nt = document.createElement('span'); nt.textContent = name; const tg = titleTag(name); if (tg) nt.prepend(tg); nm.append(nt);
   /* 그 기록을 낸 판의 빌드 */
-  const bs = [sk && BUILD[sk] ? BUILD[sk].name : '', ps && BUILD[ps] ? BUILD[ps].name : ''].filter(Boolean);
+  const bs = [rx > 0 ? ngLabel(rx) : '', sk && BUILD[sk] ? BUILD[sk].name : '', ps && BUILD[ps] ? BUILD[ps].name : ''].filter(Boolean);
   if (bs.length) { const bl = document.createElement('i'); bl.className = 'rbuild'; bl.textContent = bs.join(' · '); nm.append(bl); }
   const scv = document.createElement('span'); scv.className = 'rs'; scv.textContent = sc + '점';
   const tv = document.createElement('small'); tv.textContent = (+tm).toFixed(1) + '초';
   row.append(no, im, nm, scv, tv); return row;
 }
+/* 랭킹 탭: 시즌(점수) / 수련(내공) */
+let rankTab = 'season';
+function xpRow(i, name, x, me) {
+  const row = document.createElement('div'); row.className = 'rrow xrow' + (me ? ' me' : '');
+  const no = document.createElement('b'); no.textContent = i;
+  const ic = document.createElement('i'); ic.className = 'ngic'; ic.textContent = '氣';
+  const nm = document.createElement('span'); nm.className = 'rn';
+  const nt = document.createElement('span'); nt.textContent = name; const tg = titleTag(name); if (tg) nt.prepend(tg); nm.append(nt);
+  const lv = document.createElement('span'); lv.className = 'rs'; lv.textContent = ngLabel(x);
+  const tv = document.createElement('small'); tv.textContent = x.toLocaleString();
+  row.append(no, ic, nm, lv, tv); return row;
+}
+async function loadXpRanks() {
+  const list = $('rankList'), meEl = $('rankMe'); list.innerHTML = '<div class="rmsg">불러오는 중…</div>'; meEl.textContent = '';
+  $('rankSeason').textContent = '누적 수련치로 오르는 내공 순위 · 시즌과 상관없이 계속 쌓여요 · 60년마다 1갑자';
+  await loadTitles();
+  if (nick) await submitXp();
+  try {
+    const rows = await sbXpTop(); list.innerHTML = '';
+    if (!rows.length) list.innerHTML = '<div class="rmsg">아직 기록이 없어요</div>';
+    let mine = 0;
+    rows.forEach((r, i) => { const me = !!nick && r.name === nick; if (me) mine = i + 1; list.append(xpRow(i + 1, r.name, r.xp, me)); });
+    meEl.textContent = nick ? (mine ? '내 순위 ' + mine + '위 · ' : '') + ngLabel(xp) + ' · 다음 해까지 수련치 ' + (ngNeed(ngYears(xp) + 1) - xp) : '설정에서 랭킹 이름을 정하면 내 내공이 올라가요';
+    const me = list.querySelector('.me'); if (me) me.scrollIntoView({ block: 'center' });
+  } catch (e) { list.innerHTML = '<div class="rmsg">수련 랭킹은 서버 업데이트(supabase-ranking-v3.sql) 뒤에 열려요</div>'; }
+}
+function setRankTab(t) {
+  rankTab = t; $('tabSeason').classList.toggle('on', t === 'season'); $('tabXp').classList.toggle('on', t === 'xp');
+  if (t === 'xp') loadXpRanks(); else loadRanks();
+}
 async function loadRanks() {
+  if (rankTab === 'xp') return loadXpRanks();
   const list = $('rankList'), meEl = $('rankMe'); list.innerHTML = ''; meEl.textContent = '';
   $('nickBtn').textContent = nick ? '이름 바꾸기' : '랭킹 이름 정하기';
   if (!rankOn()) { list.innerHTML = '<div class="rmsg">랭킹 서버 연결을 준비하고 있어요</div>'; return; }
@@ -2119,7 +2172,7 @@ async function loadRanks() {
     rows.forEach((r, i) => {
       const me = !!nick && r.name === nick && r.best === rk.best;
       if (me) meIn = true;
-      list.append(rankRow(i + 1, r.name, r.best, r.best_time, me, r.best_skill, r.best_passive));
+      list.append(rankRow(i + 1, r.name, r.best, r.best_time, me, r.best_skill, r.best_passive, r.xp));
     });
     if (nick && rk.best > 0) {
       if (!meIn) { const r = await submitBest(); meEl.textContent = r ? '내 순위 ' + r + '위 · ' + rk.best + '점' : ''; }
@@ -2132,6 +2185,8 @@ function openRanks() { $('title').classList.add('hidden'); $('rankOv').classList
 function closeRanks() { $('rankOv').classList.add('hidden'); paintTitle(); $('title').classList.remove('hidden'); }
 $('rankBtn').addEventListener('click', () => { audio(); sfx.click(); openRanks(); });
 $('rankClose').addEventListener('click', () => { sfx.click(); closeRanks(); });
+$('tabSeason').addEventListener('click', () => { sfx.click(); setRankTab('season'); });
+$('tabXp').addEventListener('click', () => { sfx.click(); setRankTab('xp'); });
 $('nickBtn').addEventListener('click', () => openNick(false));
 $('nickOk').addEventListener('click', saveNick);
 $('nickCancel').addEventListener('click', closeNick);
@@ -3068,7 +3123,7 @@ function buildLabel() { return runLabel(eqS, eqP); }
 function runLabel(sk, ps) { return !sk && !ps ? (xp >= UNLOCK[0][1] ? '장착 안 함' : '수련 중') : (sk ? BUILD[sk].name : '—') + ' / ' + (ps ? BUILD[ps].name : '—'); }
 function paintBuild() {
   const nx = nextUnlock(), prev = nx ? (UNLOCK[UNLOCK.indexOf(nx) - 1] || [null, 0])[1] : 0;
-  $('bXp').textContent = '수련치 ' + xp + (nx ? ' · 다음 해금: ' + BUILD[nx[0]].name + ' (' + nx[1] + ')' : ' · 모두 해금했어요!');
+  $('bXp').textContent = '수련치 ' + xp + ' · ' + ngLabel(xp) + (nx ? ' · 다음 해금: ' + BUILD[nx[0]].name + ' (' + nx[1] + ')' : ' · 모두 해금했어요!');
   $('bBar').style.width = (nx ? clamp((xp - prev) / (nx[1] - prev), 0, 1) * 100 : 100) + '%';
   for (const kind of ['skill', 'passive']) {
     const grid = $(kind === 'skill' ? 'bSkills' : 'bPass'); grid.innerHTML = '';
