@@ -1,4 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" fill="none">
+  <defs>
+  <filter id="halo" x="-20%" y="-20%" width="140%" height="140%">
+    <feMorphology in="SourceAlpha" operator="dilate" radius="1.5" result="thick"/>
+    <feFlood flood-color="#ffffff" flood-opacity="0.55"/>
+    <feComposite in2="thick" operator="in" result="rim"/>
+    <feMerge>
+      <feMergeNode in="rim"/>
+      <feMergeNode in="SourceGraphic"/>
+    </feMerge>
+  </filter>
+</defs>
+<g filter="url(#halo)">
   <desc>회피의 달인 11번 그림자 자객 (SHADOW ASSASSIN)</desc>
   <defs>
     <clipPath id="headinside">
@@ -17,4 +29,5 @@
   <rect x="86" y="59.5" width="8" height="4" rx="1" fill="#845b36" stroke="#101217" stroke-width="1.5" />
   <path d="M94 58 L100 56.5 L108 61.5 L100 66.5 L94 65 Z" fill="#3a414e" stroke="#101217" stroke-width="1.5" stroke-linejoin="round" />
   <path d="M96 59 L100 58 L104 61.5 L96 61.5 Z" fill="#9ba3af" />
+</g>
 </svg>
