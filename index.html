@@ -1530,7 +1530,7 @@ if (!WEPS.some(w => w.id === eqWep && cosOk(w))) eqWep = 'dagger';
 const wepOf = id => WEPS.find(w => w.id === id) || WEPS[0];
 let swingP = null;   /* 플레이어 휘두르기: { t, phi, s, full } */
 function startSwing(phi, full) { swingP = { t: 0, phi, s: Math.cos(phi) >= -0.1 ? 1 : -1, full: !!full }; if (!full && P) slashAt(P.x + Math.cos(phi) * parryR(null) * 0.75, P.y + Math.sin(phi) * parryR(null) * 0.75, phi, true); }
-/* 검흔: 휘두른 자리(튕겨내기 범위 안)에 두 줄 칼자국이 쌩 생겼다 사라진다 */
+/* 검흔: 튕겨낸 자리에 날아온 방향을 가로지르는 직선 칼자국이 쌩 생겼다 사라진다 */
 let slashes = [];
 function slashAt(x, y, a, whiff) {
   if (whiff) slashes = slashes.filter(z => !z.whiff);
@@ -1538,26 +1538,29 @@ function slashAt(x, y, a, whiff) {
   if (slashes.length > 6) slashes.shift();
 }
 function hitSlash(bx, by) {
-  /* 실제로 맞힌 자리로 옮긴다 (튕겨내기 범위 안쪽으로) */
+  /* 튕겨낸 바로 그 자리에, 날아온 방향을 가로지르는 직선 검흔 하나 */
   slashes = slashes.filter(z => !z.whiff || z.t > 0.05);
-  const dx = bx - P.x, dy = by - P.y, d = Math.hypot(dx, dy) || 1, r = Math.min(d, parryR(null));
-  slashAt(P.x + dx / d * r, P.y + dy / d * r, Math.atan2(dy, dx), false);
+  slashAt(bx, by, Math.atan2(by - P.y, bx - P.x), false);
 }
 function drawSlashes(c, dt) {
   const R = G.R, au = SKINS[skinIdx] && skinIdx >= 2 ? SKINS[skinIdx].aura : '#bff2ff';
   for (const z of slashes) {
-    z.t += dt; const life = z.whiff ? 0.22 : 0.3; if (z.t > life) continue;
-    const grow = Math.min(1, z.t / 0.05), f = 1 - Math.max(0, z.t - 0.05) / (life - 0.05), L = 0.75 * R * (z.whiff ? 0.8 : 1);
-    const nx = -Math.sin(z.a) * z.flip, ny = Math.cos(z.a) * z.flip, ox = Math.cos(z.a), oy = Math.sin(z.a);
-    for (const [off, w, col] of [[0, 1, au], [0.16, 0.6, au]]) {
-      const cx = z.x + ox * off * R, cy = z.y + oy * off * R;
-      const p0 = scr([cx - nx * L * grow, HB(), cy - ny * L * grow]), p1 = scr([cx + nx * L * grow, HB(), cy + ny * L * grow]), pm = scr([cx + ox * 0.22 * R, HB(), cy + oy * 0.22 * R]);
-      c.lineCap = 'round';
-      c.strokeStyle = hexA(col, 0.55 * f); c.lineWidth = 0.16 * R * w * f + 0.5; c.beginPath(); c.moveTo(p0[0], p0[1]); c.quadraticCurveTo(pm[0], pm[1], p1[0], p1[1]); c.stroke();
-      c.strokeStyle = 'rgba(255,255,255,' + (0.95 * f).toFixed(2) + ')'; c.lineWidth = 0.05 * R * w * f + 0.5; c.stroke();
+    z.t += dt; const life = z.whiff ? 0.2 : 0.32; if (z.t > life) continue;
+    const grow = easeO(Math.min(1, z.t / 0.05)), f = 1 - Math.max(0, z.t - 0.06) / (life - 0.06), L = 0.8 * R * (z.whiff ? 0.7 : 1);
+    /* 날아온 방향(z.a)에 수직인 직선 */
+    const nx = -Math.sin(z.a), ny = Math.cos(z.a);
+    const p0 = scr([z.x - nx * L * grow, HB(), z.y - ny * L * grow]), p1 = scr([z.x + nx * L * grow, HB(), z.y + ny * L * grow]);
+    const mx = (p0[0] + p1[0]) / 2, my = (p0[1] + p1[1]) / 2, ang = Math.atan2(p1[1] - p0[1], p1[0] - p0[0]), hl = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) / 2;
+    c.save(); c.translate(mx, my); c.rotate(ang);
+    /* 양 끝이 뾰족한 칼자국: 바깥 빛 + 하얀 심 */
+    for (const [w, col, al] of [[0.2, au, 0.55], [0.07, '#ffffff', 1]]) {
+      const ww = w * R * f + 0.4;
+      c.fillStyle = col === '#ffffff' ? 'rgba(255,255,255,' + (al * f).toFixed(2) + ')' : hexA(col, al * f);
+      c.beginPath(); c.moveTo(-hl, 0); c.quadraticCurveTo(0, -ww, hl, 0); c.quadraticCurveTo(0, ww, -hl, 0); c.fill();
     }
+    c.restore();
   }
-  slashes = slashes.filter(z => z.t <= 0.3);
+  slashes = slashes.filter(z => z.t <= 0.32);
 }
 function swingTarget() {
   let best = null, bd = parryR(null) * 3;
