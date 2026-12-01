@@ -1200,7 +1200,7 @@ function moveVec() {
    수련치(판마다 점수 + 패링 수)가 쌓이면 정해진 순서대로 하나씩 열린다 */
 const BUILD = {
   roll: { kind: 'skill', name: '구르기', desc: '움직이는 방향으로 짧게 굴러서 빠르게 빠져나가요 (무적 없음)', cost: 0.3, tag: '게이지 적게' },
-  geumgang: { kind: 'passive', name: '금강불괴', desc: '최대 목숨 2개. 목숨이 깎이면 일정 시간마다 목숨을 채우는 영약이 떨어져요', minus: '게이지 차는 속도 -25%' },
+  geumgang: { kind: 'passive', name: '금강불괴', desc: '최대 목숨 2개. 목숨이 깎이면 일정 시간마다 목숨을 채우는 영약이 떨어져요', minus: '게이지 차는 속도 -50%' },
   qinggong: { kind: 'skill', name: '경공', desc: '3초 동안 주변이 느려져요', cost: 1.0, tag: '게이지 많이' },
   hosin: { kind: 'passive', name: '호신강기', desc: '40초마다 보호막이 한 번 생겨요. 깨질 때 몸 근처 무기를 날려요', minus: '이동 속도 -10%' },
   chukji: { kind: 'skill', name: '축지법', desc: '움직이는 방향으로 짧게 순간이동', cost: 0.45, tag: '게이지 적게~중간' },
@@ -1330,7 +1330,7 @@ let parryT = 0, parryCd = 0, parryFx = 0, parryCount = 0;
 const parryR = b => P.hr + (b ? b.r : 1.5 * U) + (hasP('simAn') ? 6.5 : hasP('gyeongsin') ? 3.3 : 4.5) * U;
 function gaugeAdd(n) {
   if (!runS || accelT > 0 || gauge >= gaugeCap()) return;
-  if (hasP('geumgang')) n *= 0.75;
+  if (hasP('geumgang')) n *= 0.5;
   gauge = Math.min(gaugeCap(), gauge + GAUGE_PER * n * (practice ? 6 : 1));
   if (gauge >= gaugeCap()) { sfx.ready(); texts.push({ x: P.x, y: sy(P.y, 3.5 * G.R), s: BUILD[runS].name + ' 준비', t: 0, c: '#3fd0ff', big: false, rise: true, world: true }); }
 }
