@@ -905,8 +905,10 @@ function soldier(x, y, ang, walk, run, alpha, colIn, part) {
   flatShade = false;
 }
 const offA = document.createElement('canvas'), offB = document.createElement('canvas');
+/* 처음 화면처럼 캐릭터를 크게 키워 그릴 때는 그 크기에 맞는 해상도로 따로 그린다 (안 그러면 깨져 보임) */
+let offPR = 0;
 function drawHero(c, x, y, ang, walk, run) {
-  const R = G.R, S = Math.ceil(R * 3.4), dpr = rdpr(), px = Math.round(S * dpr);
+  const R = G.R, S = Math.ceil(R * 3.4), dpr = Math.min(offPR || rdpr(), 2048 / S), px = Math.round(S * dpr);
   for (const cv2 of [offA, offB]) if (cv2.width !== px) { cv2.width = px; cv2.height = px; }
   const sx0 = x, sy0 = sy(y), ox = sx0 - S / 2, oy = sy0 - S * 0.74;
   const a = offA.getContext('2d'), b = offB.getContext('2d');
@@ -1790,7 +1792,7 @@ const wofA = document.createElement('canvas'), wofB = document.createElement('ca
 function drawWepOL(c, id, hp, d, Lo) {
   const w = wepOf(id), R = G.R, Lw = ((Lo || w.L) + 0.25) * R, a = scr(hp), b = scr([hp[0] + d[0] * Lw, hp[1] + d[1] * Lw, hp[2] + d[2] * Lw]);
   const m = (id === 'fan' ? 0.9 : 0.55) * R, x0 = Math.min(a[0], b[0]) - m, y0 = Math.min(a[1], b[1]) - m, ww = Math.abs(a[0] - b[0]) + m * 2, hh = Math.abs(a[1] - b[1]) + m * 2;
-  const dpr = c === ctx ? rdpr() : Math.min(2, window.devicePixelRatio || 1), pw = Math.ceil(ww * dpr), ph = Math.ceil(hh * dpr);
+  const dpr = offPR ? Math.min(offPR, 2048 / Math.max(ww, hh)) : c === ctx ? rdpr() : Math.min(2, window.devicePixelRatio || 1), pw = Math.ceil(ww * dpr), ph = Math.ceil(hh * dpr);
   if (pw < 2 || ph < 2 || pw > 2048 || ph > 2048) { drawWep(c, id, hp, d, Lo); return; }
   for (const cv of [wofA, wofB]) { if (cv.width < pw) cv.width = pw; if (cv.height < ph) cv.height = ph; }
   const A = wofA.getContext('2d'), B = wofB.getContext('2d');
@@ -2572,7 +2574,7 @@ function openSkins(tab) {
       const sz = 88; if (cvs.width !== sz * dpr) { cvs.width = sz * dpr; cvs.height = sz * dpr; }
       const c = cvs.getContext('2d'), k = sz / (R * 3.3);
       c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, sz, sz);
-      c.save(); c.scale(k, k);
+      c.save(); c.scale(k, k); offPR = k * dpr;
       const x = R * 1.65, y = (R * 2.5) / SE, sk = SKINS[i], keep = clock; clock = now;
       c.fillStyle = 'rgba(234,216,175,0.9)'; c.beginPath(); c.ellipse(x, sy(y), R * 1.3, R * 1.3 * SE, 0, 0, Math.PI * 2); c.fill();
       auraBack(c, x, y, sk, now + i, 1);
@@ -2584,7 +2586,7 @@ function openSkins(tab) {
         c.beginPath(); c.arc(fx, fy, (1.2 - ph * 0.8) * U, 0, Math.PI * 2); c.fill();
       }
       c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
-      c.restore(); clock = keep;
+      offPR = 0; c.restore(); clock = keep;
     });
     skinRAF = requestAnimationFrame(loop);
   };
@@ -2659,7 +2661,7 @@ function titleHero() {
     const x = R * 1.5, y = (R * 2.55) / SE, ang = Math.PI / 2 - 0.3;
     if (skinIdx > 0 && AFX[skinIdx]) { const col = AFX[skinIdx].ghost; c.fillStyle = hexA(col, 0.18 + 0.06 * Math.sin(now * 2.5)); c.beginPath(); c.ellipse(x, sy(y), R * 1.25, R * 1.25 * SE, 0, 0, Math.PI * 2); c.fill(); }
     c.fillStyle = 'rgba(0,0,0,0.28)'; c.beginPath(); c.ellipse(x, sy(y), R * 0.75, R * 0.75 * SE, 0, 0, Math.PI * 2); c.fill();
-    drawHeroGear(c, x, y, ang, 0, 0, sw, eqAcc, eqWep, now);
+    offPR = k * dpr; drawHeroGear(c, x, y, ang, 0, 0, sw, eqAcc, eqWep, now); offPR = 0;
     c.restore();
     tHeroRAF = requestAnimationFrame(loop);
   };
