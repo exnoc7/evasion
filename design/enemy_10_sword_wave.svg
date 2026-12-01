@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" fill="none">
+  <desc>회피의 달인 10번 검기 (ENERGY BLADE)</desc>
+  <defs>
+    <path id="crescent" d="M48 22 C82 28 98 44 98 58 C98 72 82 88 48 94 C70 80 80 70 80 58 C80 46 70 36 48 22 Z" />
+    <clipPath id="inside">
+      <use href="#crescent" />
+    </clipPath>
+  </defs>
+  <path d="M34 44 L62 44 M24 58 L70 58 M34 72 L62 72" stroke="#101217" stroke-width="4.5" stroke-linecap="round" />
+  <path d="M34 44 L62 44 M24 58 L70 58 M34 72 L62 72" stroke="#49a2e6" stroke-width="2" stroke-linecap="round" />
+  <use href="#crescent" fill="#1a468c" />
+  <g clip-path="url(#inside)">
+    <path d="M58 30 C84 38 89 48 89 58 C89 68 84 78 58 86" stroke="#49a2e6" stroke-width="9" stroke-linecap="round" />
+    <path d="M72 40 C86 46 92 52 92 58 C92 64 86 70 72 76" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" opacity="0.9" />
+  </g>
+  <use href="#crescent" stroke="#101217" stroke-width="2.5" stroke-linejoin="round" />
+</svg>
