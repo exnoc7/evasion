@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" fill="none">
+  <desc>회피의 달인 9번 원월륜 (CHAKRAM)</desc>
+  <circle cx="60" cy="58" r="27" stroke="#101217" stroke-width="22" />
+  <circle cx="60" cy="58" r="27" stroke="#3a414e" stroke-width="18" />
+  <circle cx="60" cy="58" r="33" stroke="#9ba3af" stroke-width="3" />
+  <path d="M27 58 A33 33 0 0 1 60 25" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" opacity="0.85" />
+  <polygon points="60,29 64,33 60,37 56,33" fill="#e8c15a" stroke="#101217" stroke-width="1.2" stroke-linejoin="round" />
+  <polygon points="60,79 64,83 60,87 56,83" fill="#e8c15a" stroke="#101217" stroke-width="1.2" stroke-linejoin="round" />
+  <polygon points="31,58 35,54 39,58 35,62" fill="#e8c15a" stroke="#101217" stroke-width="1.2" stroke-linejoin="round" />
+  <polygon points="81,58 85,54 89,58 85,62" fill="#e8c15a" stroke="#101217" stroke-width="1.2" stroke-linejoin="round" />
+</svg>
