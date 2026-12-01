@@ -1335,7 +1335,7 @@ function drawElixirEdge() {
 /* ---------- 패링: 아슬 범위에 들어온 순간 누르면 튕겨낸다 ---------- */
 const PARRY_WIN = 0.14, PARRY_CD = 0.45, PARRY_CD_HIT = 0.12;
 let parryT = 0, parryCd = 0, parryFx = 0, parryCount = 0;
-const parryR = b => P.hr + (b ? b.r : 1.5 * U) + (hasP('simAn') ? 8 : hasP('gyeongsin') ? 4.6 : 6) * U;
+const parryR = b => P.hr + (b ? b.r : 1.5 * U) + (hasP('simAn') ? 6.5 : hasP('gyeongsin') ? 3.3 : 4.5) * U;   /* 패링은 고수용: 범위는 좁게 */
 function gaugeAdd(n) {
   if (!runS || accelT > 0 || gauge >= gaugeCap()) return;
   if (hasP('geumgang')) n *= 0.5;
