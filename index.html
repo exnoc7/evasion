@@ -75,7 +75,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #pauseBtn{position:fixed;top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));width:54px;height:54px;border-radius:14px;
   background:rgba(30,24,12,.55);color:var(--ink);z-index:4;display:grid;place-items:center}
 #pauseBtn::before{content:"";width:18px;height:20px;border-left:6px solid currentColor;border-right:6px solid currentColor;box-sizing:border-box}
-.rot{font-size:22px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:16px}
+#rotate{z-index:60;background:radial-gradient(ellipse at 50% 45%,#26304a 0%,#171c2b 60%,#0d1019 100%);backdrop-filter:none;-webkit-backdrop-filter:none}
+.rot{color:#fbf8f1;font-size:22px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:16px}
 .phone{width:44px;height:76px;border:3px solid var(--cyan);border-radius:10px;animation:rot 1.8s ease-in-out infinite}
 @keyframes rot{0%,25%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
 @media (prefers-reduced-motion:reduce){.promo,.phone{animation:none}}
