@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" fill="none">
+  <desc>회피의 달인 12번 검진 (SWORD FORMATION)</desc>
+  <defs>
+    <path id="blade" d="M46 54 L88 54 L100 58 L88 62 L46 62 Z" />
+    <clipPath id="bladeinside">
+      <use href="#blade" />
+    </clipPath>
+  </defs>
+  <rect x="24" y="55" width="20" height="6" rx="1.5" fill="#845b36" stroke="#101217" stroke-width="2" />
+  <path d="M28 55.5 L31 60.5 M33 55.5 L36 60.5 M38 55.5 L41 60.5" stroke="#3e2714" stroke-width="1.2" stroke-linecap="round" />
+  <rect x="18" y="53.5" width="7" height="9" rx="2" fill="#3a414e" stroke="#101217" stroke-width="2" />
+  <use href="#blade" fill="#3a414e" />
+  <g clip-path="url(#bladeinside)">
+    <path d="M47 55.5 L88 55.5 L98 58.5" stroke="#9ba3af" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+    <path d="M64 55.5 L80 55.5" stroke="#ffffff" stroke-width="1.2" stroke-linecap="round" opacity="0.85" />
+  </g>
+  <use href="#blade" stroke="#101217" stroke-width="2.5" stroke-linejoin="round" />
+  <rect x="42" y="48" width="5" height="20" rx="1.5" fill="#e8c15a" stroke="#101217" stroke-width="2" />
+</svg>
