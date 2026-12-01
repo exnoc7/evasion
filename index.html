@@ -273,6 +273,14 @@ const SKINS = [
   { name: '현경의 기운', aura: '#c27bff', glow: 0.75, ring: true, flame: 2.2, trail: true, sparkle: true, dark: true },
   { name: '생사경의 기운', aura: '#ff4a3a', glow: 0.85, ring: true, flame: 2.6, trail: true, sparkle: true, dark: true }
 ];
+/* 기록 시즌: 올리면 모든 사람의 기록(최고 점수·시간·랭킹)이 '점수 없음'으로 초기화된다.
+   수련치와 해금한 스킬·패시브는 그대로 남는다 (예전 플레이어의 수련치는 초기화 전에 먼저 챙겨 둔다) */
+const SEASON = 2;
+if (store.get('season', 1) !== SEASON) {
+  if (store.get('xp', null) === null && store.get('plays', 0)) store.set('xp', Math.round(store.get('best', 0) * 1.5));
+  store.set('best', 0); store.set('bestTime', 0); store.set('bestRun', 0); store.set('bestBuild', null);
+  store.set('myRank', 0); store.set('pending', false); store.set('rk', null); store.set('season', SEASON);
+}
 let best = store.get('best', 0), bestTime = store.get('bestTime', 0), plays = store.get('plays', 0), muted = store.get('muted', false);
 
 /* ---------- 티어 ---------- */
@@ -1207,7 +1215,7 @@ const BUILD = {
   hosin: { kind: 'passive', name: '호신강기', desc: '40초마다 보호막이 한 번 생겨요. 깨질 때 몸 근처 무기를 날려요', minus: '이동 속도 -10%' },
   chukji: { kind: 'skill', name: '축지법', desc: '움직이는 방향으로 짧게 순간이동', cost: 0.45, tag: '게이지 적게~중간' },
   gyeongsin: { kind: 'passive', name: '경신술', desc: '이동 속도 +12%', minus: '패링 범위가 조금 좁아져요' },
-  clone: { kind: 'skill', name: '분신술', desc: '5초 동안 분신이 곁을 지키며 다가오는 무기를 대신 쳐내요', cost: 1.0, tag: '게이지 많이' },
+  clone: { kind: 'skill', name: '분신술', desc: '3초 동안 분신이 곁을 지키며 다가오는 무기를 대신 쳐내요', cost: 1.0, tag: '게이지 많이' },
   simAn: { kind: 'passive', name: '심안', desc: '아슬·패링 범위가 넓어져요', minus: '날아오는 무기 속도 +20%' },
   muyeong: { kind: 'skill', name: '무영신법', desc: '몸이 그림자처럼 흐려져 1.5초 동안 무적', cost: 2.0, tag: '게이지 매우 많이' },
   whirl: { kind: 'skill', name: '회선검', desc: '주변의 쇠 무기를 한꺼번에 튕겨내요', cost: 1.4, tag: '게이지 아주 많이' },
@@ -1264,7 +1272,7 @@ function useSkill() {
     const d = Math.min(W, GH) * 0.3; ghosts.push({ x: P.x, y: P.y, a: 0.9, ang: P.ang, walk: P.walk }); burst(P.x, P.y, HB(), '#e8f4ff', 10, 0.6);
     P.x += dx * d; P.y += dy * d; clampP(); invulT = Math.max(invulT, 0.15); burst(P.x, P.y, HB(), '#e8f4ff', 10, 0.6); sfx.swish(); sfx.clash();
   } else if (runS === 'clone') {
-    decoy = { x: P.x, y: P.y, ang: P.ang, walk: P.walk, t: 5, cd: 0, fx: 0, tx: 0, ty: 0 }; sfx.accel(); burst(P.x, P.y, HB(), '#e8f4ff', 12, 0.6);
+    decoy = { x: P.x, y: P.y, ang: P.ang, walk: P.walk, t: 3, cd: 0, fx: 0, tx: 0, ty: 0 }; sfx.accel(); burst(P.x, P.y, HB(), '#e8f4ff', 12, 0.6);
     popLabel('분신술!', '#bfe6ff');
   } else if (runS === 'muyeong') {
     phaseT = 1.5; invulT = Math.max(invulT, 1.5); sfx.accel(); burst(P.x, P.y, HB(), '#e8f4ff', 12, 0.6);
@@ -1793,6 +1801,8 @@ function showResult() {
   const prevBest = best, isNew = score > best;
   plays++;
   if (isNew) { best = score; bestRun = +t.toFixed(1); store.set('bestRun', bestRun); store.set('bestBuild', { s: runS, p: runP }); }
+  const rkNew = score > rk.best;
+  if (rkNew) { rk = { season: SEASON, best: score, run: +t.toFixed(1), s: runS, p: runP }; store.set('rk', rk); store.set('pending', true); }
   bestTime = Math.max(bestTime, t);
   store.set('best', best); store.set('bestTime', bestTime); store.set('plays', plays);
   {
@@ -1806,7 +1816,7 @@ function showResult() {
     $('rUnlock').textContent = newly.length ? '새로 열림! ' + newly.map(id => BUILD[id].name + (BUILD[id].kind === 'skill' ? '(스킬)' : '(패시브)')).join(', ') + ' · 처음 화면 [빌드]에서 장착해요' : '';
     if (newly.length) sfx.up();
   }
-  resultRank(isNew);
+  resultRank(rkNew);
   const ri = rankIdx(score), r = LADDER[ri];
   $('rScore').textContent = score;
   $('rNew').classList.toggle('hidden', !isNew);
@@ -1869,7 +1879,7 @@ function paintTitle() {
   $('buildNow').textContent = buildLabel();
   const r = LADDER[rankIdx(best)];
   if (plays) setBadge($('tBadge'), r.tier, '최고 경지 · ' + rankName(best), r.color); else setBadge($('tBadge'), null, '경지 없음', '#e3d6bb');
-  $('tNext').textContent = plays ? '최고 기록 ' + best + '점 · ' + bestTime.toFixed(1) + '초' : '피한 공격 수로 이번 판 경지가 정해져요';
+  $('tNext').textContent = best > 0 ? '최고 기록 ' + best + '점 · ' + bestTime.toFixed(1) + '초' : plays ? '최고 기록 없음 · 새 시즌' : '피한 공격 수로 이번 판 경지가 정해져요';
   $('tBest').textContent = plays ? '지금까지 ' + plays + '판' : '';
   hints();
 }
@@ -1890,6 +1900,10 @@ const RANK_URL = 'https://eqvkmhhxaiafssqmzqtl.supabase.co';
 const RANK_KEY = 'sb_publishable_DmFZkq451nZF-5n3gz6evA_TOUa0MLT';
 const rankOn = () => !!(RANK_URL && RANK_KEY);
 let bestRun = store.get('bestRun', bestTime);
+/* 랭킹 시즌: 서버 랭킹을 초기화하면 SEASON을 올린다. 랭킹에는 이번 시즌 최고 기록만 올라가고,
+   내 최고 기록·경지·스킨·수련치는 그대로 남는다 */
+let rk = store.get('rk', null);
+if (!rk || rk.season !== SEASON) { rk = { season: SEASON, best: 0, run: 0, s: null, p: null }; store.set('rk', rk); }
 let devId = store.get('dev', null);
 if (!devId) {
   devId = (window.crypto && crypto.randomUUID) ? crypto.randomUUID()
@@ -1916,12 +1930,11 @@ async function sbTop() {
   return r.json();
 }
 async function submitBest() {
-  if (!rankOn() || !nick || !plays) return null;
+  if (!rankOn() || !nick || !(rk.best > 0)) return null;
   try {
-    const bb = store.get('bestBuild', null) || {};
     let r;
-    try { r = await sbRpc('submit_score', { p_device: devId, p_score: best, p_time: bestRun, p_skill: bb.s || null, p_passive: bb.p || null }); }
-    catch (e) { r = await sbRpc('submit_score', { p_device: devId, p_score: best, p_time: bestRun }); }
+    try { r = await sbRpc('submit_score', { p_device: devId, p_score: rk.best, p_time: rk.run, p_skill: rk.s || null, p_passive: rk.p || null }); }
+    catch (e) { r = await sbRpc('submit_score', { p_device: devId, p_score: rk.best, p_time: rk.run }); }
     myRank = +r || 0; store.set('myRank', myRank); store.set('pending', false);
     return myRank;
   } catch (e) { store.set('pending', true); return null; }
@@ -1963,7 +1976,7 @@ async function saveNick() {
   if (res === 'taken') return bad('이미 다른 사람이 쓰는 이름이에요');
   if (res !== 'ok') return bad(res === 'bad' ? '이름은 2~8글자로 정해 주세요' : '서버에 연결하지 못했어요. 잠시 뒤 다시 해 주세요');
   nick = v; store.set('nick', nick); closeNick(); sfx.click(); syncSettings();
-  if (plays) { store.set('pending', true); await submitBest(); }
+  if (rk.best > 0) { store.set('pending', true); await submitBest(); }
   if (nickThen && state === 'result') resultRank(false);
   if (!$('rankOv').classList.contains('hidden')) loadRanks();
 }
@@ -1991,12 +2004,12 @@ async function loadRanks() {
     if (!rows.length) list.innerHTML = '<div class="rmsg">아직 기록이 없어요. 첫 번째 주인공이 되어 보세요!</div>';
     let meIn = false;
     rows.forEach((r, i) => {
-      const me = !!nick && r.name === nick && r.best === best;
+      const me = !!nick && r.name === nick && r.best === rk.best;
       if (me) meIn = true;
       list.append(rankRow(i + 1, r.name, r.best, r.best_time, me, r.best_skill, r.best_passive));
     });
-    if (nick && plays) {
-      if (!meIn) { const r = await submitBest(); meEl.textContent = r ? '내 순위 ' + r + '위 · ' + best + '점' : ''; }
+    if (nick && rk.best > 0) {
+      if (!meIn) { const r = await submitBest(); meEl.textContent = r ? '내 순위 ' + r + '위 · ' + rk.best + '점' : ''; }
       else meEl.textContent = myRank ? '내 순위 ' + myRank + '위' : '';
       const mine = list.querySelector('.me'); if (mine) mine.scrollIntoView({ block: 'center' });
     } else if (!nick) meEl.textContent = '설정에서 랭킹 이름을 정하면 내 최고 기록이 올라가요';
