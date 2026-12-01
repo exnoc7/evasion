@@ -1207,12 +1207,13 @@ const BUILD = {
   gyeongsin: { kind: 'passive', name: '경신술', desc: '이동 속도 +12%', minus: '패링 범위가 조금 좁아져요' },
   clone: { kind: 'skill', name: '분신술', desc: '2.5초 동안 분신이 쫓아오는 무기를 끌어가요', cost: 0.6, tag: '게이지 중간' },
   simAn: { kind: 'passive', name: '심안', desc: '아슬·패링 범위가 넓어져요', minus: '그냥 피하기로는 게이지가 안 차요' },
+  muyeong: { kind: 'skill', name: '무영신법', desc: '몸이 그림자처럼 흐려져 1.5초 동안 무적', cost: 2.0, tag: '게이지 매우 많이 (피하기 34번)' },
   whirl: { kind: 'skill', name: '회선검', desc: '주변의 쇠 무기를 한꺼번에 튕겨내요', cost: 1.4, tag: '게이지 아주 많이' },
   heupgi: { kind: 'passive', name: '흡기', desc: '패링 성공 시 게이지 2배', minus: '그냥 피하기로는 게이지가 안 차요' },
   pacheon: { kind: 'passive', name: '파천', desc: '떨어지는 돌·화살비도 땅에 닿기 직전, 원 안에서 패링하면 부숴요', minus: '헛친 패링 재사용 0.45초 → 0.9초' },
   geumjong: { kind: 'passive', name: '금종조', desc: '떨어지는 돌·화살비에 맞아도 다치지 않아요 (대신 점수도 없음)', minus: '날아오는 무기 속도 +25%' }
 };
-const UNLOCK = [['roll', 30], ['geumgang', 100], ['qinggong', 200], ['hosin', 350], ['chukji', 550], ['gyeongsin', 800], ['clone', 1100], ['simAn', 1450], ['whirl', 1850], ['heupgi', 2300], ['pacheon', 2800], ['geumjong', 3300]];
+const UNLOCK = [['roll', 30], ['geumgang', 100], ['qinggong', 200], ['hosin', 350], ['chukji', 550], ['gyeongsin', 800], ['clone', 1100], ['simAn', 1450], ['whirl', 1850], ['heupgi', 2300], ['muyeong', 2550], ['pacheon', 2800], ['geumjong', 3300]];
 /* 예전부터 하던 사람은 최고 기록만큼 수련치를 미리 쌓아 둔다 (초가속을 잃지 않게) */
 let xp = store.get('xp', plays ? Math.round(best * 1.5) : 0), eqS = store.get('eqS', null), eqP = store.get('eqP', null);
 store.set('xp', xp);
@@ -1261,6 +1262,9 @@ function useSkill() {
     P.x += dx * d; P.y += dy * d; clampP(); invulT = Math.max(invulT, 0.15); burst(P.x, P.y, HB(), '#e8f4ff', 10, 0.6); sfx.swish(); sfx.clash();
   } else if (runS === 'clone') {
     decoy = { x: P.x, y: P.y, ang: P.ang, walk: P.walk, t: 2.5 }; sfx.accel();
+  } else if (runS === 'muyeong') {
+    phaseT = 1.5; invulT = Math.max(invulT, 1.5); sfx.accel(); burst(P.x, P.y, HB(), '#e8f4ff', 12, 0.6);
+    popLabel('무영신법!', '#e8f4ff');
   } else if (runS === 'whirl') {
     let hit = 0; const R = parryR(null) * 2.4;
     for (const b of bolts) if (b.fly && b.par && !b.ref && !b.dead && Math.hypot(b.x - P.x, b.y - P.y) < R) { reflectBolt(b); hit++; if (b.grp) { b.grp.parry = true; scoreOnce(b.grp, true); } else addScore(true, 'parry'); }
@@ -1269,14 +1273,14 @@ function useSkill() {
     popLabel('회선검' + (hit ? ' ×' + hit : '') + '!', '#7fe3ff');
   }
 }
-let whirlFx = 0, rollGhostT = 0;
+let whirlFx = 0, rollGhostT = 0, phaseT = 0;
 function startBuild() {
   runS = eqS; runP = eqP;
   maxLives = 1 + (hasP('geumgang') ? 1 : 0); lives = maxLives;
-  shield = hasP('hosin') ? 1 : 0; hosinCd = 0; invulT = 0; elixir = null; elixirT = 0; decoy = null; rollT = 0; whirlFx = 0;
+  shield = hasP('hosin') ? 1 : 0; hosinCd = 0; invulT = 0; elixir = null; elixirT = 0; decoy = null; rollT = 0; whirlFx = 0; phaseT = 0;
 }
 function updateBuild(dt) {
-  invulT = Math.max(0, invulT - dt); whirlFx = Math.max(0, whirlFx - dt);
+  invulT = Math.max(0, invulT - dt); whirlFx = Math.max(0, whirlFx - dt); phaseT = Math.max(0, phaseT - dt);
   if (decoy) { decoy.t -= dt; if (decoy.t <= 0) { burst(decoy.x, decoy.y, HB(), '#e8f4ff', 8, 0.5); decoy = null; } }
   if (hasP('hosin') && shield === 0) { hosinCd -= dt; if (hosinCd <= 0) { shield = 1; sfx.ready(); popLabel('호신강기 회복', '#9fe8ff'); } }
   if (hasP('geumgang') && lives < maxLives) {
@@ -2565,7 +2569,11 @@ function draw(now) {
     flush(ctx);
     auraBack(ctx, P.x, P.y, sk, now, 1);
     if (decoy) { soldier(decoy.x, decoy.y, decoy.ang, decoy.walk, 0, 0.45 + 0.15 * Math.sin(clock * 10), hex('#bfe6ff')); flush(ctx); }
-    if (!(invulT > 0 && rollT <= 0 && Math.floor(clock * 14) % 2 === 0)) drawHero(ctx, P.x, P.y, P.ang, P.walk, P.run);
+    if (phaseT > 0) {
+      /* 무영신법: 반투명한 몸 + 흔들리는 잔영 */
+      ctx.globalAlpha = 0.35 + 0.1 * Math.sin(clock * 20); drawHero(ctx, P.x, P.y, P.ang, P.walk, P.run); ctx.globalAlpha = 1;
+      glowCircle(P.x, sy(P.y, G.R), G.R * 1.4, '#dff2ff', 0.15 * Math.min(1, phaseT * 2));
+    } else if (!(invulT > 0 && rollT <= 0 && Math.floor(clock * 14) % 2 === 0)) drawHero(ctx, P.x, P.y, P.ang, P.walk, P.run);
     if (shield > 0) {
       /* 호신강기: 몸을 감싸는 얇은 빛 고리 */
       const yy = sy(P.y, 1.2 * G.R), rr = G.R * 1.35;
