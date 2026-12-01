@@ -120,7 +120,7 @@ body[data-mode=touch] #pauseBtn::before{width:14px;height:15px;border-left-width
 body.rot{position:fixed;left:0;top:0;width:var(--app-w);height:var(--app-h);transform-origin:0 0;overflow:hidden}
 body.rot #pauseBtn,body.rot #setBtn{top:12px;right:max(14px,env(safe-area-inset-bottom))}
 
-.bcard{width:min(960px,96vw)!important;max-width:none!important;max-height:calc(var(--app-h,100vh) - 16px);overflow:auto;touch-action:pan-y;gap:8px!important;box-sizing:border-box}
+.bcard{width:min(960px,100%)!important;padding:0 clamp(8px,2vw,20px);max-width:none!important;max-height:calc(var(--app-h,100vh) - 16px);overflow:auto;touch-action:pan-y;gap:8px!important;box-sizing:border-box}
 .bgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;width:100%}
 .bc{display:flex;flex-direction:column;gap:3px;align-items:flex-start;text-align:left;padding:8px 10px;border-radius:12px;background:rgba(25,18,8,.6);border:2px solid transparent;color:var(--ink);font-size:clamp(11px,calc(3.1 * var(--vh, 1vh)),13px);line-height:1.35;min-height:100%}
 .bc b{font-size:clamp(14px,calc(4 * var(--vh, 1vh)),17px)}
@@ -155,7 +155,11 @@ body.rot #pauseBtn,body.rot #setBtn{top:12px;right:max(14px,env(safe-area-inset-
 #tLogo .logo{font-size:clamp(34px,calc(11 * var(--vh, 1vh)),64px)}
 #tLogo .sub{font-size:clamp(10px,calc(2.8 * var(--vh, 1vh)),13px)}
 #tHero{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:calc(60 * var(--vh, 1vh));height:calc(60 * var(--vh, 1vh));pointer-events:none}
-#tGear{position:absolute;left:50%;top:calc(50% + 27 * var(--vh, 1vh));transform:translateX(-50%);font-size:clamp(12px,calc(3.6 * var(--vh, 1vh)),15px);font-weight:700;color:var(--ink);background:rgba(25,18,8,.55);padding:3px 12px;border-radius:999px;white-space:nowrap;pointer-events:none}
+#tGear{position:absolute;left:50%;top:calc(50% + 24 * var(--vh, 1vh));transform:translateX(-50%);display:flex;align-items:center;gap:6px;font-size:clamp(12px,calc(3.6 * var(--vh, 1vh)),15px);font-weight:700;color:var(--ink);background:rgba(25,18,8,.55);padding:4px 12px 4px 5px;border-radius:999px;white-space:nowrap}
+.eqs{width:clamp(30px,calc(9.5 * var(--vh, 1vh)),40px);height:clamp(30px,calc(9.5 * var(--vh, 1vh)),40px);border-radius:10px;padding:3px;background:rgba(255,255,255,.08);border:1.5px solid rgba(232,193,90,.6);display:inline-flex;align-items:center;justify-content:center}
+.eqs svg{width:100%;height:100%}.eqs.empty{border-style:dashed;border-color:rgba(255,255,255,.25);background:transparent}
+#tTip{position:absolute;bottom:calc(100% + 8px);left:0;min-width:200px;max-width:min(320px,70vw);white-space:normal;text-align:left;padding:8px 12px;border-radius:12px;background:rgba(18,14,10,.92);border:1.5px solid var(--gold);font-size:clamp(12px,calc(3.4 * var(--vh, 1vh)),14px);line-height:1.4;color:var(--ink)}
+#tTip b{display:block;color:var(--gold);font-size:1.1em}#tTip small{display:block;color:var(--quiet);margin-top:2px}
 #tTop{position:absolute;right:max(14px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));display:flex;gap:8px}
 #title .ibtn{position:static;width:clamp(48px,calc(14 * var(--vh, 1vh)),70px);height:clamp(48px,calc(14 * var(--vh, 1vh)),70px);border-radius:14px;font-size:clamp(11px,calc(2.6 * var(--vh, 1vh)),14px)}
 #title .ibtn svg{width:24px;height:24px}
@@ -187,6 +191,21 @@ body.rot #pauseBtn,body.rot #setBtn{top:12px;right:max(14px,env(safe-area-inset-
 .bic svg{width:100%;height:100%}
 .bc.on .bic{background:rgba(232,193,90,.22);border-color:var(--gold)}
 .bc.lock .bic{border-color:rgba(255,255,255,.12)}
+
+/* 외형 창: 탭을 바꿔도 창과 칸 크기가 같게 (항상 화면 높이에 맞춘 고정 틀, 칸이 많으면 안에서 스크롤) */
+.skcard{width:min(900px,100%)!important;height:calc(var(--app-h,100vh) - 2 * max(12px,env(safe-area-inset-top)));max-height:none!important;box-sizing:border-box;padding:0 clamp(8px,2vw,20px);gap:8px!important}
+.skcard .skgrid{flex:1;min-height:0;overflow:auto;width:100%;grid-template-columns:repeat(5,minmax(0,1fr));align-content:start;padding:4px;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+.skcard .skc{height:clamp(118px,calc(36 * var(--vh, 1vh)),170px);justify-content:flex-start}
+.skcard .skc canvas{width:clamp(56px,calc(20 * var(--vh, 1vh)),96px);height:clamp(56px,calc(20 * var(--vh, 1vh)),96px)}
+.skcard .skc span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.skcard .skc small{text-align:center;line-height:1.25}
+
+.aucard{width:min(520px,100%)!important;gap:8px!important}
+.aufields{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;width:100%}
+.auf{display:flex;flex-direction:column;gap:3px;text-align:left;font-weight:700;font-size:clamp(12px,calc(3.4 * var(--vh, 1vh)),14px);color:var(--quiet)}
+.auf input{font:inherit;font-size:16px;font-weight:700;padding:9px 12px;border-radius:12px;border:2px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:var(--ink);outline:none}
+.auf input:focus{border-color:var(--gold)}
+.aulink{background:none;color:var(--quiet);font-weight:700;font-size:13px;text-decoration:underline;opacity:.8}
 </style>
 </head>
 <body data-mode="kb">
@@ -205,7 +224,7 @@ body.rot #pauseBtn,body.rot #setBtn{top:12px;right:max(14px,env(safe-area-inset-
   <!-- 가운데: 제목 + 내 캐릭터 -->
   <div id="tLogo"><div class="logo">회피의 달인</div><div class="sub">MASTER OF EVASION</div></div>
   <canvas id="tHero" aria-hidden="true"></canvas>
-  <div id="tGear"><span id="buildNow"></span></div>
+  <div id="tGear"><button class="eqs" id="tEqS" aria-label="장착한 스킬"></button><button class="eqs" id="tEqP" aria-label="장착한 패시브"></button><span id="buildNow"></span><div id="tTip" class="hidden"></div></div>
   <!-- 오른쪽 위: 랭킹 · 설정 -->
   <div id="tTop">
     <button class="ibtn" id="rankBtn" aria-label="랭킹"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v3a5 5 0 0 1-10 0z" fill="currentColor"/><path d="M7 5H4v1.5A3.5 3.5 0 0 0 7.5 10M17 5h3v1.5A3.5 3.5 0 0 1 16.5 10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 12v4M8.5 20h7l-1-4h-5z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg><span>랭킹</span></button>
@@ -231,7 +250,8 @@ body.rot #pauseBtn,body.rot #setBtn{top:12px;right:max(14px,env(safe-area-inset-
     <label class="sl"><span>효과음</span><input type="range" id="sfxR" min="0" max="100" step="5"><b id="sfxV"></b></label>
     <label class="sl"><span>배경음</span><input type="range" id="musR" min="0" max="100" step="5"><b id="musV"></b></label>
     <div class="sl"><span>화질</span><div id="gqBtns"><button data-q="auto">자동</button><button data-q="0">고화질</button><button data-q="1">중화질</button><button data-q="2">저화질</button></div><b id="gqV"></b></div>
-    <button class="ghost" id="nameBtn">랭킹 이름 · 정하기</button>
+    <button class="ghost" id="acctBtn">로그인 · 회원가입</button>
+    <button class="ghost" id="nameBtn">닉네임 · 정하기</button>
     <button class="ghost" id="uiEditBtn">조작 UI 위치 · 크기 조정</button>
     <button class="ghost" id="setClose">닫기</button>
   </div>
@@ -271,6 +291,22 @@ body.rot #pauseBtn,body.rot #setBtn{top:12px;right:max(14px,env(safe-area-inset-
   </div>
 </div>
 
+<div class="ov hidden" id="authOv" style="z-index:9;background:radial-gradient(ellipse at center,rgba(23,28,43,.85),rgba(12,15,23,.96))">
+  <div class="card aucard">
+    <div class="logo" style="font-size:clamp(30px,calc(9 * var(--vh, 1vh)),52px)">회피의 달인</div>
+    <div class="rtabs"><button class="tab on" id="auLogin">로그인</button><button class="tab" id="auSign">회원가입</button></div>
+    <div class="aufields">
+      <label class="auf"><span>아이디</span><input id="auId" type="text" maxlength="16" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="영어 소문자·숫자 4~16자"></label>
+      <label class="auf"><span>비밀번호</span><input id="auPw" type="password" maxlength="64" autocomplete="current-password" placeholder="6자 이상"></label>
+      <label class="auf hidden" id="auPw2Row"><span>비밀번호 확인</span><input id="auPw2" type="password" maxlength="64" autocomplete="new-password"></label>
+      <label class="auf hidden" id="auNickRow"><span>닉네임</span><input id="auNick" type="text" maxlength="8" autocomplete="off" spellcheck="false" placeholder="랭킹에 보이는 이름 2~8자"></label>
+    </div>
+    <div class="next" id="auErr"></div>
+    <button class="big" id="auGo">로그인</button>
+    <button class="aulink" id="auGuest">로그인 없이 하기 (이 기기에만 저장돼요)</button>
+  </div>
+</div>
+
 <div class="ov hidden" id="nickOv" style="z-index:8;background:rgba(25,18,8,.88)">
   <div class="card">
     <div class="logo" style="font-size:clamp(26px,calc(7 * var(--vh, 1vh)),40px)">랭킹 이름</div>
@@ -296,7 +332,7 @@ body.rot #pauseBtn,body.rot #setBtn{top:12px;right:max(14px,env(safe-area-inset-
 </div>
 
 <div class="ov hidden" id="skinOv">
-  <div class="card">
+  <div class="card skcard">
     <div class="rtabs"><button class="tab on" id="skTabAura">기운</button><button class="tab" id="skTabWep">무기</button><button class="tab" id="skTabFx">튕겨내기 효과</button><button class="tab" id="skTabAcc">장신구</button></div>
     <div class="next" id="skinInfo">도달한 최고 경지에 따라 기운이 열려요</div>
     <div class="skgrid" id="skinGrid"></div>
@@ -324,7 +360,7 @@ const coarse = matchMedia('(pointer:coarse)').matches;
 /* ---------- 저장 ---------- */
 const store = {
   get(k, d) { try { const v = localStorage.getItem('evasion.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem('evasion.' + k, JSON.stringify(v)); } catch (e) {} }
+  set(k, v) { try { localStorage.setItem('evasion.' + k, JSON.stringify(v)); } catch (e) {} try { if (window.__cloudDirty) window.__cloudDirty(k); } catch (e) {} }
 };
 /* ---------- 그래픽 품질: 사양이 낮으면 자동으로 해상도와 효과를 줄인다 ----------
    0 높음(최대 2배 해상도) · 1 보통(1.5배) · 2 낮음(1배, 효과 줄임) · 3 최저(0.75배) */
@@ -2598,11 +2634,33 @@ function paintTitle() {
   /* 프로필: 이름 · 내공 막대 */
   $('tName').textContent = nick || '이름 없는 무인';
   $('tNgTxt').textContent = ngLabel(xp); $('tNgFill').style.width = ngPct(xp) + '%';
-  $('buildNow').textContent = '빌드 · ' + buildLabel() + ' · ' + wepOf(eqWep).name;
+  $('buildNow').textContent = wepOf(eqWep).name;
+  /* 장착한 스킬·패시브 아이콘 (없으면 빈칸) */
+  const sS = eqP === 'simAn' ? null : eqS;
+  for (const [el, id, kind] of [[$('tEqS'), sS, '스킬'], [$('tEqP'), eqP, '패시브']]) {
+    el.innerHTML = id ? iconSVG(id) : ''; el.classList.toggle('empty', !id); el.dataset.id = id || ''; el.dataset.kind = kind;
+  }
+  $('tTip').classList.add('hidden');
   titleHero();
   hints();
 }
 $('startBtn').addEventListener('click', () => { start(false); try { musicTick(); } catch (e) {} });
+/* 장착 아이콘을 누르면 옆에 짧은 설명 */
+let tipT = 0;
+for (const el of [$('tEqS'), $('tEqP')]) el.addEventListener('click', e => {
+  e.stopPropagation(); sfx.click();
+  const tip = $('tTip'), id = el.dataset.id, kind = el.dataset.kind;
+  if (!tip.classList.contains('hidden') && tip.dataset.for === el.id) { tip.classList.add('hidden'); return; }
+  const it = id && BUILD[id];
+  tip.innerHTML = '';
+  const b = document.createElement('b'), d = document.createElement('span'), m = document.createElement('small');
+  if (it) { b.textContent = kind + ' · ' + it.name; d.textContent = it.desc; m.textContent = kind === '스킬' ? '게이지: ' + it.tag : '대가: ' + it.minus; }
+  else { b.textContent = kind + ' 칸이 비어 있어요'; d.textContent = eqP === 'simAn' && kind === '스킬' ? '심안을 끼면 스킬을 쓸 수 없어요' : '[빌드]에서 ' + kind + '을 골라 장착해요'; }
+  tip.append(b, d); if (it) tip.append(m);
+  tip.style.left = (el.offsetLeft) + 'px'; tip.dataset.for = el.id; tip.classList.remove('hidden');
+  clearTimeout(tipT); tipT = setTimeout(() => tip.classList.add('hidden'), 4000);
+});
+addEventListener('pointerdown', e => { const tip = $('tTip'); if (tip && !tip.contains(e.target) && !e.target.closest('.eqs')) tip.classList.add('hidden'); });
 $('practiceBtn').addEventListener('click', () => { start(true); try { musicTick(); } catch (e) {} });
 $('skinBtn').addEventListener('click', () => { audio(); sfx.click(); openSkins(); });
 $('skinClose').addEventListener('click', closeSkins);
@@ -3905,7 +3963,8 @@ document.querySelectorAll('#gqBtns button').forEach(b => b.addEventListener('cli
 function syncSettings() {
   document.querySelectorAll('#gqBtns button').forEach(b => b.setAttribute('aria-pressed', String(String(gqMode) === b.dataset.q)));
   $('gqV').textContent = gqMode === 'auto' ? GQ_NAME[gq] : '';
-  if ($('nameBtn')) $('nameBtn').textContent = '랭킹 이름 · ' + (nick || '정하기');
+  if ($('nameBtn')) $('nameBtn').textContent = '닉네임 · ' + (nick || '정하기');
+  if ($('acctBtn') && !$('acctBtn').dataset.sure) $('acctBtn').textContent = auth ? '계정 · ' + auth.id + ' · 로그아웃' : '로그인 · 회원가입';
   $('sfxR').value = Math.round(sfxVol * 100); $('sfxV').textContent = Math.round(sfxVol * 100);
   $('musR').value = Math.round(musVol * 100); $('musV').textContent = Math.round(musVol * 100);
 }
@@ -3951,7 +4010,7 @@ addEventListener('orientationchange', () => { [80, 300, 700].forEach(d => setTim
 setTimeout(resize, 300); setTimeout(resize, 1000);
 /* 아이폰 등 낮은 가로 화면: 창 내용이 화면보다 길면 잘리지 않게 통째로 줄여서 맞춘다 */
 function fitCards() {
-  document.querySelectorAll('.ov:not(.hidden) > .card:not(.bcard)').forEach(c => {
+  document.querySelectorAll('.ov:not(.hidden) > .card:not(.bcard):not(.skcard)').forEach(c => {
     c.style.transform = ''; c.style.maxHeight = 'none';
     const ov = c.parentElement, cs = getComputedStyle(ov);
     const avail = ov.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
@@ -3966,6 +4025,147 @@ addEventListener('resize', () => setTimeout(fitSoon, 120));
 if (document.fonts) document.fonts.ready.then(fitSoon);
 document.body.dataset.mode = mode;
 stageIdx = clamp(bestTier(), 0, STAGES.length - 1);
+/* ---------- 계정: 아이디·비밀번호로 로그인하고, 진행 상황을 서버에 저장 ----------
+   Supabase Auth를 쓰되 이메일 대신 '아이디@evasion.game'을 내부 주소로 쓴다 (이메일 확인은 서버 설정에서 꺼야 함).
+   진행 상황 = localStorage의 evasion.* 값들 (기기마다 다른 화면·화질 설정과 로그인 정보는 빼고) */
+const AUTH_DOMAIN = '@evasion.game';
+const SYNC_SKIP = new Set(['auth', 'guestOk', 'gq', 'gqAuto', 'ui', 'sfxVol', 'musVol', 'titles', 'pending']);
+let auth = store.get('auth', null);   /* { id, uid, at, rt, exp } */
+let cloudT = 0, cloudBusy = false;
+const authURL = p => RANK_URL.replace(/\/$/, '') + p;
+async function authPost(path, body) {
+  const r = await fetch(authURL(path), { method: 'POST', headers: { apikey: RANK_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  let j = null; try { j = await r.json(); } catch (e) {}
+  return { ok: r.ok, status: r.status, j: j || {} };
+}
+function keepSession(id, j) {
+  auth = { id, uid: j.user && j.user.id, at: j.access_token, rt: j.refresh_token, exp: Date.now() + (j.expires_in || 3600) * 1000 };
+  store.set('auth', auth);
+}
+async function freshToken() {
+  if (!auth) return null;
+  if (Date.now() < auth.exp - 60000) return auth.at;
+  const r = await authPost('/auth/v1/token?grant_type=refresh_token', { refresh_token: auth.rt });
+  if (!r.ok || !r.j.access_token) return null;
+  keepSession(auth.id, r.j); return auth.at;
+}
+async function authFetch(path, opts) {
+  const at = await freshToken(); if (!at) throw new Error('nologin');
+  const h = Object.assign({ apikey: RANK_KEY, Authorization: 'Bearer ' + at, 'Content-Type': 'application/json' }, (opts && opts.headers) || {});
+  return fetch(authURL(path), Object.assign({}, opts, { headers: h }));
+}
+function snapshot() {
+  const d = {};
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i); if (!k || !k.startsWith('evasion.')) continue;
+    const kk = k.slice(8); if (SYNC_SKIP.has(kk)) continue;
+    try { d[kk] = JSON.parse(localStorage.getItem(k)); } catch (e) {}
+  }
+  return d;
+}
+async function cloudSave() {
+  if (!auth || cloudBusy || !rankOn()) return;
+  cloudBusy = true;
+  try {
+    await authFetch('/rest/v1/saves', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ user_id: auth.uid, device: devId, data: snapshot(), updated_at: new Date().toISOString() }) });
+  } catch (e) {}
+  cloudBusy = false;
+}
+/* 무언가 저장될 때마다 2초 뒤 한 번에 서버로 */
+window.__cloudDirty = k => { if (!auth || SYNC_SKIP.has(k)) return; clearTimeout(cloudT); cloudT = setTimeout(cloudSave, 2000); };
+addEventListener('pagehide', () => { if (auth) cloudSave(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && auth) cloudSave(); });
+/* 서버 저장본과 이 기기의 기록을 합친다: 수련(내공)·판 수·최고 기록은 더 큰 쪽, 나머지는 서버 쪽 */
+function mergeSave(local, srv) {
+  const out = Object.assign({}, local, srv);
+  for (const k of ['xp', 'plays', 'topBest']) out[k] = Math.max(+local[k] || 0, +srv[k] || 0);
+  if ((+local.best || 0) > (+srv.best || 0)) for (const k of ['best', 'bestTime', 'bestRun', 'bestBuild', 'rk']) if (k in local) out[k] = local[k];
+  if (srv.nick) { out.nick = srv.nick; if (srv.dev) out.dev = srv.dev; }
+  return out;
+}
+async function cloudLoadAndMerge() {
+  const r = await authFetch('/rest/v1/saves?select=data,device&user_id=eq.' + auth.uid, { method: 'GET' });
+  if (!r.ok) throw new Error('load ' + r.status);
+  const rows = await r.json();
+  if (!rows.length) { await cloudSave(); return false; }
+  const m = mergeSave(snapshot(), rows[0].data || {});
+  for (const k in m) store.set(k, m[k]);
+  return true;
+}
+/* ---- 로그인 화면 ---- */
+let authMode = 'login', authBusy = false;
+const ID_RE = /^[a-z0-9_]{4,16}$/;
+function openAuth(mode) {
+  authMode = mode || 'login';
+  $('authOv').classList.remove('hidden');
+  $('auLogin').classList.toggle('on', authMode === 'login'); $('auSign').classList.toggle('on', authMode === 'sign');
+  for (const id of ['auPw2Row', 'auNickRow']) $(id).classList.toggle('hidden', authMode !== 'sign');
+  $('auGo').textContent = authMode === 'login' ? '로그인' : '가입하고 시작';
+  if (authMode === 'sign' && nick && !$('auNick').value) $('auNick').value = nick;
+  $('auErr').textContent = '';
+}
+function closeAuth() { $('authOv').classList.add('hidden'); }
+async function authGo() {
+  if (authBusy) return;
+  const id = $('auId').value.trim().toLowerCase(), pw = $('auPw').value, err = $('auErr');
+  const bad = m => { err.textContent = m; err.style.color = '#ff9a8a'; authBusy = false; };
+  if (!ID_RE.test(id)) return bad('아이디는 영어 소문자·숫자·_ 로 4~16글자예요');
+  if (pw.length < 6) return bad('비밀번호는 6글자 이상이에요');
+  if (!rankOn()) return bad('서버 연결을 준비하고 있어요');
+  authBusy = true; err.style.color = ''; err.textContent = authMode === 'login' ? '로그인하는 중…' : '가입하는 중…';
+  try {
+    if (authMode === 'sign') {
+      const pw2 = $('auPw2').value, nk = $('auNick').value.trim().replace(/\s+/g, ' ');
+      if (pw !== pw2) return bad('비밀번호 확인이 달라요');
+      if (nk.length < 2 || nk.length > 8) return bad('닉네임은 2~8글자로 정해 주세요');
+      let res = 'ok';
+      if (nk !== nick) { try { res = await sbRpc('set_name', { p_device: devId, p_name: nk }); } catch (e) { res = 'net'; } }
+      if (res === 'taken') return bad('이미 다른 사람이 쓰는 닉네임이에요');
+      if (res !== 'ok') return bad('서버에 연결하지 못했어요. 잠시 뒤 다시 해 주세요');
+      const r = await authPost('/auth/v1/signup', { email: id + AUTH_DOMAIN, password: pw });
+      if (!r.ok) return bad(/already|registered|exists/i.test(JSON.stringify(r.j)) ? '이미 있는 아이디예요' : '가입하지 못했어요 (' + (r.j.msg || r.j.error_description || r.status) + ')');
+      if (!r.j.access_token) return bad('서버에서 이메일 확인이 켜져 있어요. 관리자 설정이 필요해요');
+      nick = nk; store.set('nick', nick);
+      keepSession(id, r.j); await cloudSave();
+      authDone(false);
+    } else {
+      const r = await authPost('/auth/v1/token?grant_type=password', { email: id + AUTH_DOMAIN, password: pw });
+      if (!r.ok || !r.j.access_token) return bad(r.status === 400 ? '아이디 또는 비밀번호가 맞지 않아요' : '서버에 연결하지 못했어요');
+      keepSession(id, r.j);
+      const had = await cloudLoadAndMerge();
+      authDone(had);
+    }
+  } catch (e) { bad('서버에 연결하지 못했어요. 잠시 뒤 다시 해 주세요'); }
+}
+function authDone(reload) {
+  authBusy = false; store.set('guestOk', false); sfx.click();
+  if (reload) { location.reload(); return; }
+  closeAuth(); paintTitle(); syncSettings();
+}
+async function logout() {
+  if (!auth) return;
+  await cloudSave();
+  /* 이 기기에 남은 진행 기록은 지운다 (서버에 저장돼 있음). 화면·소리 설정은 남긴다 */
+  const keep = new Set(['gq', 'gqAuto', 'ui', 'sfxVol', 'musVol', 'tutDone']);
+  const ks = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('evasion.') && !keep.has(k.slice(8))) ks.push(k); }
+  ks.forEach(k => localStorage.removeItem(k));
+  location.reload();
+}
+$('auLogin').addEventListener('click', () => { sfx.click(); openAuth('login'); });
+$('auSign').addEventListener('click', () => { sfx.click(); openAuth('sign'); });
+$('auGo').addEventListener('click', authGo);
+$('auGuest').addEventListener('click', () => { sfx.click(); store.set('guestOk', true); closeAuth(); });
+for (const id of ['auId', 'auPw', 'auPw2', 'auNick']) $(id).addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') authGo(); });
+$('acctBtn').addEventListener('click', () => { sfx.click(); if (auth) { if (confirmLogout()) logout(); } else { closeSettings(); openAuth('login'); } });
+function confirmLogout() {
+  const b = $('acctBtn');
+  if (b.dataset.sure === '1') return true;
+  b.dataset.sure = '1'; b.textContent = '한 번 더 누르면 로그아웃해요'; setTimeout(() => { b.dataset.sure = ''; syncSettings(); }, 3000);
+  return false;
+}
+/* 처음 켤 때: 로그인 안 했고 '로그인 없이 하기'도 안 골랐으면 로그인 화면부터 */
+if (!auth && !store.get('guestOk', false)) openAuth(store.get('plays', 0) ? 'sign' : 'sign');
+else if (auth) { freshToken().then(t => { if (!t) { auth = null; store.set('auth', null); } else cloudSave(); }); }
 resize(); paintTitle();
 if (SEASONS_ON) loadTitles().then(() => { if (state === 'title') paintMyTitle(); });
 /* 켜자마자 내 내공을 서버에 올려 둔다 */
