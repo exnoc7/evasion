@@ -4,6 +4,8 @@
 -- 시즌: 매주 월요일 새벽 5시(한국 시간)에 새 시즌. 시즌 2 = 2026-11-30(월) 05:00 시작.
 -- 순위: 점수가 높을수록 위, 점수가 같으면 버틴 시간이 짧을수록 위(같은 점수를 더 빨리 = 패링을 더 많이 했다).
 -- 칭호: 지난 시즌 1위 = 천하제일, 2~10위 = 무림10대고수.
+-- 수련 랭킹: 누적 수련치(내공). 시즌과 상관없이 계속 쌓인다.
+-- (예전에 이 파일을 한 번 실행했어도 다시 실행하면 새 부분만 더해진다)
 -- 서버가 시즌을 알아서 계산하므로 매주 따로 할 일은 없다.
 
 create or replace function public.cur_season() returns int
@@ -55,9 +57,26 @@ end $$;
 revoke all on function public.submit_score(uuid, int, real, text, text) from public;
 grant execute on function public.submit_score(uuid, int, real, text, text) to anon, authenticated;
 
+-- 수련치(내공): 기기마다 누적 수련치. 줄어들지 않고 늘기만 한다
+alter table public.players add column if not exists xp int not null default 0;
+grant select (xp) on public.players to anon, authenticated;
+create or replace function public.submit_xp(p_device uuid, p_xp int)
+returns int language plpgsql security definer set search_path = public as $$
+declare me players; r int;
+begin
+  if p_xp < 0 or p_xp > 10000000 then raise exception 'bad xp'; end if;
+  update players set xp = p_xp, updated_at = now() where device = p_device and p_xp > xp;
+  select * into me from players where device = p_device;
+  if not found or me.xp <= 0 then return 0; end if;
+  select count(*) + 1 into r from players p where p.xp > me.xp;
+  return r;
+end $$;
+revoke all on function public.submit_xp(uuid, int) from public;
+grant execute on function public.submit_xp(uuid, int) to anon, authenticated;
+
 -- 시즌별 랭킹 (기기 ID는 안 보이고 이름만)
 create or replace view public.season_ranking as
-  select s.season, p.name, s.best, s.best_time, s.best_skill, s.best_passive
+  select s.season, p.name, s.best, s.best_time, s.best_skill, s.best_passive, p.xp
   from public.season_scores s join public.players p on p.device = s.device
   where s.best > 0;
 grant select on public.season_ranking to anon, authenticated;
