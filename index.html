@@ -206,6 +206,10 @@ body.rot #pauseBtn,body.rot #setBtn{top:12px;right:max(14px,env(safe-area-inset-
 .auf input{font:inherit;font-size:16px;font-weight:700;padding:9px 12px;border-radius:12px;border:2px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:var(--ink);outline:none}
 .auf input:focus{border-color:var(--gold)}
 .aulink{background:none;color:var(--quiet);font-weight:700;font-size:13px;text-decoration:underline;opacity:.8}
+.gbtn{display:flex;align-items:center;justify-content:center;gap:12px;width:min(360px,100%);padding:13px 18px;border-radius:14px;background:#fff;color:#1f1f1f;font-weight:800;font-size:clamp(15px,calc(4.4 * var(--vh, 1vh)),19px);border:2px solid rgba(232,193,90,.9);box-shadow:0 4px 0 rgba(0,0,0,.35),0 0 22px rgba(232,193,90,.18);cursor:pointer}
+.gbtn:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.35)}
+.ausep{display:flex;align-items:center;gap:10px;width:min(360px,100%);color:var(--quiet);font-size:12px;font-weight:700;opacity:.7}
+.ausep:before,.ausep:after{content:"";flex:1;height:1px;background:rgba(255,255,255,.2)}
 </style>
 </head>
 <body data-mode="kb">
@@ -294,6 +298,12 @@ body.rot #pauseBtn,body.rot #setBtn{top:12px;right:max(14px,env(safe-area-inset-
 <div class="ov hidden" id="authOv" style="z-index:9;background:radial-gradient(ellipse at center,rgba(23,28,43,.85),rgba(12,15,23,.96))">
   <div class="card aucard">
     <div class="logo" style="font-size:clamp(30px,calc(9 * var(--vh, 1vh)),52px)">회피의 달인</div>
+    <div id="auG" class="hidden" style="width:100%;display:flex;flex-direction:column;align-items:center;gap:8px">
+      <button class="gbtn" id="auGoogle"><svg viewBox="0 0 48 48" width="24" height="24" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Google로 계속하기</span></button>
+      <div class="ausep" id="auSep"><span>또는</span></div>
+      <button class="aulink" id="auIdToggle" style="margin-top:-4px">아이디로 로그인 · 가입</button>
+    </div>
+    <div id="auIdBox" style="width:100%;display:flex;flex-direction:column;align-items:center;gap:8px">
     <div class="rtabs"><button class="tab on" id="auLogin">로그인</button><button class="tab" id="auSign">회원가입</button></div>
     <div class="aufields">
       <label class="auf"><span>아이디</span><input id="auId" type="text" maxlength="16" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="영어 소문자·숫자 4~16자"></label>
@@ -303,6 +313,8 @@ body.rot #pauseBtn,body.rot #setBtn{top:12px;right:max(14px,env(safe-area-inset-
     </div>
     <div class="next" id="auErr"></div>
     <button class="big" id="auGo">로그인</button>
+    </div>
+    <div class="next" id="auGErr"></div>
     <button class="aulink" id="auGuest">로그인 없이 하기 (이 기기에만 저장돼요)</button>
   </div>
 </div>
@@ -3964,7 +3976,7 @@ function syncSettings() {
   document.querySelectorAll('#gqBtns button').forEach(b => b.setAttribute('aria-pressed', String(String(gqMode) === b.dataset.q)));
   $('gqV').textContent = gqMode === 'auto' ? GQ_NAME[gq] : '';
   if ($('nameBtn')) $('nameBtn').textContent = '닉네임 · ' + (nick || '정하기');
-  if ($('acctBtn') && !$('acctBtn').dataset.sure) $('acctBtn').textContent = auth ? '계정 · ' + auth.id + ' · 로그아웃' : '로그인 · 회원가입';
+  if ($('acctBtn') && !$('acctBtn').dataset.sure) $('acctBtn').textContent = auth ? '계정 · ' + (auth.g ? 'Google ' : '') + auth.id + ' · 로그아웃' : '로그인 · 회원가입';
   $('sfxR').value = Math.round(sfxVol * 100); $('sfxV').textContent = Math.round(sfxVol * 100);
   $('musR').value = Math.round(musVol * 100); $('musV').textContent = Math.round(musVol * 100);
 }
@@ -4038,8 +4050,8 @@ async function authPost(path, body) {
   let j = null; try { j = await r.json(); } catch (e) {}
   return { ok: r.ok, status: r.status, j: j || {} };
 }
-function keepSession(id, j) {
-  auth = { id, uid: j.user && j.user.id, at: j.access_token, rt: j.refresh_token, exp: Date.now() + (j.expires_in || 3600) * 1000 };
+function keepSession(id, j, g) {
+  auth = { id, uid: (j.user && j.user.id) || (auth && auth.uid), g: g || (auth && auth.g) || false, at: j.access_token, rt: j.refresh_token, exp: Date.now() + (j.expires_in || 3600) * 1000 };
   store.set('auth', auth);
 }
 async function freshToken() {
@@ -4102,7 +4114,7 @@ function openAuth(mode) {
   for (const id of ['auPw2Row', 'auNickRow']) $(id).classList.toggle('hidden', authMode !== 'sign');
   $('auGo').textContent = authMode === 'login' ? '로그인' : '가입하고 시작';
   if (authMode === 'sign' && nick && !$('auNick').value) $('auNick').value = nick;
-  $('auErr').textContent = '';
+  $('auErr').textContent = ''; if ($('auGErr')) $('auGErr').textContent = '';
 }
 function closeAuth() { $('authOv').classList.add('hidden'); }
 async function authGo() {
@@ -4163,9 +4175,64 @@ function confirmLogout() {
   b.dataset.sure = '1'; b.textContent = '한 번 더 누르면 로그아웃해요'; setTimeout(() => { b.dataset.sure = ''; syncSettings(); }, 3000);
   return false;
 }
+/* ---- Google 로그인 ----
+   Supabase가 구글 로그인 화면으로 보냈다가, 끝나면 이 페이지 주소 뒤(#access_token=…)에 열쇠를 붙여 돌려보낸다 */
+const G_OK_HOST = /^https:$/.test(location.protocol);
+function gBack() { return location.origin + location.pathname; }
+function googleLogin() {
+  sfx.click();
+  $('auGErr').style.color = ''; $('auGErr').textContent = 'Google로 이동하는 중…';
+  store.set('gGo', Date.now());
+  location.href = authURL('/auth/v1/authorize?provider=google&redirect_to=' + encodeURIComponent(gBack()));
+}
+async function googleReturn() {
+  const h = new URLSearchParams((location.hash || '').replace(/^#/, ''));
+  const q = new URLSearchParams(location.search || '');
+  const err = h.get('error_description') || q.get('error_description') || h.get('error') || q.get('error');
+  const at = h.get('access_token');
+  if (!at && !err) return false;
+  history.replaceState(null, '', gBack());   /* 주소창의 열쇠는 바로 지운다 */
+  store.set('gGo', 0);
+  if (err) { openAuth('login'); showG(true); $('auGErr').style.color = '#ff9a8a'; $('auGErr').textContent = 'Google 로그인을 마치지 못했어요 (' + err.replace(/\+/g, ' ') + ')'; return true; }
+  let u = null;
+  try { const r = await fetch(authURL('/auth/v1/user'), { headers: { apikey: RANK_KEY, Authorization: 'Bearer ' + at } }); if (r.ok) u = await r.json(); } catch (e) {}
+  if (!u || !u.id) { openAuth('login'); showG(true); $('auGErr').style.color = '#ff9a8a'; $('auGErr').textContent = '서버에 연결하지 못했어요. 다시 눌러 주세요'; return true; }
+  keepSession(u.email || 'Google', { user: u, access_token: at, refresh_token: h.get('refresh_token'), expires_in: +h.get('expires_in') || 3600 }, true);
+  store.set('guestOk', false);
+  let had = false;
+  try { had = await cloudLoadAndMerge(); } catch (e) {}
+  if (had) { location.reload(); return true; }
+  /* 처음 온 구글 계정: 이 기기에 닉네임이 없으면 정하게 한다 */
+  closeAuth(); paintTitle(); syncSettings();
+  if (!nick) openNick(false);
+  return true;
+}
+/* 서버에서 구글 로그인이 켜져 있을 때만 버튼을 보여 준다 */
+function showG(on) {
+  $('auG').classList.toggle('hidden', !on);
+  if (on && !auth) { $('auIdBox').classList.add('hidden'); $('auIdToggle').textContent = '아이디로 로그인 · 가입'; }
+}
+async function checkG() {
+  if (!G_OK_HOST || !rankOn()) return;
+  try {
+    const r = await fetch(authURL('/auth/v1/settings'), { headers: { apikey: RANK_KEY } });
+    const j = await r.json();
+    if (j && j.external && j.external.google) showG(true);
+  } catch (e) {}
+}
+$('auGoogle').addEventListener('click', googleLogin);
+$('auIdToggle').addEventListener('click', () => {
+  sfx.click(); const box = $('auIdBox'), open = box.classList.contains('hidden');
+  box.classList.toggle('hidden', !open);
+  $('auIdToggle').textContent = open ? '접기' : '아이디로 로그인 · 가입';
+});
 /* 처음 켤 때: 로그인 안 했고 '로그인 없이 하기'도 안 골랐으면 로그인 화면부터 */
-if (!auth && !store.get('guestOk', false)) openAuth(store.get('plays', 0) ? 'sign' : 'sign');
-else if (auth) { freshToken().then(t => { if (!t) { auth = null; store.set('auth', null); } else cloudSave(); }); }
+checkG();
+googleReturn().then(back => {
+  if (back) return;
+  if (!auth && !store.get('guestOk', false)) openAuth('sign');
+});
+if (auth) { freshToken().then(t => { if (!t) { auth = null; store.set('auth', null); } else cloudSave(); }); }
 resize(); paintTitle();
 if (SEASONS_ON) loadTitles().then(() => { if (state === 'title') paintMyTitle(); });
 /* 켜자마자 내 내공을 서버에 올려 둔다 */
