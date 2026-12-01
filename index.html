@@ -559,7 +559,9 @@ function paintRank(badge, bar, next, s) {
 /* ---------- 소리·진동 ---------- */
 let skinIdx = store.get('skin', 0), trailGhosts = [], flameAcc = 0;
 const bestTier = () => plays ? LADDER[rankIdx(Math.max(best, topBest))].tier : 0;   /* 스킨·배경은 역대 최고 경지 */
-const skinOk = i => i <= bestTier();
+/* 관리자 계정: 모든 무공·외형이 열려 있고 랭킹에는 안 올라간다. 판정은 서버가 하고(checkAdmin) 결과를 기기에 기억해 둔다 */
+let ADM = !!(store.get('adm', false) && store.get('auth', null));
+const skinOk = i => ADM || i <= bestTier();
 if (!skinOk(skinIdx)) skinIdx = 0;
 let ac = null, master = null, sfxBus = null, musBus = null, musFilter = null, noiseBuf = null;
 let soundMode = store.get('soundMode', muted ? 2 : 0);
@@ -1468,7 +1470,7 @@ const ngPct = x => { const n = ngYears(x), a = ngNeed(n), b = ngNeed(n + 1); ret
 const ngLabel = x => { const n = ngYears(x), g = Math.floor(n / 60), r = n % 60; return g ? (GAPJA[g] || g + '') + '갑자' + (r ? ' ' + r + '년' : '') + ' 내공' : '내공 ' + n + '년'; };
 let xp = store.get('xp', plays ? Math.round(best * 1.5) : 0), eqS = store.get('eqS', null), eqP = store.get('eqP', null);
 store.set('xp', xp);
-const unlocked = id => { const u = UNLOCK.find(q => q[0] === id); return !!u && xp >= u[1]; };
+const unlocked = id => { const u = UNLOCK.find(q => q[0] === id); return !!u && (ADM || xp >= u[1]); };
 if (eqS && !unlocked(eqS)) eqS = null;
 if (eqP && !unlocked(eqP)) eqP = null;
 if (!eqS && unlocked('qinggong')) eqS = 'qinggong'; else if (!eqS && unlocked('roll')) eqS = 'roll';
@@ -1559,7 +1561,7 @@ const FXS = [
   { id: 'petal', name: '낙화', yr: 15 }, { id: 'ink', name: '묵향', yr: 20 }, { id: 'ice', name: '빙결', yr: 30 }, { id: 'taiji', name: '태극', yr: 60 }
 ];
 const ACCS = [{ id: null, name: '없음', yr: 0 }, { id: 'band', name: '무사 머리띠', yr: 25 }, { id: 'hat', name: '삿갓', yr: 40 }, { id: 'cape', name: '망토와 등검', yr: 50 }];
-const cosOk = it => ngYears(xp) >= it.yr;
+const cosOk = it => ADM || ngYears(xp) >= it.yr;
 const yrText = y => y >= 60 ? (GAPJA[Math.floor(y / 60)] || '') + '갑자' + (y % 60 ? ' ' + (y % 60) + '년' : '') : '내공 ' + y + '년';
 let eqFx = store.get('eqFx', null), eqAcc = store.get('eqAcc', null);
 if (!FXS.some(f => f.id === eqFx && cosOk(f))) eqFx = null;
@@ -2813,8 +2815,9 @@ async function sbTop() {
   return r.json();
 }
 /* 랭킹에 올릴 수 있는 사람 = Google(또는 예전 아이디)로 로그인했고 닉네임이 있는 사람. 게스트는 안 올라간다 */
-function canRank() { return !!(typeof auth !== 'undefined' && auth) && !!nick; }
+function canRank() { return !ADM && !!(typeof auth !== 'undefined' && auth) && !!nick; }
 async function submitXp() {
+  if (typeof auth !== 'undefined' && auth && !adminAsked) await checkAdmin();
   if (!rankOn() || !canRank() || xp <= 0) return null;
   try { return await sbRpc('submit_xp', { p_device: devId, p_xp: Math.floor(xp) }); } catch (e) { return null; }
 }
@@ -2824,6 +2827,7 @@ async function sbXpTop() {
   return r.json();
 }
 async function submitBest() {
+  if (typeof auth !== 'undefined' && auth && !adminAsked) await checkAdmin();
   if (!rankOn() || !canRank() || !(rk.best > 0)) return null;
   try {
     let r;
@@ -2837,6 +2841,7 @@ async function submitBest() {
 function resultRank(isNew) {
   const el = $('rRank'); el.innerHTML = '';
   if (!rankOn()) return;
+  if (ADM) { const sp = document.createElement('span'); sp.textContent = '관리자 · 랭킹에 올라가지 않아요'; el.append(sp); return; }
   if (!auth) {
     const b = document.createElement('button'); b.className = 'ghost'; b.textContent = 'Google 로그인하고 랭킹에 올리기';
     b.addEventListener('click', () => openAuth()); el.append(b); return;
@@ -2915,7 +2920,7 @@ async function loadXpRanks() {
     if (!rows.length) list.innerHTML = '<div class="rmsg">아직 기록이 없어요</div>';
     let mine = 0;
     rows.forEach((r, i) => { const me = canRank() && r.name === nick; if (me) mine = i + 1; list.append(xpRow(i + 1, r.name, r.xp, me)); });
-    if (canRank()) { meEl.innerHTML = ''; const r = xpRow(mine || '-', nick, xp, true); meEl.append(r); } else meEl.textContent = auth ? '닉네임을 정하면 내 내공이 올라가요' : '게스트는 랭킹에 올라가지 않아요 · Google로 로그인해 보세요';
+    if (canRank()) { meEl.innerHTML = ''; const r = xpRow(mine || '-', nick, xp, true); meEl.append(r); } else meEl.textContent = ADM ? '관리자 계정은 랭킹에 올라가지 않아요' : auth ? '닉네임을 정하면 내 내공이 올라가요' : '게스트는 랭킹에 올라가지 않아요 · Google로 로그인해 보세요';
   } catch (e) { list.innerHTML = '<div class="rmsg">내공 랭킹은 서버 업데이트(supabase-ranking-v3.sql) 뒤에 열려요</div>'; }
 }
 function setRankTab(t) {
@@ -2947,7 +2952,8 @@ async function loadRanks() {
       meEl.innerHTML = '';
       if (pos) meEl.append(rankRow(pos, nick, rk.best, rk.run, true, rk.s, rk.p, xp));
       else meEl.textContent = '내 기록 ' + rk.best + '점';
-    } else if (!auth) meEl.textContent = '게스트는 랭킹에 올라가지 않아요 · Google로 로그인해 보세요';
+    } else if (ADM) meEl.textContent = '관리자 계정은 랭킹에 올라가지 않아요';
+    else if (!auth) meEl.textContent = '게스트는 랭킹에 올라가지 않아요 · Google로 로그인해 보세요';
     else if (!nick) meEl.textContent = '닉네임을 정하면 내 최고 기록이 올라가요';
   } catch (e) { list.innerHTML = '<div class="rmsg">랭킹을 불러오지 못했어요. 인터넷 연결을 확인해 주세요</div>'; }
 }
@@ -3997,7 +4003,7 @@ function paintBuild() {
   for (const kind of ['skill', 'passive']) {
     const grid = $(kind === 'skill' ? 'bSkills' : 'bPass'); grid.innerHTML = '';
     UNLOCK.filter(u => BUILD[u[0]].kind === kind).forEach(([id, need]) => {
-      const it = BUILD[id], ok = xp >= need, on = (kind === 'skill' ? eqS : eqP) === id, b = document.createElement('button');
+      const it = BUILD[id], ok = ADM || xp >= need, on = (kind === 'skill' ? eqS : eqP) === id, b = document.createElement('button');
       b.className = 'bc' + (on ? ' on' : '') + (ok ? '' : ' lock'); b.setAttribute('aria-pressed', String(on));
       const hd = document.createElement('div'); hd.className = 'bhd';
       const ic = document.createElement('i'); ic.className = 'bic'; ic.innerHTML = iconSVG(ok ? id : 'lock');
@@ -4094,7 +4100,7 @@ stageIdx = clamp(bestTier(), 0, STAGES.length - 1);
 /* ---------- 계정: 아이디·비밀번호로 로그인하고, 진행 상황을 서버에 저장 ----------
    Supabase Auth를 쓰되 이메일 대신 '아이디@evasion.game'을 내부 주소로 쓴다 (이메일 확인은 서버 설정에서 꺼야 함).
    진행 상황 = localStorage의 evasion.* 값들 (기기마다 다른 화면·화질 설정과 로그인 정보는 빼고) */
-const SYNC_SKIP = new Set(['auth', 'guestOk', 'wipeId', 'gq', 'gqAuto', 'ui', 'sfxVol', 'musVol', 'titles', 'pending']);
+const SYNC_SKIP = new Set(['auth', 'guestOk', 'wipeId', 'adm', 'gq', 'gqAuto', 'ui', 'sfxVol', 'musVol', 'titles', 'pending']);
 let auth = store.get('auth', null);   /* { id, uid, at, rt, exp } */
 let cloudT = 0, cloudBusy = false;
 const authURL = p => RANK_URL.replace(/\/$/, '') + p;
@@ -4205,6 +4211,7 @@ async function googleReturn() {
   if (!u || !u.id) { openAuth(); $('auGErr').style.color = '#ff9a8a'; $('auGErr').textContent = '서버에 연결하지 못했어요. 다시 눌러 주세요'; return true; }
   keepSession(u.email || 'Google', { user: u, access_token: at, refresh_token: h.get('refresh_token'), expires_in: +h.get('expires_in') || 3600 }, true);
   store.set('guestOk', false);
+  checkAdmin();
   let had = false;
   try { had = await cloudLoadAndMerge(); } catch (e) {}
   if (had) { location.reload(); return true; }
@@ -4216,13 +4223,17 @@ $('auGoogle').addEventListener('click', () => { if (G_OK_HOST) googleLogin(); })
 /* ---- 시작 화면(터치해서 시작)과 서버 점검 ----
    로그인 창 → 시작 화면 → 터치하면 점검인지 서버에 물어보고, 점검이면 점검 창, 아니면 처음 화면으로.
    게임 중에 점검이 켜지면 그 판은 끝까지 하게 두고, 끝난 뒤 시작 화면으로 돌려보낸다. 서버에 닿지 않으면(오프라인) 막지 않는다 */
-let maint = null, splBusy = false, isAdmin = false, adminAsked = false;
+let maint = null, splBusy = false, isAdmin = ADM, adminAsked = false;
 /* 관리자 확인: 명단은 서버에만 있고, 로그인한 사람의 토큰을 보고 서버가 답한다 */
 async function checkAdmin() {
   if (!auth || adminAsked) return isAdmin;
   try {
     const r = await authFetch('/rest/v1/rpc/am_i_admin', { method: 'POST', body: '{}' });
-    if (r.ok) { isAdmin = (await r.json()) === true; adminAsked = true; }
+    if (r.ok) {
+      isAdmin = (await r.json()) === true; adminAsked = true;
+      if (isAdmin !== ADM) { ADM = isAdmin; store.set('adm', ADM); if (state === 'title') { paintTitle(); syncSettings(); } }
+      if (typeof paintSplash === 'function') paintSplash();
+    }
   } catch (e) {}
   return isAdmin;
 }
@@ -4290,7 +4301,7 @@ googleReturn().then(back => {
   if (back) return;
   if (!auth && !store.get('guestOk', false)) openAuth();
 });
-if (auth) { freshToken().then(t => { if (!t) { auth = null; store.set('auth', null); } else cloudSave(); }); }
+if (auth) { freshToken().then(t => { if (!t) { auth = null; store.set('auth', null); ADM = false; store.set('adm', false); } else { cloudSave(); checkAdmin(); } }); }
 resize(); paintTitle();
 if (SEASONS_ON) loadTitles().then(() => { if (state === 'title') paintMyTitle(); });
 /* 켜자마자 내 내공을 서버에 올려 둔다 */
