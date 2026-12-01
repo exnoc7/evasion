@@ -1,5 +1,5 @@
 /* 회피의 달인 서비스 워커: 한 번 열면 인터넷 없이도 실행되게 파일을 저장해 둔다. */
-const CACHE = 'evasion-v20';
+const CACHE = 'evasion-v21';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-180.png', './icons/maskable-512.png', './icons/favicon-32.png'];
 
 self.addEventListener('install', e => {
@@ -12,6 +12,8 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+  /* 음악은 조금씩 나눠 받는(Range) 요청이라 서비스 워커를 거치지 않고 바로 받는다 */
+  if (url.pathname.includes('/audio/') || req.headers.has('range')) return;
   /* 게임 화면은 인터넷이 되면 항상 최신으로, 안 되면 저장본으로 */
   if (req.mode === 'navigate' || url.pathname.endsWith('/index.html')) {
     e.respondWith(fetch(req, { cache: 'no-cache' }).then(res => { const copy = res.clone(); caches.open(CACHE).then(c => c.put('./index.html', copy)); return res; }).catch(() => caches.match('./index.html')));

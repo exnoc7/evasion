@@ -131,6 +131,10 @@ body.rot #pauseBtn,body.rot #setBtn{top:12px;right:max(14px,env(safe-area-inset-
 #gqBtns{display:flex;gap:6px;flex-wrap:wrap}
 #gqBtns button{padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.14);color:var(--ink);font-weight:700;font-size:clamp(13px,calc(3.8 * var(--vh, 1vh)),15px)}
 #gqBtns button[aria-pressed="true"]{background:var(--orange);color:#1f1205}
+
+.rn{display:flex;flex-direction:column;line-height:1.15}
+.rn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rbuild{font-style:normal;font-weight:700;font-size:.72em;color:#9fd8ff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style>
 </head>
 <body data-mode="kb">
@@ -384,7 +388,7 @@ function applyVol() {
   soundMode = sfxVol <= 0 && musVol <= 0 ? 2 : musVol <= 0 ? 1 : 0;
   muted = soundMode === 2;
   if (sfxBus) sfxBus.gain.value = sfxVol;
-  if (musBus) musBus.gain.value = 0.32 * musVol;
+  if (musBus) musBus.gain.value = 0.45 * musVol;
 }
 applyVol();
 function audio() {
@@ -396,12 +400,14 @@ function audio() {
       master = ac.createGain(); master.gain.value = 0.9; master.connect(comp);
       sfxBus = ac.createGain(); sfxBus.gain.value = 1; sfxBus.connect(master);
       musFilter = ac.createBiquadFilter(); musFilter.type = 'lowpass'; musFilter.frequency.value = 18000; musFilter.connect(master);
-      musBus = ac.createGain(); musBus.gain.value = 0.32; musBus.connect(musFilter);
+      musBus = ac.createGain(); musBus.gain.value = 0.45; musBus.connect(musFilter);
       applyVol();
       noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
       const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     }
     if (ac.state === 'suspended') ac.resume();
+    /* 아이폰은 터치한 그 순간에만 음악 재생을 허락하므로 여기서 바로 한 번 */
+    if (typeof musicTick === 'function') musicTick();
   } catch (e) {}
 }
 const canSfx = () => ac && soundMode !== 2;
@@ -451,24 +457,45 @@ const sfx = {
   start: () => { noise(0.35, 0.05, 'bandpass', 300, 3000, 0, 1.2); tone(523, 0.2, 'triangle', 0.05, 0, 0.12); tone(784, 0.3, 'triangle', 0.05, 0, 0.2); },
   click: () => tone(1200, 0.04, 'square', 0.02)
 };
-/* ---------- 배경 음악: 단순한 비트 루프, 플레이 중에만 ---------- */
-let musTimer = 0, musStep = 0, musNext = 0;
-const BASS = [45, 45, 52, 45, 48, 48, 43, 50];
-function musicTick() {
-  if (!ac || soundMode !== 0 || state !== 'play') return;
-  const bpm = 100 + Math.min(32, t / 5), spb = 60 / bpm / 4;
-  if (musNext < ac.currentTime) musNext = ac.currentTime + 0.05;
-  while (musNext < ac.currentTime + 0.12) {
-    const at = musNext - ac.currentTime, st = musStep % 16, bar = Math.floor(musStep / 16) % 8;
-    if (st === 0 || st === 8 || st === 11) tone(95, 0.22, 'sine', 0.5, 42, at, musBus);
-    if (st === 4 || st === 12) noise(0.14, 0.22, 'bandpass', 1800, 900, at, 0.7, musBus);
-    if (st % 2 === 1) noise(0.04, st % 4 === 3 ? 0.09 : 0.05, 'highpass', 7000, 0, at, 0.7, musBus);
-    if (st === 0 || st === 6 || st === 10) { const n = BASS[bar] + (st === 10 ? 7 : 0); tone(440 * Math.pow(2, (n - 69) / 12), spb * 2.6, 'sawtooth', 0.07, 0, at, musBus); }
-    if (st === 14 && bar % 2) { const n = BASS[bar] + 24; tone(440 * Math.pow(2, (n - 69) / 12), 0.25, 'triangle', 0.035, 0, at, musBus); }
-    musNext += spb; musStep++;
-  }
+/* ---------- 배경 음악: 처음 화면은 title, 게임 중에는 battle(끊김 없이 반복) ----------
+   긴 곡이라 통째로 메모리에 풀지 않고 audio 요소로 흘려 재생하고, 소리 크기·먹먹함은 WebAudio로 조절한다 */
+const CAN_OGG = (() => { try { return !!new Audio().canPlayType('audio/ogg; codecs="vorbis"'); } catch (e) { return false; } })();
+const TRACK_SRC = { title: 'audio/title.mp3', battle: CAN_OGG ? 'audio/battle.ogg' : 'audio/battle.m4a' };
+const TRACK_VOL = { title: 0.9, battle: 0.8 };
+const tracks = {};
+let musCur = null;
+function track(name) {
+  if (tracks[name] || !ac || !musBus) return tracks[name];
+  const a = new Audio(TRACK_SRC[name]); a.loop = true; a.preload = 'auto'; a.setAttribute('playsinline', '');
+  const g = ac.createGain(); g.gain.value = 0;
+  try { ac.createMediaElementSource(a).connect(g); } catch (e) { return null; }
+  g.connect(musBus);
+  return (tracks[name] = { a, g });
 }
-setInterval(() => { try { musicTick(); if (musFilter && ac) musFilter.frequency.setTargetAtTime(accelT > 0 ? 500 : 18000, ac.currentTime, 0.12); } catch (e) {} }, 25);
+function wantTrack() {
+  if (!ac || soundMode !== 0 || musVol <= 0 || document.hidden) return null;
+  if (state === 'play' || state === 'pause' || state === 'dead' || state === 'result') return 'battle';
+  return 'title';
+}
+function musicTick() {
+  const want = wantTrack();
+  for (const name in tracks) {
+    const tr = tracks[name], on = name === want;
+    const target = on ? TRACK_VOL[name] * (state === 'pause' ? 0.45 : 1) : 0;
+    tr.g.gain.setTargetAtTime(target, ac.currentTime, on ? 0.35 : 0.25);
+    if (!on && !tr.a.paused && tr.g.gain.value < 0.01) tr.a.pause();
+  }
+  if (want) {
+    const tr = track(want);
+    if (tr && tr.a.paused) {
+      /* 게임 곡은 판마다 처음부터, 처음 화면 곡은 이어서 */
+      if (want === 'battle' && musCur !== 'battle') { try { tr.a.currentTime = 0; } catch (e) {} }
+      const pr = tr.a.play(); if (pr && pr.catch) pr.catch(() => {});
+    }
+  }
+  musCur = want;
+}
+setInterval(() => { try { musicTick(); if (musFilter && ac) musFilter.frequency.setTargetAtTime(accelT > 0 ? 500 : 18000, ac.currentTime, 0.12); } catch (e) {} }, 100);
 const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
 
 /* ---------- 카메라: 롤처럼 위에서 50도로 비스듬히 내려다봄 ----------
@@ -1641,7 +1668,7 @@ function start(prac) {
   state = 'play';
   ['title', 'result', 'pause'].forEach(id => $(id).classList.add('hidden'));
   $('pauseBtn').classList.remove('hidden');
-  sfx.start(); combo = 0; musStep = 0; musNext = 0;
+  sfx.start(); combo = 0;
   tut = !practice && !store.get('tutDone', false) ? { step: 0, t: 0, shown: 0 } : null;
   if (tut) spawnT = 2.8;
   if (mode === 'touch') {
@@ -1681,7 +1708,7 @@ function showResult() {
   if (tut || !store.get('tutDone', false)) store.set('tutDone', true); tut = null;
   const prevBest = best, isNew = score > best;
   plays++;
-  if (isNew) { best = score; bestRun = +t.toFixed(1); store.set('bestRun', bestRun); }
+  if (isNew) { best = score; bestRun = +t.toFixed(1); store.set('bestRun', bestRun); store.set('bestBuild', { s: runS, p: runP }); }
   bestTime = Math.max(bestTime, t);
   store.set('best', best); store.set('bestTime', bestTime); store.set('plays', plays);
   {
@@ -1762,12 +1789,12 @@ function paintTitle() {
   $('tBest').textContent = plays ? '지금까지 ' + plays + '판' : '';
   hints();
 }
-$('startBtn').addEventListener('click', () => start(false));
-$('practiceBtn').addEventListener('click', () => start(true));
+$('startBtn').addEventListener('click', () => { start(false); try { musicTick(); } catch (e) {} });
+$('practiceBtn').addEventListener('click', () => { start(true); try { musicTick(); } catch (e) {} });
 $('skinBtn').addEventListener('click', () => { audio(); sfx.click(); openSkins(); });
 $('skinClose').addEventListener('click', closeSkins);
-$('againBtn').addEventListener('click', () => start(practice));
-$('homeBtn').addEventListener('click', home);
+$('againBtn').addEventListener('click', () => { start(practice); try { musicTick(); } catch (e) {} });
+$('homeBtn').addEventListener('click', () => { home(); try { musicTick(); } catch (e) {} });
 $('resumeBtn').addEventListener('click', resume);
 $('quitBtn').addEventListener('click', home);
 $('pauseBtn').addEventListener('click', pause);
@@ -1797,14 +1824,20 @@ async function sbRpc(fn, body) {
   return r.json();
 }
 async function sbTop() {
-  const r = await fetch(RANK_URL.replace(/\/$/, '') + '/rest/v1/players?select=name,best,best_time&best=gt.0&order=best.desc,best_time.asc&limit=50', { headers: sbHeaders() });
+  /* 빌드 칸(best_skill, best_passive)이 서버에 아직 없으면 예전 방식으로 다시 불러온다 */
+  const base = RANK_URL.replace(/\/$/, '') + '/rest/v1/players?best=gt.0&order=best.desc,best_time.asc&limit=50&select=';
+  let r = await fetch(base + 'name,best,best_time,best_skill,best_passive', { headers: sbHeaders() });
+  if (!r.ok) r = await fetch(base + 'name,best,best_time', { headers: sbHeaders() });
   if (!r.ok) throw new Error(r.status + ' ' + await r.text());
   return r.json();
 }
 async function submitBest() {
   if (!rankOn() || !nick || !plays) return null;
   try {
-    const r = await sbRpc('submit_score', { p_device: devId, p_score: best, p_time: bestRun });
+    const bb = store.get('bestBuild', null) || {};
+    let r;
+    try { r = await sbRpc('submit_score', { p_device: devId, p_score: best, p_time: bestRun, p_skill: bb.s || null, p_passive: bb.p || null }); }
+    catch (e) { r = await sbRpc('submit_score', { p_device: devId, p_score: best, p_time: bestRun }); }
     myRank = +r || 0; store.set('myRank', myRank); store.set('pending', false);
     return myRank;
   } catch (e) { store.set('pending', true); return null; }
@@ -1850,11 +1883,15 @@ async function saveNick() {
   if (nickThen && state === 'result') resultRank(false);
   if (!$('rankOv').classList.contains('hidden')) loadRanks();
 }
-function rankRow(i, name, sc, tm, me) {
+function rankRow(i, name, sc, tm, me, sk, ps) {
   const row = document.createElement('div'); row.className = 'rrow' + (me ? ' me' : '');
   const no = document.createElement('b'); no.textContent = i;
   const im = document.createElement('img'); im.src = emblemURL(LADDER[rankIdx(sc)].tier); im.alt = '';
-  const nm = document.createElement('span'); nm.className = 'rn'; nm.textContent = name;
+  const nm = document.createElement('span'); nm.className = 'rn';
+  const nt = document.createElement('span'); nt.textContent = name; nm.append(nt);
+  /* 그 기록을 낸 판의 빌드 */
+  const bs = [sk && BUILD[sk] ? BUILD[sk].name : '', ps && BUILD[ps] ? BUILD[ps].name : ''].filter(Boolean);
+  if (bs.length) { const bl = document.createElement('i'); bl.className = 'rbuild'; bl.textContent = bs.join(' · '); nm.append(bl); }
   const scv = document.createElement('span'); scv.className = 'rs'; scv.textContent = sc + '점';
   const tv = document.createElement('small'); tv.textContent = (+tm).toFixed(1) + '초';
   row.append(no, im, nm, scv, tv); return row;
@@ -1872,7 +1909,7 @@ async function loadRanks() {
     rows.forEach((r, i) => {
       const me = !!nick && r.name === nick && r.best === best;
       if (me) meIn = true;
-      list.append(rankRow(i + 1, r.name, r.best, r.best_time, me));
+      list.append(rankRow(i + 1, r.name, r.best, r.best_time, me, r.best_skill, r.best_passive));
     });
     if (nick && plays) {
       if (!meIn) { const r = await submitBest(); meEl.textContent = r ? '내 순위 ' + r + '위 · ' + best + '점' : ''; }
