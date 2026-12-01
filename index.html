@@ -1149,6 +1149,8 @@ function speedMul() {
 }
 /* 무기 속도: 기본이 빠르고, 금종조 +25% · 심안 +20% */
 const weapMul = () => 1;
+/* 이동 속도: 기본은 예전의 75%, 경신술 +25%(= 예전 기본), 호신강기 -25%. 무기 속도는 그대로 */
+const moveMul = () => 0.75 + (hasP('gyeongsin') ? 0.25 : 0) - (hasP('hosin') ? 0.25 : 0);
 const boltSpeed = () => playerSpeed() * 1.8 * speedMul() * weapMul();
 const warnBolt = () => Math.max(0.35, 0.6 * (1 - t / 400));
 const warnBlast = () => Math.max(0.55, 1.0 * (1 - t / 400));
@@ -1255,7 +1257,7 @@ const BUILD = {
   qinggong: { kind: 'skill', name: '경공', desc: '3초 동안 주변이 느려져요', cost: 1.0, tag: '게이지 많이' },
   hosin: { kind: 'passive', name: '호신강기', desc: '40초마다 보호막이 한 번 생겨요. 깨질 때 몸 근처 무기를 날려요', minus: '이동 속도 -25%' },
   chukji: { kind: 'skill', name: '축지법', desc: '움직이는 방향으로 짧게 순간이동', cost: 0.45, tag: '게이지 적게~중간' },
-  gyeongsin: { kind: 'passive', name: '경신술', desc: '이동 속도 +12%, 피할 때 차는 게이지 +50%', minus: '패링 범위가 조금 좁아져요' },
+  gyeongsin: { kind: 'passive', name: '경신술', desc: '이동 속도 +25%, 피할 때 차는 게이지 +50%', minus: '패링 범위가 조금 좁아져요' },
   clone: { kind: 'skill', name: '분신술', desc: '3초 동안 분신이 곁을 지키며 다가오는 무기를 대신 쳐내요', cost: 1.0, tag: '게이지 많이' },
   simAn: { kind: 'passive', name: '심안', desc: '아슬·패링 범위가 넓어져요', minus: '스킬을 쓸 수 없어요 (장착해도 꺼져요)' },
   muyeong: { kind: 'skill', name: '무영신법', desc: '몸이 그림자처럼 흐려져 3.5초 동안 무적', cost: 2.0, tag: '게이지 매우 많이' },
@@ -2429,7 +2431,7 @@ function update(dt) {
   const rippleR = accelT > 0 ? (ACCEL_T - accelT) * Math.max(W, GH) * 3.2 : -1;
   const wdAt = d => accelT <= 0 ? dt : d < rippleR ? dt * WORLD_SLOW : dt;
 
-  const v = moveVec(), sp = playerSpeed() * (accelT > 0 ? 1.15 : 1) * (hasP('gyeongsin') ? 1.12 : hasP('hosin') ? 0.75 : 1);
+  const v = moveVec(), sp = playerSpeed() * (accelT > 0 ? 1.15 : 1) * moveMul();
   if (v.m > 0) {
     const want = Math.atan2(v.y, v.x);
     if (v.cap !== undefined) {
