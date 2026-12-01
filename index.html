@@ -298,6 +298,14 @@ function seasonCheck() {
   SEASON = n; return true;
 }
 seasonCheck();
+/* 한 번만 하는 기록 초기화 (정규 시즌 시작): 최고 기록·랭킹만 지우고 내공·해금·외형·스킨은 그대로 */
+const RESET_ID = 3;
+if (store.get('resetId', 0) !== RESET_ID) {
+  if (store.get('xp', null) === null && store.get('plays', 0)) store.set('xp', Math.round(store.get('best', 0) * 1.5));
+  store.set('topBest', Math.max(store.get('topBest', 0), store.get('best', 0)));
+  store.set('best', 0); store.set('bestTime', 0); store.set('bestRun', 0); store.set('bestBuild', null);
+  store.set('myRank', 0); store.set('pending', false); store.set('rk', null); store.set('resetId', RESET_ID);
+}
 let best = store.get('best', 0), topBest = Math.max(store.get('topBest', 0), best), bestTime = store.get('bestTime', 0), plays = store.get('plays', 0), muted = store.get('muted', false);
 
 /* ---------- 티어 ---------- */
