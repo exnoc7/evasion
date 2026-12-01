@@ -1528,7 +1528,7 @@ const BUILD = {
   simAn: { kind: 'passive', name: '심안', desc: '아슬·튕겨내기 범위가 크게(+50%) 넓어지고, 헛쳐도 0.4초 · 성공하면 바로 다시 튕겨낼 수 있어요', minus: '스킬을 쓸 수 없어요 (장착해도 꺼져요)' },
   muyeong: { kind: 'skill', name: '무영신법', desc: '몸이 그림자처럼 흐려져 3.5초 동안 무적', cost: 2.0, tag: '게이지 매우 많이' },
   hosin: { kind: 'skill', name: '호신강기', desc: '6초 동안 강기막이 몸을 감싸 처음 맞는 공격 1번을 막아 줘요 (막으면 주변도 튕겨냄). 막이 있는 동안은 제자리에서 움직일 수 없어요 (튕겨내기는 가능)', cost: 1.0, tag: '게이지 많이' },
-  geomgi: { kind: 'skill', name: '검기', desc: '바라보는 방향으로 검기를 날려, 지나가는 길의 공격과 장애물을 모두 없애요', cost: 0.55, tag: '게이지 중간' },
+  geomgi: { kind: 'skill', name: '검기', desc: '바라보는 방향으로 검기를 날려, 지나가는 길의 공격과 장애물을 모두 없애요 (없앤 것은 점수·콤보 없음)', cost: 1.0, tag: '게이지 많이' },
   whirl: { kind: 'skill', name: '회선검', desc: '원 안의 모든 공격을 한꺼번에 쳐내요 (떨어지는 것·검기·사슬추까지)', cost: 0.7, tag: '게이지 조금 많이' },
   heupgi: { kind: 'passive', name: '흡기', desc: '튕겨내면 게이지 2배', minus: '그냥 피하기로는 게이지가 안 차요' },
   pacheon: { kind: 'passive', name: '파천', desc: '모든 공격을 튕겨내요 — 검기·자객·사슬추, 떨어지는 것은 닿기 0.5초 전부터 (원이 하늘색으로 빛날 때)', minus: '헛치면 다시 쓰기까지 1초 → 1.6초' }
@@ -2093,7 +2093,8 @@ function updateQi(dt) {
   for (const w of qiWaves) {
     w.px = w.x; w.py = w.y; w.t += dt;
     w.x += w.dx * w.v * dt; w.y += w.dy * w.v * dt;
-    let hit = 0; const sc = g => { if (g) { g.parry = true; g.whirl = true; scoreOnce(g, true); } else addScore(true, 'whirl'); };
+    /* 검기로 없앤 것은 점수·반탄 콤보·게이지 모두 없음: 그 묶음은 점수가 나지 않게 막아 둔다 */
+    let hit = 0; const sc = g => { if (g) g.scored = true; };
     for (const b of bolts) {
       if (b.ref || b.dead) continue;
       if (!inQi(w, b.x, b.y, b.kind === 'wave' ? (b.hw || 0) : 0.6 * G.R)) continue;
@@ -2102,14 +2103,14 @@ function updateQi(dt) {
     }
     for (const m of missiles) if (!m.ref && !m.dead && inQi(w, m.x, m.y, 0.8 * G.R)) { m.dead = true; burst(m.x, m.y, HB(), w.col, 8, 0.5); hit++; sc(m.grp); }
     for (const k of blasts) if (!k.done && inQi(w, k.x, k.y, k.R * 0.5)) { k.done = true; k.boom = 0.2; k.smash = true; hit++; cosParry(k.x, k.y, 0.3 * G.R); burst(k.x, k.y, 2 * G.R, k.rock ? '#b8b2a6' : k.arrows ? '#c9a878' : '#ffb020', 12, 0.8); sc(k.grp); }
-    for (const k of bombs) if (k.aimed && !k.dead && inQi(w, k.tx, k.ty, 6 * U)) { k.dead = true; hit++; burst(k.tx, k.ty, 0.4 * G.R, '#ffb020', 10, 0.6); addScore(true, 'whirl'); }
+    for (const k of bombs) if (k.aimed && !k.dead && inQi(w, k.tx, k.ty, 6 * U)) { k.dead = true; hit++; burst(k.tx, k.ty, 0.4 * G.R, '#ffb020', 10, 0.6); sc(k.grp); }
     for (const sw of sweeps) {
       if (sw.over) continue;
       const bx = sw.px + Math.cos(sw.a) * (sw.len || 0), by = sw.py + Math.sin(sw.a) * (sw.len || 0);
       if (!inQi(w, bx, by, 2.8 * U) && !inQi(w, sw.px, sw.py, 2 * U)) continue;
-      sw.over = true; hit++; cosParry(bx, by); burst(bx, by, HB(), w.col, 12, 0.6); addScore(true, 'whirl');
+      sw.over = true; hit++; cosParry(bx, by); burst(bx, by, HB(), w.col, 12, 0.6); sc(sw.grp);
     }
-    if (hit) { w.hit += hit; comboHit(hit); parryCount += hit; sfx.clang(); }
+    if (hit) { w.hit += hit; sfx.clang(); }
     if (w.t >= w.life || w.x < -4 * G.R || w.x > AW + 4 * G.R || w.y < -4 * G.R || w.y > AD + 4 * G.R) {
       w.done = true; if (w.hit > 1) popLabel('검기 ×' + w.hit + '!', '#ffe08a');
     }
