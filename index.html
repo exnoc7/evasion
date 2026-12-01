@@ -293,6 +293,45 @@ button:active{scale:.95;transition-duration:.06s}
 .ov:not(.hidden)>.card{animation:polUp .34s var(--ease-out) both}
 #title:not(.hidden) #tProf,#title:not(.hidden) #tTop,#title:not(.hidden) #tDock,#title:not(.hidden) #tPlay{animation:polUp .42s var(--ease-out) both}
 #title:not(.hidden) #tTop{animation-delay:.05s}#title:not(.hidden) #tDock{animation-delay:.1s}#title:not(.hidden) #tPlay{animation-delay:.14s}
+
+/* ===== 로비 리디자인 (제미나이 로비 시안) ===== */
+#lobbyBg{background:radial-gradient(ellipse at 50% 40%,#1d2338 0%,#141a2b 55%,#0c0f1a 100%)!important}
+.lb-moon,.lb-mt,.lb-mist{display:none}
+.lb-stars i{position:absolute;border-radius:50%;background:#f3dc9a;box-shadow:0 0 6px 1px rgba(243,220,154,.7);animation:lbTw ease-in-out infinite}
+.lb-stars i.x{width:7px;height:7px;background:none;box-shadow:none}
+.lb-stars i.x:before,.lb-stars i.x:after{content:"";position:absolute;left:50%;top:50%;background:#fff3c8;border-radius:2px;transform:translate(-50%,-50%)}
+.lb-stars i.x:before{width:100%;height:1.6px}.lb-stars i.x:after{width:1.6px;height:100%}
+@keyframes lbTw{0%,100%{opacity:.25}50%{opacity:1}}
+.lb-sand{position:absolute;left:50%;top:calc(76 * var(--vh, 1vh));width:calc(150 * var(--vh, 1vh));height:calc(46 * var(--vh, 1vh));transform:translate(-50%,-50%);background:radial-gradient(ellipse at center,rgba(214,196,150,.34),rgba(214,196,150,.10) 45%,rgba(214,196,150,0) 70%)}
+.lb-glow{background:radial-gradient(circle,rgba(243,220,154,.10),rgba(243,220,154,0) 60%)!important}
+.lb-stage{background:radial-gradient(ellipse at 50% 35%,#3a3f4a 0%,#23262e 55%,#15171c 100%)!important;box-shadow:0 calc(1.8 * var(--vh, 1vh)) 0 #0d0e12,0 calc(1.8 * var(--vh, 1vh)) 0 2px #4b505b,0 0 0 calc(.7 * var(--vh, 1vh)) #5d626d,0 0 0 calc(.95 * var(--vh, 1vh)) #23262e,0 calc(4 * var(--vh, 1vh)) calc(6 * var(--vh, 1vh)) rgba(0,0,0,.55)!important;z-index:1}
+.lb-stage:after{inset:10% 8%!important;border:2px solid rgba(150,156,170,.35)!important}
+#tLogo{display:none}
+#tProf{align-items:center!important;min-width:clamp(170px,26vw,240px);padding:calc(14px + 1.6 * var(--vh, 1vh)) 16px 12px!important;margin-top:14px;border:1.5px solid rgba(232,193,90,.55)!important;border-radius:14px!important;background:linear-gradient(180deg,rgba(26,32,52,.9),rgba(16,20,34,.9))!important;overflow:visible}
+#tName{position:absolute;top:0;left:50%;transform:translate(-50%,-55%);padding:4px 26px;border-radius:999px;background:linear-gradient(180deg,#f6dd8c,#e2b54e 60%,#c7962f);color:#1d1a16!important;border:1.5px solid #8a6420;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 3px 8px rgba(0,0,0,.35);white-space:nowrap;font-size:clamp(14px,calc(4.4 * var(--vh, 1vh)),19px)!important}
+#tNg{flex-direction:column-reverse;align-items:stretch!important;width:100%;gap:6px!important}
+#tNgTxt{text-align:center;color:#f0e2c0;font-weight:800;font-size:clamp(14px,calc(4.4 * var(--vh, 1vh)),19px)}
+#tNg .ngbar{width:100%!important;height:9px!important;border-radius:6px;background:rgba(0,0,0,.45);border:1px solid rgba(232,193,90,.4)}
+#tRank{order:3;margin-top:4px;transform:scale(.85)}
+#tTop .ibtn{background:none!important;border:0!important;box-shadow:none!important;color:#e8c15a!important;width:auto!important;padding:0 6px;gap:3px!important}
+#tTop .ibtn svg{width:clamp(26px,calc(9 * var(--vh, 1vh)),38px)!important;height:clamp(26px,calc(9 * var(--vh, 1vh)),38px)!important;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
+#tTop .ibtn{font-weight:800;font-size:clamp(12px,calc(3.8 * var(--vh, 1vh)),16px)!important}
+#tDock{gap:clamp(12px,3vw,26px)!important;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 6px + 5 * var(--vh, 1vh))!important;align-items:flex-start!important}
+#tDock .dbtn{position:relative;width:clamp(54px,calc(17 * var(--vh, 1vh)),74px)!important;height:clamp(54px,calc(17 * var(--vh, 1vh)),74px)!important;border-radius:50%!important;background:radial-gradient(circle at 50% 35%,#26304e,#151a2c)!important;border:1.5px solid rgba(232,193,90,.45)!important;color:#e8c15a!important;overflow:visible}
+#tDock .dbtn svg{width:58%!important;height:58%!important}
+#tDock .dbtn b{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:4px;color:#fbf8f1;font-size:clamp(12px,calc(3.8 * var(--vh, 1vh)),16px);text-shadow:0 2px 0 #000;white-space:nowrap}
+#tDock .dbtn small{display:none}
+#tPlay .big{background:linear-gradient(180deg,#f4d98a,#e8c15a 55%,#c99a35)!important;border:3px solid #1b2238!important;box-shadow:0 0 0 1.5px rgba(232,193,90,.7),inset 0 2px 0 rgba(255,255,255,.55),0 10px 24px rgba(0,0,0,.45)!important;border-radius:12px!important}
+#tPlay .big b{font-family:"Black Han Sans",sans-serif;font-weight:400;color:#141a2c;letter-spacing:.06em!important;font-size:clamp(28px,calc(10 * var(--vh, 1vh)),44px)!important}
+#tPlay .big small{color:#3a2e14!important}
+#tGear{top:calc((50 * var(--vh, 1vh) + 25 * var(--vh, 1vh)) / var(--uiz, 1))!important;padding:0!important;gap:0!important;border:1.5px solid rgba(232,193,90,.6)!important;border-radius:10px!important;background:linear-gradient(180deg,rgba(26,32,52,.94),rgba(14,18,30,.94))!important;overflow:hidden;z-index:3}
+#tGear .eqs{margin:4px 3px;width:clamp(26px,calc(8 * var(--vh, 1vh)),34px)!important;height:clamp(26px,calc(8 * var(--vh, 1vh)),34px)!important}
+#tGear #buildNow{padding:0 clamp(12px,3vw,22px) 0 8px;color:#fbf8f1;font-weight:900;font-size:clamp(14px,calc(4.6 * var(--vh, 1vh)),19px);min-width:3.2em;text-align:center}
+.warr{align-self:stretch;width:clamp(30px,calc(9 * var(--vh, 1vh)),40px);background:rgba(232,193,90,.08);color:#e8c15a;display:flex;align-items:center;justify-content:center;padding:0}
+#wPrev{border-right:1.5px solid rgba(232,193,90,.45)}#wNext{border-left:1.5px solid rgba(232,193,90,.45)}
+.warr svg{width:60%;height:60%}
+.warr:disabled{opacity:.3}
+#tSpin{top:calc(50% + 36 * var(--vh, 1vh))!important}
 </style>
 </head>
 <body data-mode="kb">
@@ -308,7 +347,7 @@ button:active{scale:.95;transition-duration:.06s}
   <svg class="lb-mt lb-mt1" viewBox="0 0 1600 400" preserveAspectRatio="none"><path d="M0 400V330 C150 300 260 320 380 305 C520 288 600 340 760 335 C900 330 980 300 1120 310 C1260 320 1360 345 1600 320 V400Z"/></svg>
   <div class="lb-stage"></div>
   <div class="lb-glow"></div>
-  <div class="lb-sparks" id="lbSparks"></div>
+  <div class="lb-stars" id="lbStars"></div><div class="lb-sand"></div><div class="lb-sparks" id="lbSparks"></div>
 </div>
 <div class="ov" id="title">
   <!-- 왼쪽 위: 프로필 -->
@@ -322,7 +361,7 @@ button:active{scale:.95;transition-duration:.06s}
   <div id="tLogo"><div class="logo">회피의 달인</div><div class="sub">MASTER OF EVASION</div></div>
   <div id="tSpin">◀ 끌어서 돌려 보기 ▶</div>
   <canvas id="tHero" aria-hidden="true"></canvas>
-  <div id="tGear"><button class="eqs" id="tEqS" aria-label="장착한 스킬"></button><button class="eqs" id="tEqP" aria-label="장착한 패시브"></button><span id="buildNow"></span><div id="tTip" class="hidden"></div></div>
+  <div id="tGear"><button class="warr" id="wPrev" aria-label="이전 무기"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="eqs" id="tEqS" aria-label="장착한 스킬"></button><button class="eqs" id="tEqP" aria-label="장착한 패시브"></button><span id="buildNow"></span><button class="warr" id="wNext" aria-label="다음 무기"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div id="tTip" class="hidden"></div></div>
   <!-- 오른쪽 위: 랭킹 · 설정 -->
   <div id="tTop">
     <button class="ibtn" id="rankBtn" aria-label="랭킹"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v3a5 5 0 0 1-10 0z" fill="currentColor"/><path d="M7 5H4v1.5A3.5 3.5 0 0 0 7.5 10M17 5h3v1.5A3.5 3.5 0 0 1 16.5 10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 12v4M8.5 20h7l-1-4h-5z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg><span>랭킹</span></button>
@@ -3037,6 +3076,7 @@ function paintTitle() {
   $('tName').textContent = nick || '이름 없는 무인';
   $('tNgTxt').textContent = ngLabel(xp); $('tNgFill').style.width = ngPct(xp) + '%';
   $('buildNow').textContent = wepOf(eqWep).name;
+  { const n = WEPS.filter(cosOk).length; $('wPrev').disabled = $('wNext').disabled = n < 2; }
   /* 장착한 스킬·패시브 아이콘 (없으면 빈칸) */
   const sS = eqP === 'simAn' ? null : eqS;
   for (const [el, id, kind] of [[$('tEqS'), sS, '스킬'], [$('tEqP'), eqP, '패시브']]) {
@@ -4434,6 +4474,15 @@ function autoQuality(now, raw) {
   }
 }
 let lobbyOn = null;
+(() => { const box = $('lbStars'); if (!box) return; for (let i = 0; i < 70; i++) { const e = document.createElement('i'), big = Math.random() < 0.12; if (big) e.className = 'x'; e.style.left = (Math.random() * 100).toFixed(1) + '%'; e.style.top = (Math.random() * 72).toFixed(1) + '%'; if (!big) { const sz = (1 + Math.random() * 2).toFixed(1) + 'px'; e.style.width = e.style.height = sz; } e.style.animationDuration = (2.5 + Math.random() * 4).toFixed(1) + 's'; e.style.animationDelay = (-Math.random() * 6).toFixed(1) + 's'; box.append(e); } })();
+/* 로비 무기 선택: 발밑 패널의 좌우 화살표로 가진 무기를 바로 바꾼다 */
+function cycleWep(dir) {
+  const own = WEPS.filter(cosOk); if (own.length < 2) return;
+  let i = own.findIndex(w => w.id === eqWep); i = (i + dir + own.length) % own.length;
+  eqWep = own[i].id; store.set('eqWep', eqWep); sfx.click(); paintTitle();
+}
+$('wPrev').addEventListener('click', e => { e.stopPropagation(); cycleWep(-1); });
+$('wNext').addEventListener('click', e => { e.stopPropagation(); cycleWep(1); });
 (() => { const box = $('lbSparks'); if (!box) return; for (let i = 0; i < 22; i++) { const e = document.createElement('i'); e.style.left = (Math.random() * 100).toFixed(1) + '%'; e.style.animationDuration = (7 + Math.random() * 9).toFixed(1) + 's'; e.style.animationDelay = (-Math.random() * 16).toFixed(1) + 's'; e.style.setProperty('--dx', ((Math.random() - 0.5) * 120).toFixed(0) + 'px'); const sz = (2 + Math.random() * 3).toFixed(1) + 'px'; e.style.width = e.style.height = sz; box.append(e); } })();
 function frame(now) {
   let dt = Math.min(0.05, (now - last) / 1000); last = now;
