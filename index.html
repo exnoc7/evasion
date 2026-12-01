@@ -1309,6 +1309,7 @@ function clearNear(R) {
 }
 function hurt() {
   if (invulT > 0) return false;
+  if (pCombo) comboEnd('피격');
   if (shield > 0) {
     shield = 0; hosinCd = 40; invulT = 1.0; clearNear(parryR(null) * 2);
     popLabel('호신강기!', '#9fe8ff');
@@ -1362,7 +1363,7 @@ function useSkill() {
       if (sw.wt >= sw.warn ? (along < 0 || along > (sw.len || 1e9) + 2.8 * U || pd > R) : Math.hypot(bx - P.x, by - P.y) > R) continue;
       sw.over = true; hit++; cosParry(bx, by); burst(bx, by, HB(), '#bff2ff', 14, 0.7); addScore(true, 'parry');
     }
-    whirlFx = 0.45; parryCount += hit; sfx.clang(); shake = Math.max(shake, 6);
+    whirlFx = 0.45; if (hit) comboHit(hit); parryCount += hit; sfx.clang(); shake = Math.max(shake, 6);
     popLabel('회선검' + (hit ? ' ×' + hit : '') + '!', '#7fe3ff');
   }
 }
@@ -1588,7 +1589,7 @@ function gaugeAdd(n) {
 }
 function parry() {
   if (state !== 'play' || parryCd > 0) return;
-  parryT = PARRY_WIN; parryCd = parryCdMax = hasP('pacheon') ? 1.6 : PARRY_CD; parryFx = 0.22; sfx.swish();
+  parryT = PARRY_WIN; parryHit = false; parryCd = parryCdMax = hasP('pacheon') ? 1.6 : PARRY_CD; parryFx = 0.22; sfx.swish();
   tryParry();
 }
 /* 사람(자객 등)은 패링하면 튕겨 나가지 않고 연기로 사라진다 */
@@ -1610,6 +1611,22 @@ function reflectBolt(b) {
 }
 /* 파천: 떨어지는 것은 땅에 닿기 0.5초 전부터 부술 수 있다 */
 const PAC_WIN = 0.5;
+/* 패링 콤보: 2.5초 안에 다음 패링을 성공하면 이어진다. 헛치거나 시간이 지나거나 맞으면 끝.
+   콤보 3부터 패링마다 +1점, 10부터 +2점 보너스 */
+const COMBO_WIN = 2.5;
+let pCombo = 0, comboT = 0, comboPts = 0, maxCombo = 0, parryHit = false, comboFx = 0;
+function comboHit(n) {
+  for (let i = 0; i < n; i++) {
+    pCombo++; const ex = pCombo >= 10 ? 2 : pCombo >= 3 ? 1 : 0;
+    if (ex && !practice) { score += ex; comboPts += ex; }
+  }
+  comboT = COMBO_WIN; comboFx = 1; maxCombo = Math.max(maxCombo, pCombo);
+  if (pCombo === 3 || pCombo === 10 || (pCombo >= 20 && pCombo % 10 === 0)) sfx.ready();
+}
+function comboEnd(why) {
+  if (pCombo >= 3) popLabel('콤보 ' + pCombo + (comboPts ? ' · +' + comboPts + '점' : '') + (why ? ' (' + why + ')' : ''), '#ffcf5a');
+  pCombo = 0; comboT = 0; comboPts = 0;
+}
 function tryParry() {
   let hit = 0; cosHits = 0;
   for (const b of bolts) {
@@ -1654,6 +1671,7 @@ function tryParry() {
     }
   }
   if (hit) {
+    parryHit = true; comboHit(hit);
     parryT = 0; parryCd = parryCdMax = PARRY_CD_HIT; parryCount += hit;
     sfx.clang(); buzz(20); slow = Math.max(slow, 0.07);
     popLabel(hit > 1 ? '패링 ×' + hit + '!' : '패링!', '#7fe3ff');
@@ -1974,7 +1992,7 @@ function start(prac) {
   t = 0; score = 0; spawnT = 1.5; gauge = practice ? 1 : 0; accelT = 0; shake = 0; slow = 0; pop = 0;
   if (practice) specialCd = 1.5;
   moveTarget = null; joy = null; keys.clear();
-  liveRank = 0; startBuild(); parryT = 0; parryCd = 0; parryFx = 0; parryCount = 0;
+  liveRank = 0; startBuild(); parryT = 0; parryCd = 0; parryFx = 0; parryCount = 0; pCombo = 0; comboT = 0; comboPts = 0; maxCombo = 0;
   setStage(practice ? bestTier() : 0, false);
   state = 'play';
   ['title', 'result', 'pause'].forEach(id => $(id).classList.add('hidden'));
@@ -2051,7 +2069,7 @@ function showResult() {
   const ri = rankIdx(score), r = LADDER[ri];
   $('rScore').textContent = score;
   $('rNew').classList.toggle('hidden', !isNew);
-  $('rMeta').textContent = '버틴 시간 ' + t.toFixed(1) + '초 · 최고 기록 ' + best + '점';
+  $('rMeta').textContent = '버틴 시간 ' + t.toFixed(1) + '초 · 최고 기록 ' + best + '점' + (maxCombo >= 3 ? ' · 최대 콤보 ' + maxCombo : '');
   const pr = $('rPromo');
   if (isNew && ri > rankIdx(prevBest)) {
     pr.style.color = r.color; pr.innerHTML = '';
@@ -2499,7 +2517,9 @@ function update(dt) {
     rollGhostT -= dt; if (rollGhostT <= 0 && ghosts.length < 3) { rollGhostT = 0.08; ghosts.push({ x: P.x, y: P.y, a: 0.45, ang: P.ang, walk: P.walk }); }
   }
   parryCd = Math.max(0, parryCd - dt); parryFx = Math.max(0, parryFx - dt);
-  if (parryT > 0) { parryT -= dt; tryParry(); }
+  if (parryT > 0) { parryT -= dt; tryParry(); if (parryT <= 0 && !parryHit && pCombo) comboEnd('헛침'); }
+  if (pCombo) { comboT -= dt; if (comboT <= 0) comboEnd(); }
+  comboFx = Math.max(0, comboFx - dt * 4);
   updateSpecial(dt, wd);
   quiet = Math.max(0, quiet - wd);
   spawnT -= wd;
@@ -3191,6 +3211,19 @@ function draw(now) {
     ctx.fillStyle = '#ffffff'; ctx.fillText(String(score), W / 2, SA.t + 10);
     const rk = LADDER[rankIdx(score)], label = practice ? '무기 연습  ·  ' + t.toFixed(1) + '초' : rankName(score) + '  ·  ' + t.toFixed(1) + '초';
     drawTier(label, rk, compact);
+    if (pCombo >= 2) {
+      /* 패링 콤보: 화면 왼쪽 위, 남은 시간 막대 */
+      const cs = (compact ? clamp(H * 0.07, 22, 36) : clamp(H * 0.085, 28, 48)) * (1 + comboFx * 0.25), cx = SA.l + (compact ? 16 : 24), cy = SA.t + H * 0.2;
+      const col = pCombo >= 10 ? '#ff7a3a' : pCombo >= 3 ? '#ffcf5a' : '#bff2ff';
+      ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+      ctx.font = '900 ' + Math.round(cs * 0.42) + 'px "Noto Sans KR", sans-serif'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(30,22,10,0.75)';
+      ctx.strokeText('패링 콤보', cx, cy); ctx.fillStyle = '#fff6e0'; ctx.fillText('패링 콤보', cx, cy);
+      ctx.font = Math.round(cs) + 'px "Black Han Sans", sans-serif'; ctx.lineWidth = 6;
+      const tx = '×' + pCombo; ctx.strokeText(tx, cx, cy + cs); ctx.fillStyle = col; ctx.fillText(tx, cx, cy + cs);
+      const bw = Math.max(ctx.measureText(tx).width, cs * 2), by = cy + cs + 8;
+      ctx.fillStyle = 'rgba(30,22,10,0.55)'; ctx.fillRect(cx, by, bw, 5); ctx.fillStyle = col; ctx.fillRect(cx, by, bw * Math.max(0, comboT / COMBO_WIN), 5);
+      if (pCombo >= 3) { ctx.font = '700 ' + Math.round(cs * 0.36) + 'px "Noto Sans KR", sans-serif'; ctx.lineWidth = 3; const st = '패링마다 +' + (pCombo >= 10 ? 2 : 1) + '점'; ctx.strokeText(st, cx, by + 6 + cs * 0.4); ctx.fillStyle = '#fff6e0'; ctx.fillText(st, cx, by + 6 + cs * 0.4); }
+    }
   }
   if (tut && state === 'play') {
     const msgs = mode === 'touch'
