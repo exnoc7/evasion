@@ -1552,9 +1552,10 @@ function handPos(x, y, ang, walk, run, D) {
   const swing = -sw * 0.75, sh = M.c(torso, M.t(0, 0.5 * R, 0.16 * R), M.rx(-(0.85 - 0.55 * run)), M.rz(swing));
   const elbow = M.c(sh, M.t(0, -0.31 * R, 0)), fore = M.c(elbow, M.rx(0.25 * (1 - run)), M.rz(0.05 + 0.7 * run + Math.max(0, swing) * 0.25)), wrist = M.c(fore, M.t(0, -0.27 * R, 0));
   const p = ap(wrist, [0, 0, 0]), f0 = ap(fore, [0, 0, 0]), f1 = ap(fore, [0, -1, 0]);
-  /* 평소엔 칼끝이 앞쪽 아래를 향하게 쥔다 */
-  let d = [(f1[0] - f0[0]) * 0.5 + Math.cos(ang) * 0.8, -0.45, (f1[2] - f0[2]) * 0.5 + Math.sin(ang) * 0.8]; const l = Math.hypot(d[0], d[1], d[2]); d = [d[0] / l, d[1] / l, d[2] / l];
-  return { p, s: ap(sh, [0, 0, 0]), d };
+  /* 평소엔 몸 바깥쪽 아래로 칼을 늘어뜨려 쥔다 (칼날이 다리 옆으로) */
+  const s0 = ap(sh, [0, 0, 0]); let ox = s0[0] - x, oy = s0[2] - y; const ol = Math.hypot(ox, oy) || 1; ox /= ol; oy /= ol;
+  let d = [ox * 0.55 + Math.cos(ang) * 0.3, -0.62, oy * 0.55 + Math.sin(ang) * 0.3]; const l = Math.hypot(d[0], d[1], d[2]); d = [d[0] / l, d[1] / l, d[2] / l];
+  return { p, s: s0, d, idle: true };
 }
 const scr = v => [v[0], v[2] * SE - v[1] * CE];
 /* 무기 그림: 손(월드)에서 방향 d로 길이 L·R */
@@ -1562,6 +1563,8 @@ function drawWep(c, id, hp, d) {
   const w = wepOf(id), R = G.R, Lw = w.L * R, tip = [hp[0] + d[0] * Lw, hp[1] + d[1] * Lw, hp[2] + d[2] * Lw];
   const a = scr(hp), b = scr(tip), Ls = Math.max(0.15 * R, Math.hypot(b[0] - a[0], b[1] - a[1])), q = R / 50, OLc = '#1d1a16';
   c.save(); c.translate(a[0], a[1]); c.rotate(Math.atan2(b[1] - a[1], b[0] - a[0])); c.lineJoin = 'round';
+  /* 손잡이가 주먹 속을 지나가게: 코등이는 주먹 바로 바깥 */
+  c.translate(5 * q, 0);
   const hilt = (col, gc) => { c.fillStyle = col; c.fillRect(-12 * q, -3 * q, 12 * q, 6 * q); c.fillStyle = gc; c.fillRect(0, -7 * q, 4 * q, 14 * q); };
   if (id === 'dagger') {
     hilt('#5a3a22', '#8a8f98');
@@ -1601,7 +1604,7 @@ function drawSwingTrail(c, id, sp, pose) {
 /* 캐릭터 + 장신구 + 무기를 한 번에 그린다 */
 function drawHeroGear(c, x, y, ang, walk, run, sw, acc, wid, t) {
   const pose = swingPose(sw, ang), hp = handPos(x, y, ang, walk, run, pose && pose.D), d = pose ? pose.D : hp.d;
-  const front = hp.p[2] + d[2] * wepOf(wid).L * G.R * 0.5 > y - 0.05 * G.R;
+  const front = !hp.idle && hp.p[2] + d[2] * wepOf(wid).L * G.R * 0.5 > y - 0.05 * G.R;
   if (!front) drawWep(c, wid, hp.p, d);
   accDraw(c, acc, x, y, ang, walk, 'back', t);
   armOvG = pose ? pose.D : null; drawHero(c, x, y, ang, walk, run); armOvG = null;
