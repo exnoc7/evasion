@@ -1207,7 +1207,7 @@ const BUILD = {
   hosin: { kind: 'passive', name: '호신강기', desc: '40초마다 보호막이 한 번 생겨요. 깨질 때 몸 근처 무기를 날려요', minus: '이동 속도 -10%' },
   chukji: { kind: 'skill', name: '축지법', desc: '움직이는 방향으로 짧게 순간이동', cost: 0.45, tag: '게이지 적게~중간' },
   gyeongsin: { kind: 'passive', name: '경신술', desc: '이동 속도 +12%', minus: '패링 범위가 조금 좁아져요' },
-  clone: { kind: 'skill', name: '분신술', desc: '3초 동안 분신이 곁을 지키며 다가오는 무기를 대신 쳐내요', cost: 1.0, tag: '게이지 많이' },
+  clone: { kind: 'skill', name: '분신술', desc: '5초 동안 분신이 곁을 지키며 다가오는 무기를 대신 쳐내요', cost: 1.0, tag: '게이지 많이' },
   simAn: { kind: 'passive', name: '심안', desc: '아슬·패링 범위가 넓어져요', minus: '날아오는 무기 속도 +20%' },
   muyeong: { kind: 'skill', name: '무영신법', desc: '몸이 그림자처럼 흐려져 1.5초 동안 무적', cost: 2.0, tag: '게이지 매우 많이' },
   whirl: { kind: 'skill', name: '회선검', desc: '주변의 쇠 무기를 한꺼번에 튕겨내요', cost: 1.4, tag: '게이지 아주 많이' },
@@ -1264,7 +1264,7 @@ function useSkill() {
     const d = Math.min(W, GH) * 0.3; ghosts.push({ x: P.x, y: P.y, a: 0.9, ang: P.ang, walk: P.walk }); burst(P.x, P.y, HB(), '#e8f4ff', 10, 0.6);
     P.x += dx * d; P.y += dy * d; clampP(); invulT = Math.max(invulT, 0.15); burst(P.x, P.y, HB(), '#e8f4ff', 10, 0.6); sfx.swish(); sfx.clash();
   } else if (runS === 'clone') {
-    decoy = { x: P.x, y: P.y, ang: P.ang, walk: P.walk, t: 3, cd: 0, fx: 0, tx: 0, ty: 0 }; sfx.accel(); burst(P.x, P.y, HB(), '#e8f4ff', 12, 0.6);
+    decoy = { x: P.x, y: P.y, ang: P.ang, walk: P.walk, t: 5, cd: 0, fx: 0, tx: 0, ty: 0 }; sfx.accel(); burst(P.x, P.y, HB(), '#e8f4ff', 12, 0.6);
     popLabel('분신술!', '#bfe6ff');
   } else if (runS === 'muyeong') {
     phaseT = 1.5; invulT = Math.max(invulT, 1.5); sfx.accel(); burst(P.x, P.y, HB(), '#e8f4ff', 12, 0.6);
@@ -1303,7 +1303,7 @@ function updateDecoy(dt) {
   d.cd = CLONE_RATE; d.fx = 0.16; d.tx = best.x; d.ty = best.y;
   if (isM) { best.ref = true; best.a = Math.atan2(best.y - P.y, best.x - P.x); best.v *= 1.4; best.life = 1.6; best.cref = true; }
   else { reflectBolt(best); best.cref = true; }
-  if (best.grp) scoreOnce(best.grp, false); else addScore(false, 'clone');
+  if (best.grp) { best.grp.clone = true; scoreOnce(best.grp, false); } else addScore(false, 'clone');
   burst(best.x, best.y, HB(), '#bfe6ff', 8, 0.45); sfx.clang();
 }
 function startBuild() {
@@ -1556,7 +1556,7 @@ function spawnMissile() {
 }
 function scoreOnce(g, near) {
   g.left = (g.left || 0) + 1; g.near = g.near || near;
-  if (!g.scored && g.left >= g.size) { g.scored = true; addScore(g.near, g.parry ? 'parry' : null); }
+  if (!g.scored && g.left >= g.size) { g.scored = true; addScore(g.near, g.parry ? 'parry' : g.clone ? 'clone' : null); }
 }
 /* ---------- 냉병기: 경지가 오를 때마다 새 무기가 등장하고, 이전 무기는 계속 쌓인다 ----------
    kind: star 표창 / dagger 단검 / arrow 화살 / spear 창 / bido 비도(추적) / moon 원월륜(돌아옴)
