@@ -1382,9 +1382,16 @@ function useSkill() {
       if (sw.over) continue;
       const rx = P.x - sw.px, ry = P.y - sw.py, along = rx * Math.cos(sw.a) + ry * Math.sin(sw.a), pd = Math.abs(-rx * Math.sin(sw.a) + ry * Math.cos(sw.a));
       const bx = sw.px + Math.cos(sw.a) * (sw.len || 0), by = sw.py + Math.sin(sw.a) * (sw.len || 0);
-      /* 휘두르는 중이면 사슬이 원에 걸릴 때, 예고 중이면 쇠추 자리가 원 안일 때 */
-      if (sw.wt >= sw.warn ? (along < 0 || along > (sw.len || 1e9) + 2.8 * U || pd > R) : Math.hypot(bx - P.x, by - P.y) > R) continue;
+      /* 사슬이 원에 걸리거나, 아직 예고 중이라도 휘둘러지면 원 안까지 닿는 사슬추는 전부 끊는다 */
+      const reach = Math.hypot(P.x - sw.px, P.y - sw.py) < (sw.len || 0) + 2.8 * U + R;
+      if (sw.wt >= sw.warn ? !(reach && (pd <= R || Math.hypot(bx - P.x, by - P.y) < R)) && (along < 0 || along > (sw.len || 1e9) + 2.8 * U || pd > R) : !reach) continue;
       sw.over = true; hit++; cosParry(bx, by); burst(bx, by, HB(), '#bff2ff', 14, 0.7); addScore(true, 'parry');
+    }
+    for (const z of lasers) {
+      if (z.over) continue;
+      const pd = Math.abs((P.x - z.x) * -z.dy + (P.y - z.y) * z.dx);
+      if (pd > R) continue;
+      z.over = true; hit++; burst(P.x - (P.x - z.x) * 0, P.y, HB(), '#bff2ff', 8, 0.5); addScore(true, 'parry');
     }
     whirlFx = 0.45; startSwing(P.ang, true); if (hit) comboHit(hit); parryCount += hit; sfx.clang(); shake = Math.max(shake, 6);
     popLabel('회선검' + (hit ? ' ×' + hit : '') + '!', '#7fe3ff');
