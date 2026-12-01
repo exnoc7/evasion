@@ -150,7 +150,7 @@ body.rot #pauseBtn,body.rot #setBtn{top:12px;right:max(14px,env(safe-area-inset-
 <div id="uiEd" class="hidden">
   <div class="edPanel">
     <div class="edHint">끌어서 옮겨요 · 조이스틱은 왼쪽, 버튼은 오른쪽 안에서만</div>
-    <div id="edTabs"><button data-k="joy">조이스틱</button><button data-k="btn">초가속 버튼</button><button data-k="tier">경지 표시</button></div>
+    <div id="edTabs"><button data-k="joy">조이스틱</button><button data-k="btn">패링·스킬 버튼</button><button data-k="tier">경지 표시</button></div>
     <label class="sl"><span id="edName">조이스틱</span><input type="range" id="edSize" min="60" max="160" step="5"><b id="edSizeV">100%</b></label>
     <div class="row"><button class="ghost" id="edReset">전부 기본값</button><button class="big" id="edDone">완료</button></div>
   </div>
@@ -396,6 +396,8 @@ const sfx = {
   thud: () => { noise(0.22, 0.16, 'lowpass', 700, 90); tone(85, 0.22, 'sine', 0.14, 40); },
   thunk: () => { noise(0.07, 0.09, 'bandpass', 2200, 1200); },
   swish: () => { noise(0.2, 0.12, 'bandpass', 3200, 800); },
+  clang: () => { tone(1750, 0.28, 'square', 0.035, 900); tone(2650, 0.45, 'sine', 0.08, 2450); noise(0.06, 0.16, 'highpass', 4000, 3000); },
+  clash: () => { tone(2400, 0.18, 'triangle', 0.07, 1600); noise(0.08, 0.12, 'highpass', 5000, 3000); },
   laser: () => { tone(1400, 0.28, 'sawtooth', 0.04, 260); noise(0.25, 0.06, 'bandpass', 2500, 800, 0, 3); },
   launch: () => noise(0.5, 0.05, 'bandpass', 500, 2400, 0, 1.5),
   hit: () => { noise(0.8, 0.3, 'lowpass', 2000, 80); tone(160, 0.7, 'sawtooth', 0.08, 35); tone(55, 0.8, 'sine', 0.2, 30); },
@@ -966,6 +968,8 @@ const actBtn = () => {
   if (!UIL.btn) return { x: W - SA.r - r - 18, y: H - SA.b - r - 14, r };
   return { x: clamp(UIL.btn.x * W, W / 2 + r + 4, W - SA.r - r - 4), y: clamp(UIL.btn.y * H, SA.t + r + 4, H - SA.b - r - 4), r };
 };
+/* 스킬 버튼: 패링 버튼의 왼쪽 위에 작게 붙는다 */
+const sklBtn = () => { const b = actBtn(), r = b.r * 0.6; return { x: Math.max(W / 2 + r + 4, b.x - b.r * 1.5), y: Math.max(SA.t + r + 4, b.y - b.r * 0.85), r }; };
 let tierRect = null;
 function drawTier(label, rk, compact) {
   const sc = uiS('tier');
@@ -1035,8 +1039,8 @@ const mouse = { x: 0, y: 0, rmb: false };
 function setMode(m) { if (mode !== m) { mode = m; document.body.dataset.mode = m; hints(); } }
 function hints() {
   $('tHint').textContent = mode === 'touch'
-    ? '왼손으로 끌어서 이동 · 게이지가 차면 오른쪽 탭으로 초가속'
-    : 'WASD·방향키 또는 우클릭으로 이동 · 게이지가 차면 Space(F)로 초가속 · Esc 일시정지';
+    ? '왼손으로 이동 · 오른쪽 탭으로 패링 · 작은 버튼으로 초가속'
+    : 'WASD·우클릭 이동 · Space/클릭 패링 · F 초가속 · Esc 일시정지';
   $('rHint').classList.toggle('hidden', mode === 'touch');
 }
 addEventListener('pointerdown', e => { setMode(e.pointerType === 'mouse' ? 'kb' : 'touch'); audio(); }, true);
@@ -1044,11 +1048,12 @@ addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if (state !== 'play' && e.target && e.target.tagName === 'BUTTON' && (k === 'enter' || k === ' ')) return;
-  if (MOVE_KEYS.includes(k) || [' ', 'f', 'escape', 'p', 'enter'].includes(k)) e.preventDefault();
+  if (MOVE_KEYS.includes(k) || [' ', 'f', 'e', 'escape', 'p', 'enter'].includes(k)) e.preventDefault();
   setMode('kb'); audio();
   if (state === 'play') {
     if (MOVE_KEYS.includes(k)) { keys.add(k); moveSrc = 'kb'; moveTarget = null; }
-    if ((k === ' ' || k === 'f') && !e.repeat) accel();
+    if (k === ' ' && !e.repeat) parry();
+    if ((k === 'f' || k === 'e' || k === 'shift') && !e.repeat) accel();
     if (k === 'escape' || k === 'p') pause();
   } else if (state === 'pause') {
     if (k === 'escape' || k === 'p' || ((k === ' ' || k === 'enter') && !e.repeat)) resume();
@@ -1067,6 +1072,7 @@ cv.addEventListener('pointerdown', e => {
   if (e.pointerType === 'mouse') {
     const g = toGround(PX(e), PY(e)); mouse.x = g.x; mouse.y = g.y;
     if (e.button === 2 && state === 'play') { mouse.rmb = true; setTarget(g.x, g.y, true); }
+    if (e.button === 0 && state === 'play') parry();
     return;
   }
   if (state !== 'play') return;
@@ -1076,7 +1082,7 @@ cv.addEventListener('pointerdown', e => {
       const jh = joyHome(), near = Math.hypot(PX(e) - jh.x, PY(e) - jh.y) < JOY_R() * 1.6;
       joy = { id: e.pointerId, ox: near ? jh.x : PX(e), oy: near ? jh.y : PY(e), x: PX(e), y: PY(e) }; moveSrc = 'joy'; moveTarget = null;
     }
-  } else accel();
+  } else { const sb = sklBtn(); if (Math.hypot(PX(e) - sb.x, PY(e) - sb.y) < sb.r * 1.35) accel(); else parry(); }
 });
 addEventListener('pointermove', e => {
   if (e.pointerType === 'mouse') {
@@ -1117,6 +1123,71 @@ function moveVec() {
 }
 
 /* ---------- 행동 ---------- */
+/* ---------- 패링: 아슬 범위에 들어온 순간 누르면 튕겨낸다 ---------- */
+const PARRY_WIN = 0.14, PARRY_CD = 0.45, PARRY_CD_HIT = 0.12;
+let parryT = 0, parryCd = 0, parryFx = 0, parryCount = 0;
+const parryR = b => P.hr + (b ? b.r : 1.5 * U) + 4.5 * U;
+function gaugeAdd(n) {
+  if (accelT > 0 || gauge >= 1) return;
+  gauge = Math.min(1, gauge + GAUGE_PER * n * (practice ? 6 : 1));
+  if (gauge >= 1) { sfx.ready(); texts.push({ x: P.x, y: sy(P.y, 3.5 * G.R), s: '초가속 준비', t: 0, c: '#3fd0ff', big: false, rise: true, world: true }); }
+}
+function parry() {
+  if (state !== 'play' || parryCd > 0) return;
+  parryT = PARRY_WIN; parryCd = PARRY_CD; parryFx = 0.22; sfx.swish();
+  tryParry();
+}
+function reflectBolt(b) {
+  const ax = b.x - P.x, ay = b.y - P.y, l = Math.hypot(ax, ay) || 1;
+  /* 날아오던 반대 방향과 플레이어에서 멀어지는 방향을 섞어서 되돌려 보낸다 */
+  let nx = -b.dx * 0.5 + ax / l * 0.5, ny = -b.dy * 0.5 + ay / l * 0.5; const nl = Math.hypot(nx, ny) || 1;
+  b.dx = nx / nl; b.dy = ny / nl; b.v *= 1.3; b.ref = true; b.curve = 0; b.passed = true;
+}
+function tryParry() {
+  let hit = 0;
+  for (const b of bolts) {
+    if (!b.fly || !b.par || b.ref || b.dead) continue;
+    if (Math.hypot(b.x - P.x, b.y - P.y) > parryR(b)) continue;
+    reflectBolt(b); hit++;
+    if (b.grp) { b.grp.parry = true; scoreOnce(b.grp, true); } else addScore(true, 'parry');
+  }
+  for (const m of missiles) {
+    if (!m.fly || !m.bido || m.ref || m.dead) continue;
+    if (Math.hypot(m.x - P.x, m.y - P.y) > parryR(null) + U) continue;
+    m.ref = true; m.a = Math.atan2(m.y - P.y, m.x - P.x); m.v *= 1.4; m.life = 1.6; hit++;
+    if (m.grp) { m.grp.parry = true; scoreOnce(m.grp, true); } else addScore(true, 'parry');
+  }
+  if (hit) {
+    parryT = 0; parryCd = PARRY_CD_HIT; parryCount += hit;
+    sfx.clang(); buzz(20); slow = Math.max(slow, 0.07);
+    texts.push({ x: P.x, y: sy(P.y, 3.3 * G.R), s: hit > 1 ? '패링 ×' + hit + '!' : '패링!', t: 0, c: '#7fe3ff', big: false, rise: true, world: true });
+    burst(P.x, P.y, HB(), '#bff2ff', 12, 0.7);
+  }
+  return hit;
+}
+/* 튕긴 투사체가 다른 투사체와 부딪히면 둘 다 사라진다 */
+function clashAt(x, y) { burst(x, y, HB(), '#bff2ff', 10, 0.55); burst(x, y, HB(), '#ffffff', 6, 0.4); sfx.clash(); }
+function refHits(x, y, r, self) {
+  for (const o of bolts) {
+    if (o === self || o.ref || !o.fly || o.dead || o.kind === 'wave' || o.kind === 'assassin') continue;
+    if (Math.hypot(o.x - x, o.y - y) < o.r + r + 1.2 * U) {
+      o.dead = true; clashAt((o.x + x) / 2, (o.y + y) / 2);
+      if (!o.passed) { o.passed = true; if (o.grp) scoreOnce(o.grp, false); else addScore(false); }
+      gaugeAdd(2); texts.push({ x: o.x, y: sy(o.y, 2 * G.R), s: '격파!', t: 0, c: '#bff2ff', big: false, rise: true, world: true });
+      return true;
+    }
+  }
+  for (const m of missiles) {
+    if (m.ref || !m.fly || m.dead || m === self) continue;
+    if (Math.hypot(m.x - x, m.y - y) < 2.6 * U + r) {
+      m.dead = true; clashAt((m.x + x) / 2, (m.y + y) / 2);
+      if (m.grp) scoreOnce(m.grp, false); else addScore(false);
+      gaugeAdd(2); texts.push({ x: m.x, y: sy(m.y, 2 * G.R), s: '격파!', t: 0, c: '#bff2ff', big: false, rise: true, world: true });
+      return true;
+    }
+  }
+  return false;
+}
 function accel() {
   if (state !== 'play' || gauge < 1 || accelT > 0) return;
   const fx = AFX[skinIdx];
@@ -1125,16 +1196,16 @@ function accel() {
   buzz(25);
   shocks.push({ x: P.x, y: P.y, t: 0, col: fx.ghost, rings: skinIdx >= 3 ? 2 : 1 });
 }
-function addScore(nearMiss) {
+function addScore(nearMiss, how) {
   score++; pop = 1; sfx.dodge();
   texts.push({ x: P.x + (Math.random() - 0.5) * G.R * 0.8, y: sy(P.y, 2.35 * G.R), s: '+1', t: 0, c: nearMiss ? '#ffd23f' : '#ffffff', big: false, rise: true, world: true, plus: true, scale: nearMiss ? 1.25 : 1 });
-  if (nearMiss) {
+  if (nearMiss && how !== 'parry') {
     texts.push({ x: P.x, y: sy(P.y, 2.95 * G.R), s: '아슬!', t: 0, c: '#ffd23f', big: false, rise: true, world: true });
     if (accelT <= 0) slow = 0.12;
     sfx.near(); buzz(15);
   }
   if (accelT <= 0 && gauge < 1) {
-    gauge = Math.min(1, gauge + GAUGE_PER * (nearMiss ? 2 : 1) * (practice ? 6 : 1));
+    gauge = Math.min(1, gauge + GAUGE_PER * (how === 'parry' ? 4 : nearMiss ? 2 : 1) * (practice ? 6 : 1));
     if (gauge >= 1) { sfx.ready(); texts.push({ x: P.x, y: sy(P.y, 3.5 * G.R), s: '초가속 준비', t: 0, c: '#3fd0ff', big: false, rise: true, world: true }); }
   }
   const r = rankIdx(score);
@@ -1195,7 +1266,7 @@ function spawnMissile() {
 }
 function scoreOnce(g, near) {
   g.left = (g.left || 0) + 1; g.near = g.near || near;
-  if (!g.scored && g.left >= g.size) { g.scored = true; addScore(g.near); }
+  if (!g.scored && g.left >= g.size) { g.scored = true; addScore(g.near, g.parry ? 'parry' : null); }
 }
 /* ---------- 냉병기: 경지가 오를 때마다 새 무기가 등장하고, 이전 무기는 계속 쌓인다 ----------
    kind: star 표창 / dagger 단검 / arrow 화살 / spear 창 / bido 비도(추적) / moon 원월륜(돌아옴)
@@ -1385,7 +1456,7 @@ function start(prac) {
   t = 0; score = 0; spawnT = 1.5; gauge = practice ? 1 : 0; accelT = 0; shake = 0; slow = 0; pop = 0;
   if (practice) specialCd = 1.5;
   moveTarget = null; joy = null; keys.clear();
-  liveRank = 0;
+  liveRank = 0; parryT = 0; parryCd = 0; parryFx = 0; parryCount = 0;
   setStage(practice ? bestTier() : 0, false);
   state = 'play';
   ['title', 'result', 'pause'].forEach(id => $(id).classList.add('hidden'));
@@ -1713,10 +1784,13 @@ function update(dt) {
     tut.t += dt;
     if (tut.step === 0 && (P.run > 0.5 || tut.t > 5)) { tut.step = 1; tut.t = 0; }
     else if (tut.step === 1 && (score > 0 && tut.t > 1.5 || tut.t > 7)) { tut.step = 2; tut.t = 0; }
-    else if (tut.step === 2 && gauge >= 1) { tut.step = 3; tut.t = 0; }
-    else if (tut.step === 3 && (accelT > 0 || tut.t > 7)) { tut.step = 4; tut.t = 0; store.set('tutDone', true); }
-    else if (tut.step === 4 && tut.t > 2.5) tut = null;
+    else if (tut.step === 2 && (parryCount > 0 && tut.t > 1 || tut.t > 10)) { tut.step = 3; tut.t = 0; }
+    else if (tut.step === 3 && gauge >= 1) { tut.step = 4; tut.t = 0; }
+    else if (tut.step === 4 && (accelT > 0 || tut.t > 7)) { tut.step = 5; tut.t = 0; store.set('tutDone', true); }
+    else if (tut.step === 5 && tut.t > 2.5) tut = null;
   }
+  parryCd = Math.max(0, parryCd - dt); parryFx = Math.max(0, parryFx - dt);
+  if (parryT > 0) { parryT -= dt; tryParry(); }
   updateSpecial(dt, wd);
   quiet = Math.max(0, quiet - wd);
   spawnT -= wd;
@@ -1731,7 +1805,14 @@ function update(dt) {
   }
 
   for (const b of bolts) {
+    if (b.dead) continue;
     const bw = wdAt(Math.hypot(b.x - P.x, b.y - P.y));
+    if (b.ref) {
+      b.x += b.dx * b.v * bw; b.y += b.dy * b.v * bw;
+      if (refHits(b.x, b.y, b.r, b)) b.dead = true;
+      if (b.x < cam.x - W || b.x > cam.x + 2 * W || b.y < cam.y - GH || b.y > cam.y + 2 * GH) b.dead = true;
+      continue;
+    }
     if (!b.fly) { b.wt += bw; if (b.wt >= b.w0) { b.fly = true; b.hover = false; if (b.kind === 'spear' || b.kind === 'assassin') sfx.swish && sfx.swish(); } continue; }
     if (b.curve) { const c = Math.cos(b.curve * bw), sn = Math.sin(b.curve * bw), nx = b.dx * c - b.dy * sn; b.dy = b.dx * sn + b.dy * c; b.dx = nx; }
     b.x += b.dx * b.v * bw; b.y += b.dy * b.v * bw;
@@ -1759,7 +1840,13 @@ function update(dt) {
   bolts = bolts.filter(b => !b.dead);
 
   for (const m of missiles) {
+    if (m.dead) continue;
     const mw = wdAt(Math.hypot(m.x - P.x, m.y - P.y));
+    if (m.ref) {
+      m.x += Math.cos(m.a) * m.v * mw; m.y += Math.sin(m.a) * m.v * mw; m.life -= mw;
+      if (refHits(m.x, m.y, 2 * U, m) || m.life <= 0) m.dead = true;
+      continue;
+    }
     if (!m.fly) { m.wt += mw; if (m.wt >= m.w0) { m.fly = true; sfx.launch(); } continue; }
     const want = Math.atan2(P.y - m.y, P.x - m.x), mt = 0.6 * mw;
     m.a = wrapA(m.a + clamp(wrapA(want - m.a), -mt, mt));
@@ -2025,6 +2112,12 @@ function draw(now) {
     ctx.globalAlpha = 1;
   }
   for (const b of bolts) if (b.fly) groundEllipse(b.x, b.y, 1.6 * U, '#3c2a12', 0.25);
+  if (P && (state === 'play' || state === 'pause')) {
+    /* 패링 범위: 준비됐을 때 은은하게, 누르는 순간 밝게 */
+    const pr = parryR(null), a = parryFx > 0 ? 0.6 * parryFx / 0.22 + 0.15 : parryCd <= 0 ? 0.16 : 0.05;
+    ctx.strokeStyle = 'rgba(200,240,255,' + a.toFixed(3) + ')'; ctx.lineWidth = 2; ctx.setLineDash([6, 6]);
+    ctx.beginPath(); ctx.ellipse(P.x, sy(P.y), pr, pr * SE, 0, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+  }
   for (const k of blasts) if (!k.done) { const p = Math.min(1, k.wt / k.w); groundEllipse(k.x, k.y, (1.5 + 2.5 * p) * U, '#3c2a12', 0.15 + 0.3 * p); }
   for (const m of missiles) if (m.fly) groundEllipse(m.x, m.y, 4.5 * U, '#3c2a12', 0.25);
   for (const k of bombs) {
@@ -2203,6 +2296,14 @@ function draw(now) {
     flush(ctx);
     auraBack(ctx, P.x, P.y, sk, now, 1);
     drawHero(ctx, P.x, P.y, P.ang, P.walk, P.run);
+    if (parryFx > 0) {
+      /* 칼을 휘두르는 궤적 */
+      const k = 1 - parryFx / 0.22, cx = P.x, cy = sy(P.y, 1.2 * G.R), rr = parryR(null);
+      ctx.save(); ctx.translate(cx, cy); ctx.scale(1, SE * 1.2);
+      ctx.strokeStyle = 'rgba(220,248,255,' + (0.9 * (1 - k)).toFixed(3) + ')'; ctx.lineWidth = 5 * (1 - k) + 1; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(0, 0, rr * 0.9, P.ang - 2.2 + k * 1.2, P.ang - 2.2 + k * 1.2 + 4.4 * Math.min(1, k * 2.2)); ctx.stroke();
+      ctx.restore();
+    }
     const rk = LADDER[rankIdx(score)], es = G.R * 0.95 * (1 + Math.max(0, rankPop) * 0.6);
     emblem(ctx, P.x, sy(P.y, 2.55 * G.R) - es * 0.55 + (P.run ? Math.abs(Math.cos(P.walk)) * -0.04 * G.R : 0), es, rk.tier);
   }
@@ -2273,15 +2374,15 @@ function draw(now) {
   }
   if (tut && state === 'play') {
     const msgs = mode === 'touch'
-      ? ['왼쪽 화면을 누르고 끌어서 움직여요', '빨간 표시 쪽에서 공격이 날아와요 · 피하면 +1', '계속 피하면 오른쪽 아래 게이지가 차요', '게이지가 찼어요! 오른쪽을 탭하면 초가속', '좋아요! 이제 최대한 오래 버텨 보세요']
-      : ['WASD·방향키 또는 우클릭으로 움직여요', '빨간 표시 쪽에서 공격이 날아와요 · 피하면 +1', '계속 피하면 오른쪽 아래 게이지가 차요', '게이지가 찼어요! Space를 누르면 초가속', '좋아요! 이제 최대한 오래 버텨 보세요'];
+      ? ['왼쪽 화면을 누르고 끌어서 움직여요', '빨간 표시 쪽에서 공격이 날아와요 · 피하면 +1', '쇠 무기가 점선 원 안에 들어온 순간 오른쪽을 탭하면 패링!', '피하고 패링할수록 작은 버튼의 게이지가 차요', '게이지가 찼어요! 작은 버튼을 탭하면 초가속', '좋아요! 이제 최대한 오래 버텨 보세요']
+      : ['WASD·방향키 또는 우클릭으로 움직여요', '빨간 표시 쪽에서 공격이 날아와요 · 피하면 +1', '쇠 무기가 점선 원 안에 들어온 순간 Space(또는 클릭)로 패링!', '피하고 패링할수록 작은 버튼의 게이지가 차요', '게이지가 찼어요! F를 누르면 초가속', '좋아요! 이제 최대한 오래 버텨 보세요'];
     const msg = msgs[tut.step], fa = Math.min(1, tut.t / 0.25), fs2 = Math.round(mode === 'touch' ? clamp(H * 0.04, 13, 17) : clamp(H * 0.05, 16, 22));
     ctx.globalAlpha = fa; ctx.font = '700 ' + fs2 + 'px "Noto Sans KR", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const tw = ctx.measureText(msg).width + 36, ty = (mode === 'touch' ? H - SA.b - fs2 - 12 : H * 0.74) - (1 - fa) * 8;
     ctx.fillStyle = 'rgba(25,18,8,0.62)'; rrp(ctx, W / 2 - tw / 2, ty - fs2, tw, fs2 * 2, fs2); ctx.fill();
-    ctx.fillStyle = tut.step === 3 ? '#7fe3ff' : '#ffffff'; ctx.fillText(msg, W / 2, ty);
+    ctx.fillStyle = tut.step === 4 || tut.step === 2 ? '#7fe3ff' : '#ffffff'; ctx.fillText(msg, W / 2, ty);
     if (tut.step === 0 && mode === 'touch') { const JR = JOY_R(), jh = joyHome(), jx = jh.x, jy = jh.y, pu = Math.sin(now * 6) * 6; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(jx, jy, JR * 0.5 + pu, 0, Math.PI * 2); ctx.stroke(); }
-    if (tut.step === 3) { const db2 = actBtn(), br2 = db2.r, bx2 = db2.x, by2 = db2.y; ctx.strokeStyle = '#7fe3ff'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(bx2, by2, br2 + 10 + Math.sin(now * 6) * 5, 0, Math.PI * 2); ctx.stroke(); }
+    if (tut.step === 4 || tut.step === 2) { const db2 = tut.step === 4 ? sklBtn() : actBtn(), br2 = db2.r, bx2 = db2.x, by2 = db2.y; ctx.strokeStyle = '#7fe3ff'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(bx2, by2, br2 + 10 + Math.sin(now * 6) * 5, 0, Math.PI * 2); ctx.stroke(); }
     ctx.globalAlpha = 1;
   }
   if (state === 'play' || state === 'pause') drawControls(now, mode === 'touch');
@@ -2301,23 +2402,33 @@ function drawControls(now, touch) {
         glowCircle(jh.x, jh.y, JR * 0.4, '#ffffff', state === 'uiedit' ? 0.45 : 0.2);
       }
     }
-    const br = db.r, bx = db.x, by = db.y;
-    const pulse = ready ? 1 + Math.sin(now * 6) * 0.06 : 1;
-    glowCircle(bx, by, br, '#1e1a10', ready || active ? 0.45 : 0.25);
-    glowCircle(bx, by, br * (1 + btnFlash) * pulse, active ? AFX[skinIdx].ghost : ready ? '#3fd0ff' : '#ffffff', ready || active ? 0.35 : 0.06);
-    ctx.strokeStyle = 'rgba(255,255,255,0.2)'; ctx.lineWidth = 3;
+    /* 패링 버튼 (크게) */
+    const br = db.r, bx = db.x, by = db.y, pready = parryCd <= 0;
+    glowCircle(bx, by, br, '#1e1a10', pready ? 0.42 : 0.28);
+    if (parryFx > 0) glowCircle(bx, by, br * (1 + parryFx), '#bff2ff', parryFx * 2);
+    ctx.strokeStyle = pready ? 'rgba(234,246,255,0.75)' : 'rgba(255,255,255,0.25)'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.stroke();
-    const frac = active ? accelT / ACCEL_T : gauge;
-    ctx.strokeStyle = active ? AFX[skinIdx].ghost : '#3fd0ff'; ctx.lineWidth = ready ? 5 : 4;
-    ctx.beginPath(); ctx.arc(bx, by, br, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac); ctx.stroke();
+    if (!pready) { ctx.strokeStyle = '#eaf6ff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(bx, by, br, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - parryCd / PARRY_CD)); ctx.stroke(); }
+    /* 칼 아이콘 */
+    ctx.save(); ctx.translate(bx, by - (touch ? 0 : br * 0.12)); ctx.rotate(-Math.PI / 4); ctx.globalAlpha = pready ? 1 : 0.45;
+    const s2 = br * 0.42; ctx.fillStyle = '#eaf6ff'; ctx.beginPath(); ctx.moveTo(0, -s2); ctx.lineTo(s2 * 0.16, s2 * 0.45); ctx.lineTo(-s2 * 0.16, s2 * 0.45); ctx.closePath(); ctx.fill();
+    ctx.fillRect(-s2 * 0.38, s2 * 0.45, s2 * 0.76, s2 * 0.12); ctx.fillRect(-s2 * 0.08, s2 * 0.57, s2 * 0.16, s2 * 0.38);
+    ctx.restore(); ctx.globalAlpha = 1;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    if (!touch) { ctx.font = '700 ' + Math.round(br * 0.25) + 'px "Noto Sans KR", sans-serif'; ctx.fillStyle = 'rgba(234,246,255,0.6)'; ctx.fillText('Space', bx, by + br * 0.6); }
+    /* 스킬 버튼 (작게): 지금은 초가속 */
+    const sb = sklBtn(), sr = sb.r, sx2 = sb.x, sy2 = sb.y;
+    const pulse = ready ? 1 + Math.sin(now * 6) * 0.06 : 1;
+    glowCircle(sx2, sy2, sr, '#1e1a10', ready || active ? 0.45 : 0.25);
+    glowCircle(sx2, sy2, sr * (1 + btnFlash) * pulse, active ? AFX[skinIdx].ghost : ready ? '#3fd0ff' : '#ffffff', ready || active ? 0.35 : 0.06);
+    ctx.strokeStyle = 'rgba(255,255,255,0.2)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(sx2, sy2, sr, 0, Math.PI * 2); ctx.stroke();
+    const frac = active ? accelT / ACCEL_T : gauge;
+    ctx.strokeStyle = active ? AFX[skinIdx].ghost : '#3fd0ff'; ctx.lineWidth = ready ? 4 : 3;
+    ctx.beginPath(); ctx.arc(sx2, sy2, sr, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac); ctx.stroke();
     ctx.fillStyle = ready || active ? '#eaf6ff' : 'rgba(234,246,255,0.6)';
-    ctx.font = '900 ' + Math.round(br * (ready || active ? 0.34 : 0.38)) + 'px "Noto Sans KR", sans-serif';
-    ctx.fillText(active ? accelT.toFixed(1) : ready ? '초가속' : Math.floor(gauge * 100) + '%', bx, by - (touch ? 0 : br * 0.12));
-    if (!touch) {
-      ctx.font = '700 ' + Math.round(br * 0.27) + 'px "Noto Sans KR", sans-serif';
-      ctx.fillStyle = 'rgba(234,246,255,0.55)'; ctx.fillText('Space', bx, by + br * 0.32);
-    }
+    ctx.font = '900 ' + Math.round(sr * (ready || active ? 0.4 : 0.44)) + 'px "Noto Sans KR", sans-serif';
+    ctx.fillText(active ? accelT.toFixed(1) : ready ? '초가속' : Math.floor(gauge * 100) + '%', sx2, sy2 - (touch ? 0 : sr * 0.12));
+    if (!touch) { ctx.font = '700 ' + Math.round(sr * 0.34) + 'px "Noto Sans KR", sans-serif'; ctx.fillStyle = 'rgba(234,246,255,0.55)'; ctx.fillText('F', sx2, sy2 + sr * 0.42); }
 }
 /* ---------- UI 배치 편집 화면 ---------- */
 let edSel = 'joy', edDrag = null;
@@ -2381,7 +2492,7 @@ function edPlace() {
   }
   pn.style.top = Math.round(bestT) + 'px';
 }
-const ED_NAME = { joy: '조이스틱', btn: '초가속 버튼', tier: '경지 표시' };
+const ED_NAME = { joy: '조이스틱', btn: '패링·스킬 버튼', tier: '경지 표시' };
 function edSync() {
   $('edName').textContent = ED_NAME[edSel];
   const v = Math.round(uiS(edSel) * 100);
