@@ -1199,10 +1199,10 @@ function moveVec() {
 /* ---------- 빌드: 패링(고정) + 스킬 1칸 + 패시브 1칸 ----------
    수련치(판마다 점수 + 패링 수)가 쌓이면 정해진 순서대로 하나씩 열린다 */
 const BUILD = {
-  roll: { kind: 'skill', name: '구르기', desc: '짧게 굴러가며 0.4초 무적', cost: 0.3, tag: '게이지 적게' },
+  roll: { kind: 'skill', name: '구르기', desc: '움직이는 방향으로 짧게 굴러서 빠르게 빠져나가요 (무적 없음)', cost: 0.3, tag: '게이지 적게' },
   geumgang: { kind: 'passive', name: '금강불괴', desc: '최대 목숨 2개. 목숨이 깎이면 일정 시간마다 목숨을 채우는 영약이 떨어져요', minus: '게이지 차는 속도 -25%' },
   qinggong: { kind: 'skill', name: '경공', desc: '3초 동안 주변이 느려져요', cost: 1.0, tag: '게이지 많이' },
-  hosin: { kind: 'passive', name: '호신강기', desc: '40초마다 보호막이 한 번 생겨요. 깨질 때 몸 근처 무기를 날려요', minus: '목숨이 늘지 않아요' },
+  hosin: { kind: 'passive', name: '호신강기', desc: '40초마다 보호막이 한 번 생겨요. 깨질 때 몸 근처 무기를 날려요', minus: '보호막이 있는 동안 게이지가 안 차요 · 처음엔 보호막 없이 시작' },
   chukji: { kind: 'skill', name: '축지법', desc: '움직이는 방향으로 짧게 순간이동', cost: 0.45, tag: '게이지 적게~중간' },
   gyeongsin: { kind: 'passive', name: '경신술', desc: '이동 속도 +12%', minus: '패링 범위가 조금 좁아져요' },
   clone: { kind: 'skill', name: '분신술', desc: '2.5초 동안 분신이 쫓아오는 무기를 끌어가요', cost: 0.6, tag: '게이지 중간' },
@@ -1253,7 +1253,7 @@ function useSkill() {
   gauge = 0; btnFlash = 0.25; buzz(20);
   const v = moveVec(), dx = v.m > 0 ? v.x : Math.cos(P.ang), dy = v.m > 0 ? v.y : Math.sin(P.ang);
   if (runS === 'roll') {
-    const sp = playerSpeed() * 2.4; rollT = 0.3; rollGhostT = 0; rollVx = dx * sp; rollVy = dy * sp; invulT = Math.max(invulT, 0.4); sfx.swish();
+    const sp = playerSpeed() * 2.1; rollT = 0.2; rollGhostT = 0; rollVx = dx * sp; rollVy = dy * sp; sfx.swish();
   } else if (runS === 'chukji') {
     const d = Math.min(W, GH) * 0.3; ghosts.push({ x: P.x, y: P.y, a: 0.9, ang: P.ang, walk: P.walk }); burst(P.x, P.y, HB(), '#e8f4ff', 10, 0.6);
     P.x += dx * d; P.y += dy * d; clampP(); invulT = Math.max(invulT, 0.15); burst(P.x, P.y, HB(), '#e8f4ff', 10, 0.6); sfx.swish(); sfx.clash();
@@ -1271,7 +1271,7 @@ let whirlFx = 0, rollGhostT = 0;
 function startBuild() {
   runS = eqS; runP = eqP;
   maxLives = 1 + (hasP('geumgang') ? 1 : 0); lives = maxLives;
-  shield = hasP('hosin') ? 1 : 0; hosinCd = 0; invulT = 0; elixir = null; elixirT = 0; decoy = null; rollT = 0; whirlFx = 0;
+  shield = 0; hosinCd = hasP('hosin') ? 40 : 0; invulT = 0; elixir = null; elixirT = 0; decoy = null; rollT = 0; whirlFx = 0;
 }
 function updateBuild(dt) {
   invulT = Math.max(0, invulT - dt); whirlFx = Math.max(0, whirlFx - dt);
@@ -1330,6 +1330,7 @@ let parryT = 0, parryCd = 0, parryFx = 0, parryCount = 0;
 const parryR = b => P.hr + (b ? b.r : 1.5 * U) + (hasP('simAn') ? 6.5 : hasP('gyeongsin') ? 3.3 : 4.5) * U;
 function gaugeAdd(n) {
   if (!runS || accelT > 0 || gauge >= gaugeCap()) return;
+  if (hasP('hosin') && shield > 0) return;   /* 호신강기: 기를 몸 보호에 쓰는 동안은 게이지가 안 찬다 */
   if (hasP('geumgang')) n *= 0.75;
   gauge = Math.min(gaugeCap(), gauge + GAUGE_PER * n * (practice ? 6 : 1));
   if (gauge >= gaugeCap()) { sfx.ready(); texts.push({ x: P.x, y: sy(P.y, 3.5 * G.R), s: BUILD[runS].name + ' 준비', t: 0, c: '#3fd0ff', big: false, rise: true, world: true }); }
@@ -2656,10 +2657,16 @@ function drawLives() {
     ctx.beginPath(); ctx.arc(x, y0 - r * 0.6, r * 0.5, 0, 7); ctx.fill(); ctx.stroke();
     x += r * 2.2;
   }
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.font = '800 ' + Math.round(r * 1.5) + 'px "Noto Sans KR", sans-serif'; ctx.lineJoin = 'round';
+  const tag = (txt, col) => { ctx.globalAlpha = 1; ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(25,18,8,0.75)'; ctx.strokeText(txt, x, y0); ctx.fillStyle = col; ctx.fillText(txt, x, y0); x += ctx.measureText(txt).width + 10; };
+  /* 다음 영약까지 남은 시간 */
+  if (hasP('geumgang') && lives < maxLives) tag(elixir ? '영약 ' + Math.ceil(elixir.t) + '초 남음' : '영약 ' + Math.max(0, Math.ceil(elixirT)) + '초', '#c8ff7a');
   if (hasP('hosin')) {
     ctx.globalAlpha = shield ? 1 : 0.35; ctx.strokeStyle = '#9fe8ff'; ctx.lineWidth = 2.5;
-    ctx.beginPath(); ctx.arc(x + 2, y0, r * 0.9, 0, 7); ctx.stroke();
-    if (!shield) { ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(x + 2, y0, r * 0.9, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - hosinCd / 40)); ctx.stroke(); }
+    ctx.beginPath(); ctx.arc(x + r * 0.9, y0, r * 0.9, 0, 7); ctx.stroke();
+    if (!shield) { ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(x + r * 0.9, y0, r * 0.9, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - hosinCd / 40)); ctx.stroke(); }
+    x += r * 2.1;
+    tag(shield ? '보호막' : Math.ceil(hosinCd) + '초', '#9fe8ff');
   }
   ctx.globalAlpha = 1;
 }
