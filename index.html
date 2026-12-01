@@ -1207,12 +1207,12 @@ const BUILD = {
   hosin: { kind: 'passive', name: '호신강기', desc: '40초마다 보호막이 한 번 생겨요. 깨질 때 몸 근처 무기를 날려요', minus: '이동 속도 -10%' },
   chukji: { kind: 'skill', name: '축지법', desc: '움직이는 방향으로 짧게 순간이동', cost: 0.45, tag: '게이지 적게~중간' },
   gyeongsin: { kind: 'passive', name: '경신술', desc: '이동 속도 +12%', minus: '패링 범위가 조금 좁아져요' },
-  clone: { kind: 'skill', name: '분신술', desc: '2.5초 동안 분신이 쫓아오는 무기를 끌어가요', cost: 0.6, tag: '게이지 중간' },
+  clone: { kind: 'skill', name: '분신술', desc: '3초 동안 분신이 곁을 지키며 다가오는 무기를 대신 쳐내요', cost: 1.0, tag: '게이지 많이' },
   simAn: { kind: 'passive', name: '심안', desc: '아슬·패링 범위가 넓어져요', minus: '날아오는 무기 속도 +20%' },
   muyeong: { kind: 'skill', name: '무영신법', desc: '몸이 그림자처럼 흐려져 1.5초 동안 무적', cost: 2.0, tag: '게이지 매우 많이' },
   whirl: { kind: 'skill', name: '회선검', desc: '주변의 쇠 무기를 한꺼번에 튕겨내요', cost: 1.4, tag: '게이지 아주 많이' },
   heupgi: { kind: 'passive', name: '흡기', desc: '패링 성공 시 게이지 2배', minus: '그냥 피하기로는 게이지가 안 차요' },
-  pacheon: { kind: 'passive', name: '파천', desc: '떨어지는 돌·화살비도 땅에 닿기 직전, 원 안에서 패링하면 부숴요', minus: '헛친 패링 재사용 0.45초 → 0.9초' },
+  pacheon: { kind: 'passive', name: '파천', desc: '모든 공격을 패링해요 — 검기·자객·사슬추, 떨어지는 것은 닿기 직전에', minus: '헛친 패링 재사용 0.45초 → 0.9초' },
   geumjong: { kind: 'passive', name: '금종조', desc: '떨어지는 돌·화살비에 맞아도 다치지 않아요 (대신 점수도 없음)', minus: '날아오는 무기 속도 +25%' }
 };
 const UNLOCK = [['roll', 30], ['geumgang', 100], ['qinggong', 200], ['hosin', 350], ['chukji', 550], ['gyeongsin', 800], ['clone', 1100], ['simAn', 1450], ['whirl', 1850], ['heupgi', 2300], ['muyeong', 2550], ['pacheon', 2800], ['geumjong', 3300]];
@@ -1230,7 +1230,8 @@ const NEAR_U = () => (hasP('simAn') ? 5.2 : 3.5) * U;
 const nextUnlock = () => UNLOCK.find(q => xp < q[1]) || null;
 /* 목숨 · 보호막 · 영약 · 무적 */
 let lives = 1, maxLives = 1, shield = 0, hosinCd = 0, invulT = 0, elixir = null, elixirT = 0, decoy = null, rollT = 0, rollVx = 0, rollVy = 0;
-const tgt = () => decoy || P;
+const tgt = () => P;
+const parOK = b => b.par || hasP('pacheon');
 function clearNear(R) {
   for (const b of bolts) if (b.fly && !b.ref && !b.dead && Math.hypot(b.x - P.x, b.y - P.y) < R) { b.dead = true; b.passed = true; burst(b.x, b.y, HB(), '#bff2ff', 4, 0.4); }
   for (const m of missiles) if (m.fly && !m.ref && !m.dead && Math.hypot(m.x - P.x, m.y - P.y) < R) { m.dead = true; burst(m.x, m.y, HB(), '#bff2ff', 6, 0.5); }
@@ -1263,19 +1264,48 @@ function useSkill() {
     const d = Math.min(W, GH) * 0.3; ghosts.push({ x: P.x, y: P.y, a: 0.9, ang: P.ang, walk: P.walk }); burst(P.x, P.y, HB(), '#e8f4ff', 10, 0.6);
     P.x += dx * d; P.y += dy * d; clampP(); invulT = Math.max(invulT, 0.15); burst(P.x, P.y, HB(), '#e8f4ff', 10, 0.6); sfx.swish(); sfx.clash();
   } else if (runS === 'clone') {
-    decoy = { x: P.x, y: P.y, ang: P.ang, walk: P.walk, t: 2.5 }; sfx.accel();
+    decoy = { x: P.x, y: P.y, ang: P.ang, walk: P.walk, t: 3, cd: 0, fx: 0, tx: 0, ty: 0 }; sfx.accel(); burst(P.x, P.y, HB(), '#e8f4ff', 12, 0.6);
+    popLabel('분신술!', '#bfe6ff');
   } else if (runS === 'muyeong') {
     phaseT = 1.5; invulT = Math.max(invulT, 1.5); sfx.accel(); burst(P.x, P.y, HB(), '#e8f4ff', 12, 0.6);
     popLabel('무영신법!', '#e8f4ff');
   } else if (runS === 'whirl') {
     let hit = 0; const R = parryR(null) * 2.4;
-    for (const b of bolts) if (b.fly && b.par && !b.ref && !b.dead && Math.hypot(b.x - P.x, b.y - P.y) < R) { reflectBolt(b); hit++; if (b.grp) { b.grp.parry = true; scoreOnce(b.grp, true); } else addScore(true, 'parry'); }
-    for (const m of missiles) if (m.fly && m.bido && !m.ref && !m.dead && Math.hypot(m.x - P.x, m.y - P.y) < R) { m.ref = true; m.a = Math.atan2(m.y - P.y, m.x - P.x); m.v *= 1.4; m.life = 1.6; hit++; addScore(true, 'parry'); }
+    for (const b of bolts) if (b.fly && parOK(b) && !b.ref && !b.dead && Math.hypot(b.x - P.x, b.y - P.y) < R) { reflectBolt(b); hit++; if (b.grp) { b.grp.parry = true; scoreOnce(b.grp, true); } else addScore(true, 'parry'); }
+    for (const m of missiles) if (m.fly && (m.bido || hasP('pacheon')) && !m.ref && !m.dead && Math.hypot(m.x - P.x, m.y - P.y) < R) { m.ref = true; m.a = Math.atan2(m.y - P.y, m.x - P.x); m.v *= 1.4; m.life = 1.6; hit++; addScore(true, 'parry'); }
     whirlFx = 0.45; parryCount += hit; sfx.clang(); shake = Math.max(shake, 6);
     popLabel('회선검' + (hit ? ' ×' + hit : '') + '!', '#7fe3ff');
   }
 }
 let whirlFx = 0, rollGhostT = 0, phaseT = 0;
+/* 분신술: 분신이 곁을 따라다니며 다가오는 무기를 하나씩 쳐낸다 (0.22초마다 하나, 분신이 친 것은 게이지 없음) */
+const CLONE_RATE = 0.22;
+function updateDecoy(dt) {
+  const d = decoy; d.t -= dt; d.cd -= dt; d.fx = Math.max(0, d.fx - dt);
+  if (d.t <= 0) { burst(d.x, d.y, HB(), '#e8f4ff', 10, 0.5); decoy = null; return; }
+  /* 평소엔 플레이어 옆을 따라가고, 칠 때는 무기 쪽으로 튀어나갔다 돌아온다 */
+  const side = P.ang + Math.PI * 0.6, hx = P.x + Math.cos(side) * 4.5 * U, hy = P.y + Math.sin(side) * 4.5 * U;
+  const gx = d.fx > 0 ? (hx + d.tx) / 2 : hx, gy = d.fx > 0 ? (hy + d.ty) / 2 : hy, k = 1 - Math.exp(-(d.fx > 0 ? 30 : 12) * dt);
+  d.walk = P.walk; d.x += (gx - d.x) * k; d.y += (gy - d.y) * k; d.ang = d.fx > 0 ? Math.atan2(d.ty - d.y, d.tx - d.x) : P.ang;
+  if (d.cd > 0) return;
+  const CR = parryR(null) * 1.8; let best = null, bd = CR, isM = false;
+  for (const b of bolts) {
+    if (!b.fly || !b.par || b.ref || b.dead) continue;
+    const q = Math.min(Math.hypot(b.x - P.x, b.y - P.y), Math.hypot(b.x - d.x, b.y - d.y));
+    if (q < bd) { bd = q; best = b; isM = false; }
+  }
+  for (const m of missiles) {
+    if (!m.fly || !m.bido || m.ref || m.dead) continue;
+    const q = Math.min(Math.hypot(m.x - P.x, m.y - P.y), Math.hypot(m.x - d.x, m.y - d.y));
+    if (q < bd) { bd = q; best = m; isM = true; }
+  }
+  if (!best) return;
+  d.cd = CLONE_RATE; d.fx = 0.16; d.tx = best.x; d.ty = best.y;
+  if (isM) { best.ref = true; best.a = Math.atan2(best.y - P.y, best.x - P.x); best.v *= 1.4; best.life = 1.6; best.cref = true; }
+  else { reflectBolt(best); best.cref = true; }
+  if (best.grp) scoreOnce(best.grp, false); else addScore(false, 'clone');
+  burst(best.x, best.y, HB(), '#bfe6ff', 8, 0.45); sfx.clang();
+}
 function startBuild() {
   runS = eqS; runP = eqP;
   maxLives = 1 + (hasP('geumgang') ? 1 : 0); lives = maxLives;
@@ -1283,7 +1313,7 @@ function startBuild() {
 }
 function updateBuild(dt) {
   invulT = Math.max(0, invulT - dt); whirlFx = Math.max(0, whirlFx - dt); phaseT = Math.max(0, phaseT - dt);
-  if (decoy) { decoy.t -= dt; if (decoy.t <= 0) { burst(decoy.x, decoy.y, HB(), '#e8f4ff', 8, 0.5); decoy = null; } }
+  if (decoy) updateDecoy(dt);
   if (hasP('hosin') && shield === 0) { hosinCd -= dt; if (hosinCd <= 0) { shield = 1; sfx.ready(); popLabel('호신강기 회복', '#9fe8ff'); } }
   if (hasP('geumgang') && lives < maxLives) {
     if (!elixir) {
@@ -1357,25 +1387,44 @@ function reflectBolt(b) {
 function tryParry() {
   let hit = 0;
   for (const b of bolts) {
-    if (!b.fly || !b.par || b.ref || b.dead) continue;
-    if (Math.hypot(b.x - P.x, b.y - P.y) > parryR(b)) continue;
+    if (!b.fly || !parOK(b) || b.ref || b.dead) continue;
+    if (b.kind === 'wave') {
+      /* 검기는 옆으로 넓으니 날 어디든 원 안에 걸리면 */
+      const rx = P.x - b.x, ry = P.y - b.y, along = Math.abs(rx * b.dx + ry * b.dy), lat = Math.abs(rx * b.dy - ry * b.dx);
+      if (along > parryR(b) || lat > b.hw + parryR(b) * 0.5) continue;
+    } else if (Math.hypot(b.x - P.x, b.y - P.y) > parryR(b)) continue;
     reflectBolt(b); hit++;
     if (b.grp) { b.grp.parry = true; scoreOnce(b.grp, true); } else addScore(true, 'parry');
   }
   for (const m of missiles) {
-    if (!m.fly || !m.bido || m.ref || m.dead) continue;
+    if (!m.fly || !(m.bido || hasP('pacheon')) || m.ref || m.dead) continue;
     if (Math.hypot(m.x - P.x, m.y - P.y) > parryR(null) + U) continue;
     m.ref = true; m.a = Math.atan2(m.y - P.y, m.x - P.x); m.v *= 1.4; m.life = 1.6; hit++;
     if (m.grp) { m.grp.parry = true; scoreOnce(m.grp, true); } else addScore(true, 'parry');
   }
   if (hasP('pacheon')) {
-    /* 파천: 떨어지는 돌·화살비를 땅에 닿기 0.2초 전부터, 원 안에 있으면 쳐서 부순다 */
+    /* 파천: 모든 공격을 패링 — 떨어지는 것은 땅에 닿기 0.2초 전부터 원 안에 있으면 부순다 */
     for (const k of blasts) {
-      if (k.done || !(k.rock || k.arrows) || k.w - k.wt > 0.2) continue;
+      if (k.done || k.w - k.wt > 0.2) continue;
       if (Math.hypot(P.x - k.x, P.y - k.y) > k.R + P.hr + 2 * U) continue;
       k.done = true; k.boom = 0.2; k.smash = true; hit++;
-      burst(k.x, k.y, 2 * G.R, k.rock ? '#b8b2a6' : '#c9a878', 14, 0.9); sfx.thud();
+      burst(k.x, k.y, 2 * G.R, k.rock ? '#b8b2a6' : k.arrows ? '#c9a878' : '#ffb020', 14, 0.9); sfx.thud();
       if (k.grp) { k.grp.parry = true; scoreOnce(k.grp, true); } else addScore(true, 'parry');
+    }
+    /* 날아오는 폭탄: 떨어지기 직전 */
+    for (const k of bombs) {
+      if (!k.fly || k.dead || k.ft - k.t > 0.2 || Math.hypot(P.x - k.tx, P.y - k.ty) > 6 * U + parryR(null)) continue;
+      k.dead = true; hit++; burst(k.tx, k.ty, 0.4 * G.R, '#ffb020', 14, 0.8); sfx.thud(); addScore(true, 'parry');
+    }
+    /* 사슬추: 사슬 어디든 원 안에 들어오면 쳐서 끊어 버린다 */
+    for (const sw of sweeps) {
+      if (sw.over || sw.wt < sw.warn) continue;
+      const rx = P.x - sw.px, ry = P.y - sw.py, along = rx * Math.cos(sw.a) + ry * Math.sin(sw.a), pd = Math.abs(-rx * Math.sin(sw.a) + ry * Math.cos(sw.a));
+      if (along < 0 || along > (sw.len || 1e9) + 2.8 * U || pd > parryR(null) + sw.w / 2) continue;
+      sw.over = true; hit++;
+      const bx = sw.px + Math.cos(sw.a) * (sw.len || along), by = sw.py + Math.sin(sw.a) * (sw.len || along);
+      burst(bx, by, HB(), '#bff2ff', 16, 0.8); burst(P.x + Math.cos(Math.atan2(-ry, -rx)) * 3 * U, P.y, HB(), '#ffffff', 8, 0.5);
+      addScore(true, 'parry');
     }
   }
   if (hit) {
@@ -1394,7 +1443,7 @@ function refHits(x, y, r, self) {
     if (Math.hypot(o.x - x, o.y - y) < o.r + r + 1.2 * U) {
       o.dead = true; clashAt((o.x + x) / 2, (o.y + y) / 2);
       if (!o.passed) { o.passed = true; if (o.grp) scoreOnce(o.grp, false); else addScore(false); }
-      gaugeAdd(0.8); texts.push({ x: o.x, y: sy(o.y, 2 * G.R), s: '격파!', t: 0, c: '#bff2ff', big: false, rise: true, world: true });
+      if (!(self && self.cref)) gaugeAdd(0.8); texts.push({ x: o.x, y: sy(o.y, 2 * G.R), s: '격파!', t: 0, c: '#bff2ff', big: false, rise: true, world: true });
       return true;
     }
   }
@@ -1403,7 +1452,7 @@ function refHits(x, y, r, self) {
     if (Math.hypot(m.x - x, m.y - y) < 2.6 * U + r) {
       m.dead = true; clashAt((m.x + x) / 2, (m.y + y) / 2);
       if (m.grp) scoreOnce(m.grp, false); else addScore(false);
-      gaugeAdd(0.8); texts.push({ x: m.x, y: sy(m.y, 2 * G.R), s: '격파!', t: 0, c: '#bff2ff', big: false, rise: true, world: true });
+      if (!(self && self.cref)) gaugeAdd(0.8); texts.push({ x: m.x, y: sy(m.y, 2 * G.R), s: '격파!', t: 0, c: '#bff2ff', big: false, rise: true, world: true });
       return true;
     }
   }
@@ -1441,6 +1490,7 @@ function addScore(nearMiss, how) {
     /* 게이지: 피하기는 조금, 패링은 그보다 조금 더 (많이 날아오는 후반엔 더 줄어듦) */
     let f = how === 'parry' ? 1.6 : nearMiss ? 0.8 : 0.4;
     if (!how && !nearMiss && hasP('heupgi')) f = 0;
+    if (how === 'clone') f = 0;
     if (how === 'parry' && hasP('heupgi')) f *= 2;
     if (f) gaugeAdd(f);
   }
@@ -2582,7 +2632,16 @@ function draw(now) {
     for (const gh of ghosts) soldier(gh.x, gh.y, gh.ang, gh.walk, 1, Math.min(1, Math.max(0, gh.a)) * 0.55, hex(AFX[skinIdx].ghost));
     flush(ctx);
     auraBack(ctx, P.x, P.y, sk, now, 1);
-    if (decoy) { soldier(decoy.x, decoy.y, decoy.ang, decoy.walk, 0, 0.45 + 0.15 * Math.sin(clock * 10), hex('#bfe6ff')); flush(ctx); }
+    if (decoy) {
+      const fade = Math.min(1, decoy.t * 2);
+      soldier(decoy.x, decoy.y, decoy.ang, decoy.walk, 0, (0.55 + 0.12 * Math.sin(clock * 10)) * fade, hex('#bfe6ff')); flush(ctx);
+      if (decoy.fx > 0) {
+        /* 분신의 검격 */
+        const k = 1 - decoy.fx / 0.16, a0 = Math.atan2((decoy.ty - decoy.y) * SE, decoy.tx - decoy.x), cx = decoy.x, cy = sy(decoy.y, 1.2 * G.R), rr = 4.5 * U;
+        ctx.strokeStyle = 'rgba(200,236,255,' + (0.9 * (1 - k)).toFixed(2) + ')'; ctx.lineWidth = 1.4 * U; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.arc(cx, cy, rr, a0 - 1.1 + k * 0.4, a0 + 1.1 * k); ctx.stroke();
+      }
+    }
     if (phaseT > 0) {
       /* 무영신법: 반투명한 몸 + 흔들리는 잔영 */
       ctx.globalAlpha = 0.35 + 0.1 * Math.sin(clock * 20); drawHero(ctx, P.x, P.y, P.ang, P.walk, P.run); ctx.globalAlpha = 1;
