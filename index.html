@@ -1264,7 +1264,7 @@ function moveVec() {
    수련치(판마다 점수 + 패링 수)가 쌓이면 정해진 순서대로 하나씩 열린다 */
 const BUILD = {
   roll: { kind: 'skill', name: '구르기', desc: '움직이는 방향으로 짧게 굴러서 빠르게 빠져나가요 (무적 없음)', cost: 0.3, tag: '게이지 적게' },
-  geumgang: { kind: 'passive', name: '금강불괴', desc: '최대 목숨 2개. 목숨이 깎이면 일정 시간마다 목숨을 채우는 영약이 떨어져요', minus: '게이지 차는 속도 -50%' },
+  geumgang: { kind: 'passive', name: '금강불괴', desc: '목숨 3개로 시작해요', minus: '패링을 할 수 없어요 (스킬은 써요)' },
   qinggong: { kind: 'skill', name: '경공', desc: '3초 동안 주변이 느려져요', cost: 1.0, tag: '게이지 많이' },
   hosin: { kind: 'passive', name: '호신강기', desc: '40초마다 보호막이 한 번 생겨요. 깨질 때 몸 근처 무기를 날려요', minus: '이동 속도 -10%' },
   chukji: { kind: 'skill', name: '축지법', desc: '움직이는 방향으로 짧게 순간이동', cost: 0.45, tag: '게이지 적게~중간' },
@@ -1319,7 +1319,7 @@ function hurt() {
     lives--; invulT = 1.5; clearNear(Math.min(W, GH) * 0.38);
     popLabel('목숨 -1', '#ff8a7a');
     sfx.hit(); shake = Math.max(shake, 12); buzz([50, 30, 50]);
-    if (hasP('geumgang') && !elixir && elixirT <= 0) elixirT = 45 + Math.random() * 15;
+    if (ELIXIR_ON && hasP('geumgang') && !elixir && elixirT <= 0) elixirT = 45 + Math.random() * 15;
     return false;
   }
   die(); return true;
@@ -1521,14 +1521,14 @@ function updateDecoy(dt) {
 function startBuild() {
   runS = eqS; runP = eqP;
   if (runP === 'simAn') runS = null;   /* 심안의 대가: 스킬을 쓸 수 없다 */
-  maxLives = 1 + (hasP('geumgang') ? 1 : 0); lives = maxLives;
+  maxLives = 1 + (hasP('geumgang') ? 2 : 0); lives = maxLives;
   shield = hasP('hosin') ? 1 : 0; hosinCd = 0; invulT = 0; elixir = null; elixirT = 0; decoy = null; rollT = 0; whirlFx = 0; phaseT = 0;
 }
 function updateBuild(dt) {
   invulT = Math.max(0, invulT - dt); whirlFx = Math.max(0, whirlFx - dt); phaseT = Math.max(0, phaseT - dt);
   if (decoy) updateDecoy(dt);
   if (hasP('hosin') && shield === 0) { hosinCd -= dt; if (hosinCd <= 0) { shield = 1; sfx.ready(); popLabel('호신강기 회복', '#9fe8ff'); } }
-  if (hasP('geumgang') && lives < maxLives) {
+  if (ELIXIR_ON && hasP('geumgang') && lives < maxLives) {
     if (!elixir) {
       elixirT -= dt;
       if (elixirT <= 0) {
@@ -1582,13 +1582,14 @@ let parryT = 0, parryCd = 0, parryFx = 0, parryCount = 0;
 const parryR = b => P.hr + (b ? b.r : 1.5 * U) + (hasP('simAn') ? 6.5 : hasP('gyeongsin') ? 3.3 : 4.5) * U;   /* 패링은 고수용: 범위는 좁게 */
 function gaugeAdd(n) {
   if (!runS || accelT > 0 || gauge >= gaugeCap()) return;
-  if (hasP('geumgang')) n *= 0.5;
   n *= Math.max(0.5, 1 - t / 360);
   gauge = Math.min(gaugeCap(), gauge + GAUGE_PER * n * (practice ? 6 : 1));
   if (gauge >= gaugeCap()) { sfx.ready(); popLabel(BUILD[runS].name + ' 준비', '#3fd0ff'); }
 }
+/* 영약은 없앰 (금강불괴가 목숨 3개로 바뀌면서) */
+const ELIXIR_ON = false;
 function parry() {
-  if (state !== 'play' || parryCd > 0) return;
+  if (state !== 'play' || parryCd > 0 || hasP('geumgang')) return;
   parryT = PARRY_WIN; parryHit = false; parryCd = parryCdMax = hasP('pacheon') ? 1.6 : PARRY_CD; parryFx = 0.22; sfx.swish();
   tryParry();
 }
@@ -3257,7 +3258,7 @@ function drawLives() {
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.font = '800 ' + Math.round(r * 1.5) + 'px "Noto Sans KR", sans-serif'; ctx.lineJoin = 'round';
   const tag = (txt, col) => { ctx.globalAlpha = 1; ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(25,18,8,0.75)'; ctx.strokeText(txt, x, y0); ctx.fillStyle = col; ctx.fillText(txt, x, y0); x += ctx.measureText(txt).width + 10; };
   /* 다음 영약까지 남은 시간 */
-  if (hasP('geumgang') && lives < maxLives) tag(elixir ? '영약 ' + Math.ceil(elixir.t) + '초 남음' : '영약 ' + Math.max(0, Math.ceil(elixirT)) + '초', '#c8ff7a');
+  if (ELIXIR_ON && hasP('geumgang') && lives < maxLives) tag(elixir ? '영약 ' + Math.ceil(elixir.t) + '초 남음' : '영약 ' + Math.max(0, Math.ceil(elixirT)) + '초', '#c8ff7a');
   if (hasP('hosin')) {
     ctx.globalAlpha = shield ? 1 : 0.35; ctx.strokeStyle = '#9fe8ff'; ctx.lineWidth = 2.5;
     ctx.beginPath(); ctx.arc(x + r * 0.9, y0, r * 0.9, 0, 7); ctx.stroke();
@@ -3282,12 +3283,13 @@ function drawControls(now, touch) {
       }
     }
     /* 패링 버튼 (크게) */
-    const br = db.r, bx = db.x, by = db.y, pready = parryCd <= 0;
+    const br = db.r, bx = db.x, by = db.y, noPar = hasP('geumgang') && state !== 'uiedit', pready = parryCd <= 0 && !noPar;
     glowCircle(bx, by, br, '#1e1a10', pready ? 0.42 : 0.28);
     if (parryFx > 0) glowCircle(bx, by, br * (1 + parryFx), '#bff2ff', parryFx * 2);
     ctx.strokeStyle = pready ? 'rgba(234,246,255,0.75)' : 'rgba(255,255,255,0.25)'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.stroke();
-    if (!pready) { ctx.strokeStyle = '#eaf6ff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(bx, by, br, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - parryCd / parryCdMax)); ctx.stroke(); }
+    if (noPar) { ctx.strokeStyle = 'rgba(255,120,100,0.7)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(bx - br * 0.6, by - br * 0.6); ctx.lineTo(bx + br * 0.6, by + br * 0.6); ctx.stroke(); }
+    else if (!pready) { ctx.strokeStyle = '#eaf6ff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(bx, by, br, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - parryCd / parryCdMax)); ctx.stroke(); }
     /* 칼 아이콘 */
     ctx.save(); ctx.translate(bx, by - (touch ? 0 : br * 0.12)); ctx.rotate(-Math.PI / 4); ctx.globalAlpha = pready ? 1 : 0.45;
     const s2 = br * 0.42; ctx.fillStyle = '#eaf6ff'; ctx.beginPath(); ctx.moveTo(0, -s2); ctx.lineTo(s2 * 0.16, s2 * 0.45); ctx.lineTo(-s2 * 0.16, s2 * 0.45); ctx.closePath(); ctx.fill();
