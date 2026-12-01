@@ -108,6 +108,8 @@ body[data-mode=touch] #pauseBtn::before{width:14px;height:15px;border-left-width
 .rn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rs{font-family:"Black Han Sans",sans-serif;font-weight:400}
 .rrow small{color:var(--quiet);text-align:right}
+.ttl{font-style:normal;font-size:.68em;font-weight:900;border:1.5px solid;border-radius:6px;padding:0 .3em;margin-right:.35em;vertical-align:.12em;letter-spacing:-.02em}
+.ttlbig{display:flex;align-items:baseline;justify-content:center;gap:.5em;margin-top:2px}.ttlbig b{font-size:clamp(16px,calc(5 * var(--vh, 1vh)),22px);font-weight:900;text-shadow:0 0 10px currentColor}.ttlbig small{color:var(--quiet);font-weight:700}
 .rrow.me{background:rgba(255,122,26,.35)!important;outline:2px solid var(--orange)}
 .rmsg{padding:18px;color:var(--quiet);font-weight:700}
 #nickIn{width:min(320px,100%);font:700 22px "Noto Sans KR",sans-serif;padding:10px 14px;border-radius:12px;border:2px solid rgba(255,255,255,.35);background:rgba(25,18,8,.6);color:var(--ink);text-align:center;user-select:text;-webkit-user-select:text;touch-action:manipulation}
@@ -150,6 +152,7 @@ body.rot #pauseBtn,body.rot #setBtn{top:12px;right:max(14px,env(safe-area-inset-
       <div class="sub">MASTER OF EVASION</div>
     </div>
     <div class="rank" id="tRank"><span class="badge" id="tBadge">경지 없음</span><div class="next" id="tNext"></div></div>
+    <div class="ttlbig hidden" id="tTitle"></div>
     <button class="big" id="startBtn">시작</button>
     <div class="hint" id="tHint"></div>
     <div class="row"><span id="tBest"></span><button class="ghost" id="buildBtn">빌드 · <span id="buildNow"></span></button><button class="ghost" id="rankBtn">랭킹</button><button class="ghost" id="practiceBtn">무기 연습</button><button class="ghost" id="skinBtn">스킨 · <span id="skinNow">기본</span></button></div>
@@ -194,6 +197,7 @@ body.rot #pauseBtn,body.rot #setBtn{top:12px;right:max(14px,env(safe-area-inset-
 <div class="ov hidden" id="rankOv">
   <div class="card">
     <div class="logo" style="font-size:clamp(28px,calc(8 * var(--vh, 1vh)),44px)">랭킹</div>
+    <div class="next" id="rankSeason"></div>
     <div class="rlist" id="rankList"></div>
     <div class="next" id="rankMe"></div>
     <div class="row"><button class="ghost" id="nickBtn">닉네임 정하기</button><button class="ghost" id="rankClose">닫기</button></div>
@@ -273,15 +277,23 @@ const SKINS = [
   { name: '현경의 기운', aura: '#c27bff', glow: 0.75, ring: true, flame: 2.2, trail: true, sparkle: true, dark: true },
   { name: '생사경의 기운', aura: '#ff4a3a', glow: 0.85, ring: true, flame: 2.6, trail: true, sparkle: true, dark: true }
 ];
-/* 기록 시즌: 올리면 모든 사람의 기록(최고 점수·시간·랭킹)이 '점수 없음'으로 초기화된다.
-   수련치와 해금한 스킬·패시브는 그대로 남는다 (예전 플레이어의 수련치는 초기화 전에 먼저 챙겨 둔다) */
-const SEASON = 2;
-if (store.get('season', 1) !== SEASON) {
+/* 기록 시즌: 매주 월요일 새벽 5시(한국 시간)에 새 시즌이 시작되고, 모든 사람의 기록(최고 점수·시간·랭킹)이
+   '점수 없음'으로 초기화된다. 수련치·해금한 스킬과 패시브·스킨(역대 최고 경지 기준)은 그대로 남는다.
+   시즌 2 = 2026-11-30(월) 05:00 KST 시작. 서버(cur_season)와 같은 계산 */
+const SEASON_T0 = Date.UTC(2026, 10, 29, 20, 0, 0), WEEK_MS = 604800000;
+const seasonNow = () => 2 + Math.floor((Date.now() - SEASON_T0) / WEEK_MS);
+const seasonEnd = s => SEASON_T0 + (s - 1) * WEEK_MS;
+let SEASON = seasonNow();
+function seasonCheck() {
+  const n = seasonNow(); if (store.get('season', 1) === n) return false;
   if (store.get('xp', null) === null && store.get('plays', 0)) store.set('xp', Math.round(store.get('best', 0) * 1.5));
+  store.set('topBest', Math.max(store.get('topBest', 0), store.get('best', 0)));
   store.set('best', 0); store.set('bestTime', 0); store.set('bestRun', 0); store.set('bestBuild', null);
-  store.set('myRank', 0); store.set('pending', false); store.set('rk', null); store.set('season', SEASON);
+  store.set('myRank', 0); store.set('pending', false); store.set('rk', null); store.set('season', n);
+  SEASON = n; return true;
 }
-let best = store.get('best', 0), bestTime = store.get('bestTime', 0), plays = store.get('plays', 0), muted = store.get('muted', false);
+seasonCheck();
+let best = store.get('best', 0), topBest = Math.max(store.get('topBest', 0), best), bestTime = store.get('bestTime', 0), plays = store.get('plays', 0), muted = store.get('muted', false);
 
 /* ---------- 티어 ---------- */
 const TIERS = [
@@ -386,7 +398,7 @@ function paintRank(badge, bar, next, s) {
 
 /* ---------- 소리·진동 ---------- */
 let skinIdx = store.get('skin', 0), trailGhosts = [], flameAcc = 0;
-const bestTier = () => plays ? LADDER[rankIdx(best)].tier : 0;
+const bestTier = () => plays ? LADDER[rankIdx(Math.max(best, topBest))].tier : 0;   /* 스킨·배경은 역대 최고 경지 */
 const skinOk = i => i <= bestTier();
 if (!skinOk(skinIdx)) skinIdx = 0;
 let ac = null, master = null, sfxBus = null, musBus = null, musFilter = null, noiseBuf = null;
@@ -441,29 +453,56 @@ function noise(d, v, type, f0, f1, at, q, bus) {
 }
 const SCALE = [0, 2, 4, 7, 9];
 let combo = 0, lastDodge = -9;
+/* ---------- 무협풍 효과음 (전부 즉석 합성) ----------
+   pluck: 가야금처럼 튕기는 현 / metal: 칼·쇠가 울리는 비배음 / drum: 북 / gong: 징 / wood: 목탁·딱따기 */
+function pluck(f, v, at) {
+  tone(f, 0.55, 'triangle', v, f * 0.995, at); tone(f * 2.01, 0.22, 'sine', v * 0.35, 0, at); tone(f * 3.02, 0.09, 'sine', v * 0.18, 0, at);
+  noise(0.03, v * 0.5, 'bandpass', f * 4, 0, at, 2);
+}
+function metal(f, d, v, at) {
+  /* 쇠는 배음이 정수배가 아니라서 '챙' 하고 울린다 */
+  [[1, 1], [2.76, 0.55], [5.4, 0.3], [8.93, 0.15]].forEach(([r, a]) => tone(f * r, d / Math.sqrt(r), 'sine', v * a, f * r * 0.997, at));
+}
+function drum(f, v, at, d) {
+  tone(f * 1.8, (d || 0.45), 'sine', v, f, at); tone(f * 2.9, 0.08, 'sine', v * 0.25, f * 1.6, at);
+  noise(0.09, v * 0.5, 'lowpass', 900, 150, at);
+}
+function gong(f, v, at) {
+  [[1, 1, 2.2], [1.52, 0.5, 1.8], [2.03, 0.45, 1.6], [2.94, 0.25, 1.1], [4.1, 0.12, 0.8]].forEach(([r, a, d]) => { tone(f * r, d, 'sine', v * a, f * r * 0.985, at); tone(f * r * 1.004, d, 'sine', v * a * 0.5, 0, at); });
+  noise(0.4, v * 0.25, 'bandpass', f * 6, f * 2, at, 1.5);
+}
+function wood(f, v, at) { tone(f, 0.07, 'sine', v, f * 0.8, at); noise(0.03, v * 0.6, 'bandpass', f * 2.2, 0, at, 4); }
 const sfx = {
   dodge: () => {
+    /* 피할 때마다 가야금 5음계가 한 칸씩 올라간다 (연속으로 피하면 가락이 된다) */
     const now = performance.now() / 1000; combo = now - lastDodge < 1.6 ? combo + 1 : 0; lastDodge = now;
-    const k = Math.min(combo, 14), f = 523.25 * Math.pow(2, (SCALE[k % 5] + 12 * Math.floor(k / 5)) / 12);
-    tone(f, 0.16, 'sine', 0.07); tone(f * 2, 0.08, 'triangle', 0.025);
+    const k = Math.min(combo, 14), f = 293.66 * Math.pow(2, (SCALE[k % 5] + 12 * Math.floor(k / 5)) / 12);
+    pluck(f, 0.07);
   },
-  near: () => { tone(1568, 0.18, 'sine', 0.05); tone(2093, 0.22, 'sine', 0.04, 0, 0.04); noise(0.18, 0.05, 'highpass', 3000, 7000); },
-  accel: () => { tone(180, 0.9, 'sine', 0.16, 55); noise(0.7, 0.08, 'lowpass', 1600, 200); tone(720, 0.5, 'sine', 0.03, 180); },
-  accelEnd: () => { tone(70, 0.4, 'sine', 0.08, 200); noise(0.35, 0.04, 'bandpass', 400, 2500, 0, 2); },
-  ready: () => { tone(1046, 0.16, 'triangle', 0.05); tone(1568, 0.26, 'triangle', 0.05, 0, 0.08); },
-  boom: () => { noise(0.45, 0.22, 'lowpass', 1200, 120); tone(110, 0.35, 'sine', 0.18, 38); },
-  thud: () => { noise(0.22, 0.16, 'lowpass', 700, 90); tone(85, 0.22, 'sine', 0.14, 40); },
-  thunk: () => { noise(0.07, 0.09, 'bandpass', 2200, 1200); },
-  swish: () => { noise(0.2, 0.12, 'bandpass', 3200, 800); },
-  clang: () => { tone(1750, 0.28, 'square', 0.035, 900); tone(2650, 0.45, 'sine', 0.08, 2450); noise(0.06, 0.16, 'highpass', 4000, 3000); },
-  clash: () => { tone(2400, 0.18, 'triangle', 0.07, 1600); noise(0.08, 0.12, 'highpass', 5000, 3000); },
-  laser: () => { tone(1400, 0.28, 'sawtooth', 0.04, 260); noise(0.25, 0.06, 'bandpass', 2500, 800, 0, 3); },
-  launch: () => noise(0.5, 0.05, 'bandpass', 500, 2400, 0, 1.5),
-  hit: () => { noise(0.8, 0.3, 'lowpass', 2000, 80); tone(160, 0.7, 'sawtooth', 0.08, 35); tone(55, 0.8, 'sine', 0.2, 30); },
-  up: () => { [523, 659, 784, 1046, 1318].forEach((f, i) => { tone(f, 0.3, 'triangle', 0.06, 0, i * 0.075); tone(f * 2, 0.15, 'sine', 0.02, 0, i * 0.075); }); noise(0.5, 0.03, 'highpass', 5000, 9000, 0.3); },
-  small: () => { tone(784, 0.16, 'triangle', 0.05); tone(1046, 0.22, 'triangle', 0.05, 0, 0.08); },
-  start: () => { noise(0.35, 0.05, 'bandpass', 300, 3000, 0, 1.2); tone(523, 0.2, 'triangle', 0.05, 0, 0.12); tone(784, 0.3, 'triangle', 0.05, 0, 0.2); },
-  click: () => tone(1200, 0.04, 'square', 0.02)
+  near: () => { noise(0.28, 0.07, 'bandpass', 900, 3800, 0, 3); pluck(1174.7, 0.05, 0.02); },
+  accel: () => { noise(0.8, 0.1, 'bandpass', 300, 2600, 0, 1.4); drum(70, 0.2); tone(587, 0.6, 'sine', 0.025, 880, 0.1); },
+  accelEnd: () => { noise(0.4, 0.05, 'bandpass', 2000, 300, 0, 1.4); },
+  ready: () => { metal(1318, 0.9, 0.035); metal(1760, 1.0, 0.035, 0.1); },
+  boom: () => { drum(48, 0.24, 0, 0.6); noise(0.5, 0.2, 'lowpass', 1400, 100); noise(0.25, 0.05, 'highpass', 3000, 1500, 0.04); },
+  thud: () => { drum(60, 0.18, 0, 0.3); noise(0.16, 0.1, 'bandpass', 500, 160, 0, 1.2); },
+  thunk: () => { wood(420, 0.08); noise(0.05, 0.05, 'highpass', 3000, 0, 0.01); },
+  swish: () => { noise(0.17, 0.13, 'bandpass', 5200, 700, 0, 2.2); },
+  clang: () => {
+    /* 패링: 칼끼리 부딪히는 '챙!' */
+    noise(0.03, 0.22, 'highpass', 2500, 0, 0, 0.7); metal(1180 + Math.random() * 120, 0.9, 0.075); tone(3100, 0.12, 'square', 0.012, 2700);
+  },
+  clash: () => { noise(0.025, 0.14, 'highpass', 3500); metal(1650 + Math.random() * 200, 0.45, 0.05); },
+  laser: () => { for (let i = 0; i < 5; i++) metal(2200 + Math.random() * 600, 0.12, 0.018, i * 0.035); noise(0.25, 0.05, 'bandpass', 2500, 800, 0, 3); },
+  launch: () => noise(0.3, 0.06, 'bandpass', 700, 3600, 0, 2),
+  hit: () => { drum(52, 0.28, 0, 0.8); noise(0.6, 0.22, 'lowpass', 1800, 90); metal(620, 0.5, 0.04, 0.02); noise(0.12, 0.08, 'bandpass', 4000, 1200, 0, 2); },
+  up: () => {
+    /* 경지 상승: 북 두 번 + 징 + 가야금 가락 */
+    drum(70, 0.2); drum(70, 0.2, 0.16); gong(196, 0.07, 0.3);
+    [587.3, 659.3, 784, 880, 1174.7].forEach((f, i) => pluck(f, 0.05, 0.35 + i * 0.08));
+  },
+  small: () => { pluck(784, 0.05); pluck(1174.7, 0.05, 0.09); },
+  start: () => { drum(66, 0.2); drum(66, 0.18, 0.22); drum(82, 0.22, 0.44, 0.6); noise(0.3, 0.04, 'bandpass', 2500, 600, 0.45, 2); },
+  click: () => wood(900, 0.035)
 };
 /* ---------- 배경 음악: 처음 화면은 title, 게임 중에는 battle(끊김 없이 반복) ----------
    긴 곡이라 통째로 메모리에 풀지 않고 audio 요소로 흘려 재생하고, 소리 크기·먹먹함은 WebAudio로 조절한다 */
@@ -1827,7 +1866,12 @@ function showResult() {
     return;
   }
   if (tut || !store.get('tutDone', false)) store.set('tutDone', true); tut = null;
+  if (seasonCheck()) {
+    /* 판 도중에 새 시즌이 시작됐다 */
+    best = 0; bestTime = 0; bestRun = 0; myRank = 0; rk = { season: SEASON, best: 0, run: 0, s: null, p: null }; store.set('rk', rk);
+  }
   const prevBest = best, isNew = score > best;
+  if (score > topBest) { topBest = score; store.set('topBest', topBest); }
   plays++;
   if (isNew) { best = score; bestRun = +t.toFixed(1); store.set('bestRun', bestRun); store.set('bestBuild', { s: runS, p: runP }); }
   const rkNew = score > rk.best;
@@ -1907,8 +1951,10 @@ function paintTitle() {
   $('skinNow').textContent = SKINS[skinIdx].name;
   $('buildNow').textContent = buildLabel();
   const r = LADDER[rankIdx(best)];
-  if (plays) setBadge($('tBadge'), r.tier, '최고 경지 · ' + rankName(best), r.color); else setBadge($('tBadge'), null, '경지 없음', '#e3d6bb');
-  $('tNext').textContent = best > 0 ? '최고 기록 ' + best + '점 · ' + bestTime.toFixed(1) + '초' : plays ? '최고 기록 없음 · 새 시즌' : '피한 공격 수로 이번 판 경지가 정해져요';
+  if (seasonCheck()) { best = 0; bestTime = 0; bestRun = 0; myRank = 0; rk = { season: SEASON, best: 0, run: 0, s: null, p: null }; store.set('rk', rk); }
+  if (best > 0) setBadge($('tBadge'), r.tier, '시즌 ' + SEASON + ' 최고 · ' + rankName(best), r.color); else setBadge($('tBadge'), null, plays ? '시즌 ' + SEASON + ' · 경지 없음' : '경지 없음', '#e3d6bb');
+  $('tNext').textContent = best > 0 ? '이번 시즌 최고 ' + best + '점 · ' + bestTime.toFixed(1) + '초' : plays ? '이번 시즌 기록 없음 · ' + seasonLeft() : '피한 공격 수로 이번 판 경지가 정해져요';
+  paintMyTitle();
   $('tBest').textContent = plays ? '지금까지 ' + plays + '판' : '';
   hints();
 }
@@ -1950,8 +1996,44 @@ async function sbRpc(fn, body) {
   if (!r.ok) throw new Error(r.status + ' ' + await r.text());
   return r.json();
 }
+/* 시즌이 끝나기까지 남은 시간 */
+function seasonLeft() {
+  const ms = Math.max(0, seasonEnd(SEASON) - Date.now()), d = Math.floor(ms / 86400000), h = Math.floor(ms / 3600000) % 24, m = Math.floor(ms / 60000) % 60;
+  return '초기화까지 ' + (d ? d + '일 ' + h + '시간' : h ? h + '시간 ' + m + '분' : m + '분');
+}
+/* 칭호: 지난 시즌 1위 = 천하제일, 2~10위 = 무림10대고수 */
+let titles = {}, titlesAt = 0;
+const TITLE_COL = { '천하제일': '#ffd45a', '무림10대고수': '#d6a8ff' };
+async function loadTitles() {
+  if (!rankOn() || Date.now() - titlesAt < 60000) return titles;
+  try {
+    const r = await fetch(RANK_URL + '/rest/v1/season_titles?season=eq.' + (SEASON - 1) + '&select=name,rnk,title', { headers: sbHeaders() });
+    if (r.ok) { const m = {}; for (const t of await r.json()) m[t.name] = t; titles = m; titlesAt = Date.now(); store.set('titles', { s: SEASON, m }); }
+  } catch (e) {}
+  return titles;
+}
+{ const c = store.get('titles', null); if (c && c.s === SEASON) titles = c.m; }
+function titleTag(name) {
+  const t = titles[name]; if (!t) return null;
+  const e = document.createElement('em'); e.className = 'ttl'; e.textContent = t.title; e.style.color = TITLE_COL[t.title] || '#fff'; e.style.borderColor = TITLE_COL[t.title] || '#fff';
+  return e;
+}
+function paintMyTitle() {
+  const el = $('tTitle'); if (!el) return;
+  const t = nick && titles[nick]; el.innerHTML = '';
+  if (!t) { el.classList.add('hidden'); return; }
+  el.classList.remove('hidden');
+  const b = document.createElement('b'); b.textContent = t.title; b.style.color = TITLE_COL[t.title];
+  const sm = document.createElement('small'); sm.textContent = '지난 시즌 ' + t.rnk + '위';
+  el.append(b, sm);
+}
 async function sbTop() {
-  /* 빌드 칸(best_skill, best_passive)이 서버에 아직 없으면 예전 방식으로 다시 불러온다 */
+  const sel = 'name,best,best_time,best_skill,best_passive';
+  try {
+    const r = await fetch(RANK_URL + '/rest/v1/season_ranking?season=eq.' + SEASON + '&order=best.desc,best_time.asc&limit=50&select=' + sel, { headers: sbHeaders() });
+    if (r.ok) return r.json();
+  } catch (e) {}
+  /* 서버에 시즌 표가 아직 없으면 예전 방식으로 */
   const base = RANK_URL.replace(/\/$/, '') + '/rest/v1/players?best=gt.0&order=best.desc,best_time.asc&limit=50&select=';
   let r = await fetch(base + 'name,best,best_time,best_skill,best_passive', { headers: sbHeaders() });
   if (!r.ok) r = await fetch(base + 'name,best,best_time', { headers: sbHeaders() });
@@ -2014,7 +2096,7 @@ function rankRow(i, name, sc, tm, me, sk, ps) {
   const no = document.createElement('b'); no.textContent = i;
   const im = document.createElement('img'); im.src = emblemURL(LADDER[rankIdx(sc)].tier); im.alt = '';
   const nm = document.createElement('span'); nm.className = 'rn';
-  const nt = document.createElement('span'); nt.textContent = name; nm.append(nt);
+  const nt = document.createElement('span'); nt.textContent = name; const tg = titleTag(name); if (tg) nt.prepend(tg); nm.append(nt);
   /* 그 기록을 낸 판의 빌드 */
   const bs = [sk && BUILD[sk] ? BUILD[sk].name : '', ps && BUILD[ps] ? BUILD[ps].name : ''].filter(Boolean);
   if (bs.length) { const bl = document.createElement('i'); bl.className = 'rbuild'; bl.textContent = bs.join(' · '); nm.append(bl); }
@@ -2027,6 +2109,8 @@ async function loadRanks() {
   $('nickBtn').textContent = nick ? '이름 바꾸기' : '랭킹 이름 정하기';
   if (!rankOn()) { list.innerHTML = '<div class="rmsg">랭킹 서버 연결을 준비하고 있어요</div>'; return; }
   list.innerHTML = '<div class="rmsg">불러오는 중…</div>';
+  $('rankSeason').textContent = '시즌 ' + SEASON + ' · 매주 월요일 새벽 5시 ' + seasonLeft() + ' · 1위 천하제일, 2~10위 무림10대고수';
+  await loadTitles(); paintMyTitle();
   if (nick && store.get('pending', false)) await submitBest();
   try {
     const rows = await sbTop(); list.innerHTML = '';
@@ -3080,6 +3164,9 @@ if (document.fonts) document.fonts.ready.then(fitSoon);
 document.body.dataset.mode = mode;
 stageIdx = clamp(bestTier(), 0, STAGES.length - 1);
 resize(); paintTitle();
+loadTitles().then(() => { if (state === 'title') paintMyTitle(); });
+/* 켜 둔 채로 월요일 5시가 지나도 처음 화면이 새 시즌으로 바뀌게 */
+setInterval(() => { if (state === 'title' && seasonNow() !== SEASON) paintTitle(); }, 30000);
 requestAnimationFrame(frame);
 }
 </script>
