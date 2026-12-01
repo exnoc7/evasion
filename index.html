@@ -1214,11 +1214,11 @@ const BUILD = {
   qinggong: { kind: 'skill', name: '경공', desc: '3초 동안 주변이 느려져요', cost: 1.0, tag: '게이지 많이' },
   hosin: { kind: 'passive', name: '호신강기', desc: '40초마다 보호막이 한 번 생겨요. 깨질 때 몸 근처 무기를 날려요', minus: '이동 속도 -10%' },
   chukji: { kind: 'skill', name: '축지법', desc: '움직이는 방향으로 짧게 순간이동', cost: 0.45, tag: '게이지 적게~중간' },
-  gyeongsin: { kind: 'passive', name: '경신술', desc: '이동 속도 +12%', minus: '패링 범위가 조금 좁아져요' },
+  gyeongsin: { kind: 'passive', name: '경신술', desc: '이동 속도 +12%, 피할 때 차는 게이지 +50%', minus: '패링 범위가 조금 좁아져요' },
   clone: { kind: 'skill', name: '분신술', desc: '3초 동안 분신이 곁을 지키며 다가오는 무기를 대신 쳐내요', cost: 1.0, tag: '게이지 많이' },
   simAn: { kind: 'passive', name: '심안', desc: '아슬·패링 범위가 넓어져요', minus: '날아오는 무기 속도 +20%' },
   muyeong: { kind: 'skill', name: '무영신법', desc: '몸이 그림자처럼 흐려져 1.5초 동안 무적', cost: 2.0, tag: '게이지 매우 많이' },
-  whirl: { kind: 'skill', name: '회선검', desc: '주변의 쇠 무기를 한꺼번에 튕겨내요', cost: 1.4, tag: '게이지 아주 많이' },
+  whirl: { kind: 'skill', name: '회선검', desc: '원 안의 모든 공격을 한꺼번에 쳐내요 (떨어지는 것·검기·사슬추까지)', cost: 0.7, tag: '게이지 조금 많이' },
   heupgi: { kind: 'passive', name: '흡기', desc: '패링 성공 시 게이지 2배', minus: '그냥 피하기로는 게이지가 안 차요' },
   pacheon: { kind: 'passive', name: '파천', desc: '모든 공격을 패링해요 — 검기·자객·사슬추, 떨어지는 것은 닿기 직전에', minus: '헛친 패링 재사용 1초 → 1.6초' },
   geumjong: { kind: 'passive', name: '금종조', desc: '떨어지는 돌·화살비에 맞아도 다치지 않아요 (대신 점수도 없음)', minus: '날아오는 무기 속도 +25%' }
@@ -1278,9 +1278,28 @@ function useSkill() {
     phaseT = 1.5; invulT = Math.max(invulT, 1.5); sfx.accel(); burst(P.x, P.y, HB(), '#e8f4ff', 12, 0.6);
     popLabel('무영신법!', '#e8f4ff');
   } else if (runS === 'whirl') {
-    let hit = 0; const R = parryR(null) * 2.4;
-    for (const b of bolts) if (b.fly && parOK(b) && !b.ref && !b.dead && Math.hypot(b.x - P.x, b.y - P.y) < R) { reflectBolt(b); hit++; if (b.grp) { b.grp.parry = true; scoreOnce(b.grp, true); } else addScore(true, 'parry'); }
-    for (const m of missiles) if (m.fly && (m.bido || hasP('pacheon')) && !m.ref && !m.dead && Math.hypot(m.x - P.x, m.y - P.y) < R) { m.ref = true; m.a = Math.atan2(m.y - P.y, m.x - P.x); m.v *= 1.4; m.life = 1.6; hit++; addScore(true, 'parry'); }
+    /* 회선검: 원 안의 모든 공격을 쳐낸다 — 날아오는 것, 검기, 자객, 떨어지는 것, 폭탄, 사슬추까지 */
+    let hit = 0; const R = WHIRL_R(), sc = g => { if (g) { g.parry = true; scoreOnce(g, true); } else addScore(true, 'parry'); };
+    for (const b of bolts) {
+      if (b.ref || b.dead) continue;
+      let q = Math.hypot(b.x - P.x, b.y - P.y);
+      if (b.kind === 'wave') { const rx = P.x - b.x, ry = P.y - b.y; q = Math.max(Math.abs(rx * b.dx + ry * b.dy), Math.abs(rx * b.dy - ry * b.dx) - b.hw); }
+      if (q > R) continue;
+      if (!b.fly) { b.dead = true; b.passed = true; burst(b.x, b.y, HB(), '#bff2ff', 6, 0.4); }
+      else hitBolt(b);
+      hit++; sc(b.grp);
+    }
+    for (const m of missiles) if (!m.ref && !m.dead && Math.hypot(m.x - P.x, m.y - P.y) < R) { m.ref = true; m.fly = true; m.a = Math.atan2(m.y - P.y, m.x - P.x); m.v *= 1.4; m.life = 1.6; hit++; sc(m.grp); }
+    for (const k of blasts) if (!k.done && Math.hypot(k.x - P.x, k.y - P.y) < R + k.R * 0.5) { k.done = true; k.boom = 0.2; k.smash = true; hit++; burst(k.x, k.y, 2 * G.R, k.rock ? '#b8b2a6' : k.arrows ? '#c9a878' : '#ffb020', 12, 0.8); sc(k.grp); }
+    for (const k of bombs) if (k.aimed && !k.dead && Math.hypot(k.tx - P.x, k.ty - P.y) < R + 6 * U) { k.dead = true; hit++; burst(k.tx, k.ty, 0.4 * G.R, '#ffb020', 10, 0.6); addScore(true, 'parry'); }
+    for (const sw of sweeps) {
+      if (sw.over) continue;
+      const rx = P.x - sw.px, ry = P.y - sw.py, along = rx * Math.cos(sw.a) + ry * Math.sin(sw.a), pd = Math.abs(-rx * Math.sin(sw.a) + ry * Math.cos(sw.a));
+      const bx = sw.px + Math.cos(sw.a) * (sw.len || 0), by = sw.py + Math.sin(sw.a) * (sw.len || 0);
+      /* 휘두르는 중이면 사슬이 원에 걸릴 때, 예고 중이면 쇠추 자리가 원 안일 때 */
+      if (sw.wt >= sw.warn ? (along < 0 || along > (sw.len || 1e9) + 2.8 * U || pd > R) : Math.hypot(bx - P.x, by - P.y) > R) continue;
+      sw.over = true; hit++; burst(bx, by, HB(), '#bff2ff', 14, 0.7); addScore(true, 'parry');
+    }
     whirlFx = 0.45; parryCount += hit; sfx.clang(); shake = Math.max(shake, 6);
     popLabel('회선검' + (hit ? ' ×' + hit : '') + '!', '#7fe3ff');
   }
@@ -1387,6 +1406,15 @@ function parry() {
   parryT = PARRY_WIN; parryCd = parryCdMax = hasP('pacheon') ? 1.6 : PARRY_CD; parryFx = 0.22; sfx.swish();
   tryParry();
 }
+/* 사람(자객 등)은 패링하면 튕겨 나가지 않고 연기로 사라진다 */
+const HUMAN = { assassin: true };
+function vanishBolt(b) {
+  b.dead = true; b.passed = true;
+  burst(b.x, b.y, HB(), '#6d6a72', 16, 0.9); burst(b.x, b.y, 0.5 * G.R, '#3a3740', 10, 0.7); burst(b.x, b.y, HB(), '#bff2ff', 5, 0.4);
+  texts.push({ x: b.x, y: sy(b.y, 2 * G.R), s: '퇴각!', t: 0, c: '#d8d2e0', big: false, rise: true, world: true });
+}
+const hitBolt = b => HUMAN[b.kind] ? vanishBolt(b) : reflectBolt(b);
+const WHIRL_R = () => parryR(null) * 2.4;
 function reflectBolt(b) {
   const ax = b.x - P.x, ay = b.y - P.y, l = Math.hypot(ax, ay) || 1;
   /* 날아오던 반대 방향과 플레이어에서 멀어지는 방향을 섞어서 되돌려 보낸다 */
@@ -1402,7 +1430,7 @@ function tryParry() {
       const rx = P.x - b.x, ry = P.y - b.y, along = Math.abs(rx * b.dx + ry * b.dy), lat = Math.abs(rx * b.dy - ry * b.dx);
       if (along > parryR(b) || lat > b.hw + parryR(b) * 0.5) continue;
     } else if (Math.hypot(b.x - P.x, b.y - P.y) > parryR(b)) continue;
-    reflectBolt(b); hit++;
+    hitBolt(b); hit++;
     if (b.grp) { b.grp.parry = true; scoreOnce(b.grp, true); } else addScore(true, 'parry');
   }
   for (const m of missiles) {
@@ -1500,6 +1528,7 @@ function addScore(nearMiss, how) {
     let f = how === 'parry' ? 1.6 : nearMiss ? 0.8 : 0.4;
     if (!how && !nearMiss && hasP('heupgi')) f = 0;
     if (how === 'clone') f = 0;
+    if (how !== 'parry' && hasP('gyeongsin')) f *= 1.5;
     if (how === 'parry' && hasP('heupgi')) f *= 2;
     if (f) gaugeAdd(f);
   }
@@ -2668,8 +2697,23 @@ function draw(now) {
       ctx.beginPath(); ctx.ellipse(P.x, yy, rr, rr * 1.25, 0, 0, Math.PI * 2); ctx.stroke();
       glowCircle(P.x, yy, rr * 1.1, '#9fe8ff', 0.08);
     }
+    if (runS === 'whirl' && state === 'play' && whirlFx <= 0) {
+      /* 회선검 범위를 늘 바닥에 흐리게 보여주고, 게이지가 차면 또렷하게 */
+      const ready = gauge >= gaugeCap(), R = WHIRL_R();
+      ctx.save(); ctx.translate(P.x, sy(P.y, 0)); ctx.scale(1, SE);
+      ctx.setLineDash([2.2 * U, 1.6 * U]); ctx.lineDashOffset = -clock * 12 * U;
+      ctx.strokeStyle = ready ? 'rgba(150,230,255,' + (0.55 + 0.2 * Math.sin(clock * 6)).toFixed(3) + ')' : 'rgba(150,230,255,0.16)';
+      ctx.lineWidth = ready ? 2.5 : 1.5; ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+      if (ready) { ctx.fillStyle = 'rgba(150,230,255,0.06)'; ctx.fill(); }
+      ctx.restore();
+    }
     if (whirlFx > 0) {
-      const k = 1 - whirlFx / 0.45, rr = parryR(null) * 2.4 * (0.4 + 0.6 * k);
+      const k = 1 - whirlFx / 0.45, R = WHIRL_R(), rr = R * (0.85 + 0.15 * k);
+      ctx.save(); ctx.translate(P.x, sy(P.y, 0)); ctx.scale(1, SE);
+      /* 실제로 쳐낸 범위: 바닥에 꽉 찬 원 + 테두리 */
+      ctx.fillStyle = 'rgba(160,235,255,' + (0.22 * (1 - k)).toFixed(3) + ')'; ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(230,250,255,' + (0.95 * (1 - k)).toFixed(3) + ')'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
       ctx.save(); ctx.translate(P.x, sy(P.y, G.R)); ctx.scale(1, SE);
       ctx.strokeStyle = 'rgba(220,248,255,' + (0.8 * (1 - k)).toFixed(3) + ')'; ctx.lineWidth = 6 * (1 - k) + 1;
       ctx.beginPath(); ctx.arc(0, 0, rr, clock * 20, clock * 20 + Math.PI * 1.6); ctx.stroke(); ctx.beginPath(); ctx.arc(0, 0, rr * 0.8, clock * -16, clock * -16 + Math.PI * 1.3); ctx.stroke();
