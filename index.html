@@ -366,6 +366,16 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem('evasion.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem('evasion.' + k, JSON.stringify(v)); } catch (e) {} try { if (window.__cloudDirty) window.__cloudDirty(k); } catch (e) {} }
 };
+/* ---------- 전체 초기화 (Google 로그인 정식 시작, 2026-12-01) ----------
+   이 기기의 모든 진행 기록(내공·해금·외형·기록·닉네임·로그인)을 한 번 지운다. 화질·소리·화면 배치·튜토리얼만 남긴다 */
+const WIPE_ID = 1;
+if (store.get('wipeId', 0) !== WIPE_ID) {
+  const keep = new Set(['gq', 'gqAuto', 'ui', 'sfxVol', 'musVol', 'muted', 'tutDone']);
+  const ks = [];
+  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('evasion.') && !keep.has(k.slice(8))) ks.push(k); } } catch (e) {}
+  ks.forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+  store.set('wipeId', WIPE_ID); store.set('resetId', 3);
+}
 /* ---------- 그래픽 품질: 사양이 낮으면 자동으로 해상도와 효과를 줄인다 ----------
    0 높음(최대 2배 해상도) · 1 보통(1.5배) · 2 낮음(1배, 효과 줄임) · 3 최저(0.75배) */
 let gqMode = store.get('gq', 'auto');            /* 'auto' | 0 | 1 | 2 | 3 */
@@ -2823,6 +2833,7 @@ async function saveNick() {
   if (res === 'taken') return bad('이미 다른 사람이 쓰는 이름이에요');
   if (res !== 'ok') return bad(res === 'bad' ? '이름은 2~8글자로 정해 주세요' : '서버에 연결하지 못했어요. 잠시 뒤 다시 해 주세요');
   nick = v; store.set('nick', nick); closeNick(); sfx.click(); syncSettings();
+  submitXp();
   if (rk.best > 0) { store.set('pending', true); await submitBest(); }
   if (nickThen && state === 'result') resultRank(false);
   if (!$('rankOv').classList.contains('hidden')) loadRanks();
@@ -4040,7 +4051,7 @@ stageIdx = clamp(bestTier(), 0, STAGES.length - 1);
 /* ---------- 계정: 아이디·비밀번호로 로그인하고, 진행 상황을 서버에 저장 ----------
    Supabase Auth를 쓰되 이메일 대신 '아이디@evasion.game'을 내부 주소로 쓴다 (이메일 확인은 서버 설정에서 꺼야 함).
    진행 상황 = localStorage의 evasion.* 값들 (기기마다 다른 화면·화질 설정과 로그인 정보는 빼고) */
-const SYNC_SKIP = new Set(['auth', 'guestOk', 'gq', 'gqAuto', 'ui', 'sfxVol', 'musVol', 'titles', 'pending']);
+const SYNC_SKIP = new Set(['auth', 'guestOk', 'wipeId', 'gq', 'gqAuto', 'ui', 'sfxVol', 'musVol', 'titles', 'pending']);
 let auth = store.get('auth', null);   /* { id, uid, at, rt, exp } */
 let cloudT = 0, cloudBusy = false;
 const authURL = p => RANK_URL.replace(/\/$/, '') + p;
