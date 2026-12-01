@@ -1523,7 +1523,7 @@ function accDraw(c, id, x, y, ang, walk, phase, t) {
 /* ---------- 손에 든 무기: 내공으로 바꾸는 외형. 튕겨낼 때 날아오는 쪽으로 휘두른다 ---------- */
 const WEPS = [
   { id: 'dagger', name: '단검', yr: 0, L: 0.5 }, { id: 'jian', name: '장검', yr: 3, L: 1.15 }, { id: 'dao', name: '환도', yr: 8, L: 1.1 },
-  { id: 'fan', name: '쇠부채', yr: 12, L: 0.62 }, { id: 'qing', name: '청강검', yr: 35, L: 1.2 }, { id: 'shen', name: '현천신검', yr: 55, L: 1.25 }
+  { id: 'fan', name: '쇠부채', yr: 12, L: 0.62 }, { id: 'spear', name: '창', yr: 35, L: 1.75 }, { id: 'flying', name: '이기어검', yr: 55, L: 0.85 }
 ];
 let eqWep = store.get('eqWep', 'dagger');
 if (!WEPS.some(w => w.id === eqWep && cosOk(w))) eqWep = 'dagger';
@@ -1538,9 +1538,20 @@ function swingTarget() {
 }
 const easeO = t => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
 /* 휘두르는 중이면 팔 방향(월드 [x, 높이, y])과 칼 궤적 각도 범위 */
-function swingPose(sw, ang) {
+function swingPose(sw, ang, wid) {
   if (!sw) return null;
   const t = sw.t;
+  if (wid === 'spear' && !sw.full) {
+    /* 창: 휘두르지 않고 그 방향으로 찌른다 */
+    if (t > 0.34) return null;
+    const D = [Math.cos(sw.phi), -0.04, Math.sin(sw.phi)], ext = t < 0.08 ? easeO(t / 0.08) : 1 - easeO((t - 0.08) / 0.26);
+    return { D, a0: sw.phi, a1: sw.phi, tr: ext, ext, thrust: true };
+  }
+  if (wid === 'flying' && !sw.full) {
+    /* 이기어검: 손가락으로 가리키기만 하고, 떠 있는 검이 날아간다 */
+    if (t > 0.3) return null;
+    return { D: [Math.cos(sw.phi), 0.05, Math.sin(sw.phi)], a0: sw.phi, a1: sw.phi, tr: 0, point: true };
+  }
   if (sw.full) {
     if (t > 0.42) return null;
     const k = easeO(t / 0.3), a = sw.phi + sw.s * Math.PI * 2 * k;
@@ -1591,6 +1602,21 @@ function drawWep(c, id, hp, d) {
   c.strokeStyle = tier >= 1 ? hexA(aura, 0.7) : '#8a6a3a'; c.lineWidth = 1 * q;
   for (let i = 1; i < 4; i++) { c.beginPath(); c.moveTo(-i * 3.2 * q, -3 * q); c.lineTo(-i * 3.2 * q + 2 * q, 3 * q); c.stroke(); }
   c.fillStyle = id === 'shen' ? '#ffd45a' : '#b8913e'; c.beginPath(); c.arc(-14 * q, 0, 3 * q, 0, Math.PI * 2); c.fill();
+  if (id === 'spear') {
+    /* 창: 긴 나무 자루 + 창날 + 붉은 술. 손에서 뒤로도 조금 나온다 */
+    c.fillStyle = '#6b4a2b'; c.strokeStyle = OLc; c.lineWidth = 1.2 * q;
+    c.beginPath(); c.rect(-22 * q, -2.2 * q, Ls - 14 * q + 22 * q, 4.4 * q); c.fill(); c.stroke();
+    c.strokeStyle = tier >= 1 ? hexA(aura, 0.8) : '#8a6a3a'; c.lineWidth = 1 * q;
+    for (let i = 0; i < 4; i++) { const xx = Ls * 0.15 + i * 4 * q; c.beginPath(); c.moveTo(xx, -2.2 * q); c.lineTo(xx + 2 * q, 2.2 * q); c.stroke(); }
+    const hx0 = Ls - 16 * q, glowS = tier >= 2;
+    if (glowS) { c.fillStyle = hexA(aura, 0.3 + 0.1 * Math.sin(clock * 5)); c.beginPath(); c.ellipse(hx0 + 9 * q, 0, 16 * q, 9 * q, 0, 0, Math.PI * 2); c.fill(); }
+    c.fillStyle = dark ? '#2a2430' : '#dfe6ee'; c.strokeStyle = OLc; c.lineWidth = 1.4 * q;
+    c.beginPath(); c.moveTo(hx0, -4.5 * q); c.quadraticCurveTo(hx0 + 10 * q, -6 * q, Ls + 4 * q, 0); c.quadraticCurveTo(hx0 + 10 * q, 6 * q, hx0, 4.5 * q); c.closePath(); c.fill(); c.stroke();
+    if (tier >= 1) { c.strokeStyle = aura; c.lineWidth = 1 * q; c.stroke(); }
+    c.strokeStyle = tier >= 2 ? aura : '#c62828'; c.lineWidth = 2.2 * q;
+    for (let i = -1; i <= 1; i++) { c.beginPath(); c.moveTo(hx0 - 1 * q, 0); c.quadraticCurveTo(hx0 - 8 * q, (i * 5 + Math.sin(clock * 7 + i) * 2) * q, hx0 - 13 * q, (i * 7 + 6) * q); c.stroke(); }
+    c.restore(); return;
+  }
   if (id === 'fan') {
     const Rf = Ls;
     for (let i = -4; i <= 4; i++) { c.save(); c.rotate(i * 0.17); c.fillStyle = i % 2 ? '#24242c' : '#363644'; c.strokeStyle = tier >= 1 ? aura : OLc; c.lineWidth = 1.2 * q; c.beginPath(); c.moveTo(0, 0); c.lineTo(Rf * 0.92, -6 * q); c.lineTo(Rf, 0); c.lineTo(Rf * 0.92, 6 * q); c.closePath(); c.fill(); c.stroke(); c.restore(); }
@@ -1642,7 +1668,15 @@ function drawWep(c, id, hp, d) {
 }
 const WEP_TRAIL = { qing: '120,220,255', shen: '255,210,90' };
 function drawSwingTrail(c, id, sp, pose) {
-  if (!pose || pose.tr <= 0.02) return;
+  if (!pose || pose.tr <= 0.02 || pose.point) return;
+  if (pose.thrust) {
+    const R = G.R, L0 = (BP.upArm + BP.foreArm) * R, L1 = L0 + wepOf(id).L * R + pose.ext * 0.45 * R, D = pose.D;
+    const a = scr([sp[0] + D[0] * L0, sp[1] + D[1] * L0, sp[2] + D[2] * L0]), b = scr([sp[0] + D[0] * (L1 + 0.5 * R), sp[1] + D[1] * L1, sp[2] + D[2] * (L1 + 0.5 * R)]);
+    const au = SKINS[skinIdx] && skinIdx >= 2 ? SKINS[skinIdx].aura : '#aee6ff';
+    c.lineCap = 'round'; c.strokeStyle = hexA(au, 0.45 * pose.tr); c.lineWidth = 0.4 * R * pose.tr; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,' + (0.8 * pose.tr).toFixed(2) + ')'; c.lineWidth = 0.12 * R * pose.tr + 1; c.stroke();
+    return;
+  }
   const R = G.R, rad = (BP.upArm + BP.foreArm) * R + wepOf(id).L * R, a0 = pose.a0, a1 = pose.a1, n = 18, au = SKINS[skinIdx] && skinIdx >= 2 ? SKINS[skinIdx].aura : null;
   const col = WEP_TRAIL[id] || (au ? parseInt(au.slice(1, 3), 16) + ',' + parseInt(au.slice(3, 5), 16) + ',' + parseInt(au.slice(5, 7), 16) : '170,230,255');
   for (const [rr, lw, al] of [[rad * 0.82, 0.5, 0.5], [rad, 0.22, 0.85]]) {
@@ -1653,15 +1687,51 @@ function drawSwingTrail(c, id, sp, pose) {
   }
 }
 /* 캐릭터 + 장신구 + 무기를 한 번에 그린다 */
+/* 이기어검: 몸 주위를 도는 검 세 자루. 튕겨낼 때 가장 가까운 검이 그쪽으로 날아갔다 돌아온다 */
+function flyingSwords(x, y, sw, t) {
+  const R = G.R, out = [];
+  for (let i = 0; i < 3; i++) {
+    const th = t * 1.3 + i * Math.PI * 2 / 3, bob = Math.sin(t * 2.4 + i * 2) * 0.08 * R;
+    let p = [x + Math.cos(th) * 0.95 * R, 1.45 * R + bob, y + Math.sin(th) * 0.95 * R], d = [Math.cos(th) * 0.3, 0.92, Math.sin(th) * 0.3];
+    let trail = null;
+    if (sw) {
+      const k0 = sw.full || i === (sw.pick != null ? sw.pick : (sw.pick = flyPick(t - sw.t, sw.phi)));
+      if (k0) {
+        const tt = sw.t - (sw.full ? 0 : 0), go = tt < 0.12 ? easeO(tt / 0.12) : tt < 0.42 ? 1 - easeO((tt - 0.12) / 0.3) : 0;
+        if (go > 0) {
+          const ph = sw.full ? th + sw.s * Math.PI * 2 * easeO(Math.min(1, tt / 0.3)) : sw.phi, rr = sw.full ? WHIRL_R() : parryR(null) * 1.05;
+          const q = [x + Math.cos(ph) * rr, HB(), y + Math.sin(ph) * rr];
+          const np = [p[0] + (q[0] - p[0]) * go, p[1] + (q[1] - p[1]) * go, p[2] + (q[2] - p[2]) * go];
+          trail = [p, np]; p = np;
+          const dd = sw.full ? [-Math.sin(ph) * sw.s, 0, Math.cos(ph) * sw.s] : [Math.cos(ph), 0, Math.sin(ph)];
+          d = [d[0] + (dd[0] - d[0]) * go, d[1] + (dd[1] - d[1]) * go, d[2] + (dd[2] - d[2]) * go]; const l = Math.hypot(d[0], d[1], d[2]); d = [d[0] / l, d[1] / l, d[2] / l];
+        }
+      }
+    }
+    out.push({ p, d, trail });
+  }
+  return out;
+}
+function flyPick(t, phi) { let bi = 0, bd = 9; for (let i = 0; i < 3; i++) { const th = t * 1.3 + i * Math.PI * 2 / 3, dd = Math.abs(Math.atan2(Math.sin(th - phi), Math.cos(th - phi))); if (dd < bd) { bd = dd; bi = i; } } return bi; }
+function drawFlyTrail(c, tr) {
+  if (!tr) return; const a = scr(tr[0]), b = scr(tr[1]), au = SKINS[skinIdx] && skinIdx >= 2 ? SKINS[skinIdx].aura : '#aee6ff';
+  c.lineCap = 'round'; c.strokeStyle = hexA(au, 0.35); c.lineWidth = 0.25 * G.R; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke();
+}
+/* 캐릭터 + 장신구 + 무기를 한 번에 그린다 */
 function drawHeroGear(c, x, y, ang, walk, run, sw, acc, wid, t) {
-  const pose = swingPose(sw, ang), hp = handPos(x, y, ang, walk, run, pose && pose.D), d = pose ? pose.D : hp.d;
+  const pose = swingPose(sw, ang, wid), hp = handPos(x, y, ang, walk, run, pose && pose.D), d = pose ? pose.D : hp.d;
+  let wp = hp.p;
+  if (pose && pose.thrust) { const e = pose.ext * 0.45 * G.R; wp = [hp.p[0] + d[0] * e, hp.p[1] + d[1] * e, hp.p[2] + d[2] * e]; }
+  const flying = wid === 'flying', fs = flying ? flyingSwords(x, y, sw && (sw.t < 0.45) ? sw : null, t) : null;
   const front = !hp.idle && hp.p[2] + d[2] * wepOf(wid).L * G.R * 0.5 > y - 0.05 * G.R;
-  if (!front) drawWep(c, wid, hp.p, d);
+  if (flying) { for (const f of fs) if (f.p[2] < y) { drawFlyTrail(c, f.trail); drawWep(c, 'jian', f.p, f.d); } }
+  else if (!front) drawWep(c, wid, wp, d);
   accDraw(c, acc, x, y, ang, walk, 'back', t);
   armOvG = pose ? pose.D : null; drawHero(c, x, y, ang, walk, run); armOvG = null;
   accDraw(c, acc, x, y, ang, walk, 'front', t);
-  if (front) drawWep(c, wid, hp.p, d);
-  drawSwingTrail(c, wid, hp.s, pose);
+  if (flying) { for (const f of fs) if (f.p[2] >= y) { drawFlyTrail(c, f.trail); drawWep(c, 'jian', f.p, f.d); } }
+  else if (front) drawWep(c, wid, wp, d);
+  if (!flying) drawSwingTrail(c, wid, hp.s, pose);
 }
 let whirlFx = 0, rollGhostT = 0, phaseT = 0;
 /* 분신술: 분신이 곁을 따라다니며 다가오는 무기를 하나씩 쳐낸다 (0.22초마다 하나, 분신이 친 것은 게이지 없음) */
