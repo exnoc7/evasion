@@ -200,7 +200,10 @@ body.rot #pauseBtn,body.rot #setBtn{top:12px;right:max(14px,env(safe-area-inset-
 #tLogo{position:absolute;left:50%;top:max(6px,env(safe-area-inset-top));transform:translateX(-50%);text-align:center;pointer-events:none}
 #tLogo .logo{font-size:clamp(34px,calc(11 * var(--vh, 1vh)),64px)}
 #tLogo .sub{font-size:clamp(10px,calc(2.8 * var(--vh, 1vh)),13px)}
-#tHero{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:calc(60 * var(--vh, 1vh));height:calc(60 * var(--vh, 1vh));pointer-events:none}
+#tHero{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:calc(60 * var(--vh, 1vh));height:calc(60 * var(--vh, 1vh));pointer-events:auto;touch-action:none;cursor:grab}
+#tHero:active{cursor:grabbing}
+#tSpin{position:absolute;left:50%;top:calc(50% + 37 * var(--vh, 1vh));transform:translateX(-50%);color:rgba(251,248,241,.55);font-size:12px;font-weight:700;pointer-events:none;transition:opacity .6s;white-space:nowrap}
+#tSpin.gone{opacity:0}
 #tGear{position:absolute;left:50%;top:calc((50 * var(--vh, 1vh) + 24 * var(--vh, 1vh)) / var(--uiz, 1));transform:translateX(-50%);display:flex;align-items:center;gap:6px;font-size:clamp(12px,calc(3.6 * var(--vh, 1vh)),15px);font-weight:700;color:var(--ink);background:rgba(14,18,32,.72);padding:4px 12px 4px 5px;border-radius:999px;white-space:nowrap}
 .eqs{width:clamp(30px,calc(9.5 * var(--vh, 1vh)),40px);height:clamp(30px,calc(9.5 * var(--vh, 1vh)),40px);border-radius:10px;padding:3px;background:rgba(255,255,255,.08);border:1.5px solid rgba(232,193,90,.6);display:inline-flex;align-items:center;justify-content:center}
 .eqs svg{width:100%;height:100%}.eqs.empty{border-style:dashed;border-color:rgba(255,255,255,.25);background:transparent}
@@ -296,6 +299,7 @@ body.rot #pauseBtn,body.rot #setBtn{top:12px;right:max(14px,env(safe-area-inset-
   </div>
   <!-- 가운데: 제목 + 내 캐릭터 -->
   <div id="tLogo"><div class="logo">회피의 달인</div><div class="sub">MASTER OF EVASION</div></div>
+  <div id="tSpin">◀ 끌어서 돌려 보기 ▶</div>
   <canvas id="tHero" aria-hidden="true"></canvas>
   <div id="tGear"><button class="eqs" id="tEqS" aria-label="장착한 스킬"></button><button class="eqs" id="tEqP" aria-label="장착한 패시브"></button><span id="buildNow"></span><div id="tTip" class="hidden"></div></div>
   <!-- 오른쪽 위: 랭킹 · 설정 -->
@@ -2721,10 +2725,26 @@ function openCos() {
 function closeSkins() { cancelAnimationFrame(skinRAF); $('skinOv').classList.add('hidden'); paintTitle(); $('title').classList.remove('hidden'); }
 /* 처음 화면 가운데: 지금 낀 무기·장신구·기운 그대로 선 내 캐릭터. 3초마다 한 번씩 칼을 휘두른다 */
 let tHeroRAF = 0;
+/* 로비 캐릭터: 손가락·마우스로 좌우로 끌면 360도 돌려 볼 수 있다 (놓으면 관성으로 조금 더 돌다 멈춤) */
+let tAng = Math.PI / 2 - 0.3, tVel = 0, tDrag = null;
+window.__lobbyAng = () => tAng;
+(() => {
+  const cvs = $('tHero'); if (!cvs) return;
+  cvs.addEventListener('pointerdown', e => { tDrag = { x: e.clientX, t: performance.now() }; tVel = 0; try { cvs.setPointerCapture(e.pointerId); } catch (er) {} $('tSpin') && $('tSpin').classList.add('gone'); e.preventDefault(); });
+  cvs.addEventListener('pointermove', e => {
+    if (!tDrag) return;
+    const now = performance.now(), dx = e.clientX - tDrag.x, dt = Math.max(1, now - tDrag.t);
+    const k = 6.5 / Math.max(200, cvs.clientWidth);   /* 캔버스 폭만큼 끌면 약 한 바퀴 */
+    tAng -= dx * k; tVel = -dx * k / (dt / 1000);
+    tDrag.x = e.clientX; tDrag.t = now;
+  });
+  const up = () => { if (tDrag && performance.now() - tDrag.t > 80) tVel = 0; tDrag = null; };
+  cvs.addEventListener('pointerup', up); cvs.addEventListener('pointercancel', up); cvs.addEventListener('lostpointercapture', up);
+})();
 function titleHero() {
   cancelAnimationFrame(tHeroRAF);
   const cvs = $('tHero'); if (!cvs) return;
-  let last = performance.now() / 1000, sw = null, tt = 1.2;
+  let last = performance.now() / 1000, sw = null;
   const loop = tm => {
     if ($('title').classList.contains('hidden')) return;
     const now = tm / 1000, dt = Math.max(0, Math.min(0.05, now - last)); last = now;
@@ -2732,10 +2752,10 @@ function titleHero() {
     if (cvs.width !== Math.round(cssW * dpr)) { cvs.width = Math.round(cssW * dpr); cvs.height = Math.round(cssW * dpr); }
     const c = cvs.getContext('2d'), R = G.R, k = cssW / (R * 3.0);
     c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, cssW, cssW);
-    tt += dt; if (tt > 3) { tt = 0; sw = { t: 0, phi: 0.15, s: 1, full: false }; }
-    if (sw) { sw.t += dt; if (sw.t > 0.5) sw = null; }
+    if (!tDrag && Math.abs(tVel) > 0.01) { tAng += tVel * dt; tVel *= Math.pow(0.04, dt); } else if (!tDrag) tVel = 0;
+    tVel = clamp(tVel, -14, 14);
     c.save(); c.scale(k, k);
-    const x = R * 1.5, y = (R * 2.55) / SE, ang = Math.PI / 2 - 0.3;
+    const x = R * 1.5, y = (R * 2.55) / SE, ang = tAng;
     if (skinIdx > 0 && AFX[skinIdx]) { const col = AFX[skinIdx].ghost; c.fillStyle = hexA(col, 0.18 + 0.06 * Math.sin(now * 2.5)); c.beginPath(); c.ellipse(x, sy(y), R * 1.25, R * 1.25 * SE, 0, 0, Math.PI * 2); c.fill(); }
     c.fillStyle = 'rgba(0,0,0,0.28)'; c.beginPath(); c.ellipse(x, sy(y), R * 0.75, R * 0.75 * SE, 0, 0, Math.PI * 2); c.fill();
     offPR = k * dpr; drawHeroGear(c, x, y, ang, 0, 0, sw, eqAcc, eqWep, now); offPR = 0;
