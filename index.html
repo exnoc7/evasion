@@ -1209,7 +1209,7 @@ function useSkill() {
   gauge = 0; btnFlash = 0.25; buzz(20);
   const v = moveVec(), dx = v.m > 0 ? v.x : Math.cos(P.ang), dy = v.m > 0 ? v.y : Math.sin(P.ang);
   if (runS === 'roll') {
-    const sp = playerSpeed() * 2.4; rollT = 0.3; rollVx = dx * sp; rollVy = dy * sp; invulT = Math.max(invulT, 0.4); sfx.swish();
+    const sp = playerSpeed() * 2.4; rollT = 0.3; rollGhostT = 0; rollVx = dx * sp; rollVy = dy * sp; invulT = Math.max(invulT, 0.4); sfx.swish();
   } else if (runS === 'chukji') {
     const d = Math.min(W, GH) * 0.3; ghosts.push({ x: P.x, y: P.y, a: 0.9, ang: P.ang, walk: P.walk }); burst(P.x, P.y, HB(), '#e8f4ff', 10, 0.6);
     P.x += dx * d; P.y += dy * d; clampP(); invulT = Math.max(invulT, 0.15); burst(P.x, P.y, HB(), '#e8f4ff', 10, 0.6); sfx.swish(); sfx.clash();
@@ -1223,7 +1223,7 @@ function useSkill() {
     texts.push({ x: P.x, y: sy(P.y, 3.4 * G.R), s: '회선검' + (hit ? ' ×' + hit : '') + '!', t: 0, c: '#7fe3ff', big: false, rise: true, world: true });
   }
 }
-let whirlFx = 0;
+let whirlFx = 0, rollGhostT = 0;
 function startBuild() {
   runS = eqS; runP = eqP;
   maxLives = 1 + (hasP('geumgang') ? 1 : 0); lives = maxLives;
@@ -1963,7 +1963,11 @@ function update(dt) {
     else if (tut.step === 5 && tut.t > 2.5) tut = null;
   }
   updateBuild(dt);
-  if (rollT > 0) { rollT -= dt; P.x += rollVx * dt; P.y += rollVy * dt; clampP(); if (ghosts.length < 8) ghosts.push({ x: P.x, y: P.y, a: 0.5, ang: P.ang, walk: P.walk }); }
+  if (rollT > 0) {
+    rollT -= dt; P.x += rollVx * dt; P.y += rollVy * dt; clampP();
+    /* 잔상은 0.08초마다 하나, 최대 3개만 (매 프레임 만들면 렉이 걸림) */
+    rollGhostT -= dt; if (rollGhostT <= 0 && ghosts.length < 3) { rollGhostT = 0.08; ghosts.push({ x: P.x, y: P.y, a: 0.45, ang: P.ang, walk: P.walk }); }
+  }
   parryCd = Math.max(0, parryCd - dt); parryFx = Math.max(0, parryFx - dt);
   if (parryT > 0) { parryT -= dt; tryParry(); }
   updateSpecial(dt, wd);
