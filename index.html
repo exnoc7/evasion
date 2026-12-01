@@ -393,6 +393,16 @@ body.rot #pauseBtn,body.rot #setBtn{top:12px;right:max(14px,env(safe-area-inset-
   <div class="spl-acc" id="splAcc"></div>
 </div>
 
+<div class="ov hidden" id="kickOv" style="z-index:55;background:rgba(8,10,18,.82)">
+  <div class="card aucard" style="text-align:center;background:linear-gradient(180deg,rgba(28,35,58,.97),rgba(14,18,32,.98));border:2px solid rgba(232,193,90,.6);border-radius:24px;padding:20px 26px">
+    <div style="font-size:40px;line-height:1">🔒</div>
+    <div class="logo" style="font-size:clamp(24px,calc(7 * var(--vh, 1vh)),36px)">접속이 끊겼어요</div>
+    <div class="ausub" style="color:var(--ink);font-size:clamp(14px,calc(4 * var(--vh, 1vh)),17px)">다른 기기에서 같은 계정으로 접속했어요.<br>이 기기는 로그아웃됐어요.</div>
+    <div class="gnote">내 기록은 서버에 안전하게 남아 있어요 · 다시 로그인하면 이 기기에서 이어서 할 수 있어요</div>
+    <button class="big" id="kickOk" style="min-width:160px">확인</button>
+  </div>
+</div>
+
 <div class="ov hidden" id="maintOv" style="z-index:12;background:rgba(8,10,16,.72)">
   <div class="card aucard" style="text-align:center">
     <div style="font-size:44px;line-height:1">⚒️</div>
@@ -4323,9 +4333,43 @@ function snapshot() {
   }
   return d;
 }
+/* ---- 한 계정은 한 기기에서만: 새로 접속한 기기가 세션을 가져가면 예전 기기는 튕긴다 ----
+   이 기기(이 탭)의 세션 번호. 같은 탭에서 새로고침해도 유지된다 */
+let SID = null; try { SID = sessionStorage.getItem('evSid'); } catch (e) {}
+if (!SID) { SID = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now(); try { sessionStorage.setItem('evSid', SID); } catch (e) {} }
+let claimed = false, sessOff = false, kickedOnce = false;
+async function claimSession() {
+  try {
+    const r = await authFetch('/rest/v1/rpc/claim_session', { method: 'POST', body: JSON.stringify({ p_sid: SID }) });
+    if (r.status === 404) sessOff = true;   /* 서버에 아직 세션 기능이 없으면 그냥 넘어간다 */
+  } catch (e) {}
+  claimed = true;
+}
+async function sessionOk() {
+  if (sessOff || !auth) return true;
+  try {
+    const r = await authFetch('/rest/v1/rpc/session_ok', { method: 'POST', body: JSON.stringify({ p_sid: SID }) });
+    if (!r.ok) return true;
+    return (await r.json()) !== false;
+  } catch (e) { return true; }
+}
+function kicked() {
+  if (kickedOnce) return; kickedOnce = true;
+  claimed = false; clearTimeout(cloudT); auth = null;
+  if (state === 'play') pause();
+  /* 이 기기의 진행 기록은 지운다 (최신 기록은 서버에). 서버에는 아무것도 쓰지 않는다 */
+  const keep = new Set(['gq', 'gqAuto', 'ui', 'sfxVol', 'musVol', 'muted', 'tutDone', 'wipeId', 'resetId']);
+  const ks = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('evasion.') && !keep.has(k.slice(8))) ks.push(k); }
+  ks.forEach(k => localStorage.removeItem(k));
+  $('kickOv').classList.remove('hidden'); sfx.thud && sfx.thud();
+}
+async function checkKick() { if (auth && claimed && !kickedOnce && !(await sessionOk())) kicked(); }
+setInterval(checkKick, 15000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkKick(); });
 async function cloudSave() {
-  if (!auth || cloudBusy || !rankOn()) return;
+  if (!auth || cloudBusy || !rankOn() || !claimed) return;
   cloudBusy = true;
+  if (!(await sessionOk())) { cloudBusy = false; kicked(); return; }
   try {
     await authFetch('/rest/v1/saves', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ user_id: auth.uid, device: devId, data: snapshot(), updated_at: new Date().toISOString() }) });
   } catch (e) {}
@@ -4491,12 +4535,24 @@ async function splashTap() {
   if (m && await checkAdmin()) m = false;
   splBusy = false; tap.textContent = '화면을 터치해서 시작'; tap.classList.remove('busy');
   if (m) { maintPopup(); return; }
+  if (auth && !claimed) {
+    /* 이 기기가 계정을 가져온다: 다른 기기에서 더 해 둔 기록이 있으면 먼저 받아서 합친다 */
+    splBusy = true; tap.textContent = '계정 불러오는 중…'; tap.classList.add('busy');
+    await claimSession();
+    const before = JSON.stringify(snapshot());
+    try { await cloudLoadAndMerge(); } catch (e) {}
+    splBusy = false; tap.textContent = '화면을 터치해서 시작'; tap.classList.remove('busy');
+    let again = false; try { again = sessionStorage.getItem('evAuto') === '1'; sessionStorage.removeItem('evAuto'); } catch (e) {}
+    if (!again && JSON.stringify(snapshot()) !== before) { try { sessionStorage.setItem('evAuto', '1'); } catch (e) {} location.reload(); return; }
+  }
   $('splashOv').classList.add('hidden');
   paintTitle(); syncSettings();
   if (maint && isAdmin) showToast('관리자 · 점검 중이지만 들어왔어요');
   if (auth && !nick) openNick(false);
 }
 $('splashOv').addEventListener('click', splashTap);
+$('kickOk').addEventListener('click', () => location.reload());
+try { if (sessionStorage.getItem('evAuto') === '1') setTimeout(splashTap, 300); } catch (e) {}
 $('maintOk').addEventListener('click', () => { sfx.click(); $('maintOv').classList.add('hidden'); });
 /* 켜 둔 동안 점검이 켜지면: 판이 끝난 뒤 시작 화면으로 */
 setInterval(maintCheck, 60000);
