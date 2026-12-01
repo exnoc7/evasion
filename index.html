@@ -176,7 +176,7 @@ body.rot #pauseBtn,body.rot #setBtn{top:12px;right:max(14px,env(safe-area-inset-
 <div id="uiEd" class="hidden">
   <div class="edPanel">
     <div class="edHint">끌어서 옮겨요 · 조이스틱은 왼쪽, 버튼은 오른쪽 안에서만</div>
-    <div id="edTabs"><button data-k="joy">조이스틱</button><button data-k="btn">패링·스킬 버튼</button><button data-k="tier">경지 표시</button></div>
+    <div id="edTabs"><button data-k="joy">조이스틱</button><button data-k="btn">패링 버튼</button><button data-k="skl">스킬 버튼</button><button data-k="tier">경지 표시</button></div>
     <label class="sl"><span id="edName">조이스틱</span><input type="range" id="edSize" min="60" max="160" step="5"><b id="edSizeV">100%</b></label>
     <div class="row"><button class="ghost" id="edReset">전부 기본값</button><button class="big" id="edDone">완료</button></div>
   </div>
@@ -1100,8 +1100,12 @@ const actBtn = () => {
   if (!UIL.btn) return { x: W - SA.r - r - 18, y: H - SA.b - r - 14, r };
   return { x: clamp(UIL.btn.x * W, W / 2 + r + 4, W - SA.r - r - 4), y: clamp(UIL.btn.y * H, SA.t + r + 4, H - SA.b - r - 4), r };
 };
-/* 스킬 버튼: 패링 버튼의 왼쪽 위에 작게 붙는다 */
-const sklBtn = () => { const b = actBtn(), r = b.r * 0.6; return { x: Math.max(W / 2 + r + 4, b.x - b.r * 1.5), y: Math.max(SA.t + r + 4, b.y - b.r * 0.85), r }; };
+/* 스킬 버튼: 패링 버튼과 같은 크기로 그 왼쪽에. 따로 위치·크기를 바꿀 수 있다 (오른쪽 절반 안) */
+const sklBtn = () => {
+  const r = clamp(H * 0.09, 30, 44) * uiS('skl');
+  if (!UIL.skl) { const b = actBtn(); return { x: Math.max(W / 2 + r + 4, b.x - b.r - r - 16), y: b.y, r }; }
+  return { x: clamp(UIL.skl.x * W, W / 2 + r + 4, W - SA.r - r - 4), y: clamp(UIL.skl.y * H, SA.t + r + 4, H - SA.b - r - 4), r };
+};
 let tierRect = null;
 function drawTier(label, rk, compact) {
   const sc = uiS('tier');
@@ -1175,7 +1179,7 @@ const mouse = { x: 0, y: 0, rmb: false };
 function setMode(m) { if (mode !== m) { mode = m; document.body.dataset.mode = m; hints(); } }
 function hints() {
   $('tHint').textContent = mode === 'touch'
-    ? '왼손으로 이동 · 오른쪽 탭으로 패링 · 작은 버튼으로 스킬'
+    ? '왼손으로 이동 · 오른쪽 탭으로 패링 · 왼쪽 버튼으로 스킬'
     : 'WASD·우클릭 이동 · Space/클릭 패링 · F 스킬 · Esc 일시정지';
   $('rHint').classList.toggle('hidden', mode === 'touch');
 }
@@ -1219,7 +1223,10 @@ cv.addEventListener('pointerdown', e => {
       const jh = joyHome(), near = Math.hypot(PX(e) - jh.x, PY(e) - jh.y) < JOY_R() * 1.6;
       joy = { id: e.pointerId, ox: near ? jh.x : PX(e), oy: near ? jh.y : PY(e), x: PX(e), y: PY(e) }; moveSrc = 'joy'; moveTarget = null;
     }
-  } else { const sb = sklBtn(); if (runS && Math.hypot(PX(e) - sb.x, PY(e) - sb.y) < sb.r * 1.35) useSkill(); else parry(); }
+  } else {
+    const sb = sklBtn(), ab = actBtn(), ds = Math.hypot(PX(e) - sb.x, PY(e) - sb.y), da = Math.hypot(PX(e) - ab.x, PY(e) - ab.y);
+    if (runS && ds < sb.r * 1.2 && ds < da) useSkill(); else parry();
+  }
 });
 addEventListener('pointermove', e => {
   if (e.pointerType === 'mouse') {
@@ -1579,7 +1586,7 @@ function drawElixirEdge() {
 const PARRY_WIN = 0.14, PARRY_CD = 1.0, PARRY_CD_HIT = 0.1;
 let parryCdMax = PARRY_CD;
 let parryT = 0, parryCd = 0, parryFx = 0, parryCount = 0;
-const parryR = b => P.hr + (b ? b.r : 1.5 * U) + (hasP('simAn') ? 6.5 : hasP('gyeongsin') ? 3.3 : 4.5) * U;   /* 패링은 고수용: 범위는 좁게 */
+const parryR = b => P.hr + (b ? b.r : 1.5 * U) + (hasP('simAn') ? 8.9 : hasP('gyeongsin') ? 3.3 : 4.5) * U;   /* 패링은 고수용: 범위는 좁게 */
 function gaugeAdd(n) {
   if (!runS || accelT > 0 || gauge >= gaugeCap()) return;
   n *= Math.max(0.5, 1 - t / 360);
@@ -3228,8 +3235,8 @@ function draw(now) {
   }
   if (tut && state === 'play') {
     const msgs = mode === 'touch'
-      ? ['왼쪽 화면을 누르고 끌어서 움직여요', '빨간 표시 쪽에서 공격이 날아와요 · 피하면 +1', '쇠 무기가 점선 원 안에 들어온 순간 오른쪽을 탭하면 패링!', '피하고 패링할수록 작은 버튼의 게이지가 차요', '게이지가 찼어요! 작은 버튼을 탭하면 스킬 발동', '좋아요! 이제 최대한 오래 버텨 보세요']
-      : ['WASD·방향키 또는 우클릭으로 움직여요', '빨간 표시 쪽에서 공격이 날아와요 · 피하면 +1', '쇠 무기가 점선 원 안에 들어온 순간 Space(또는 클릭)로 패링!', '피하고 패링할수록 작은 버튼의 게이지가 차요', '게이지가 찼어요! F를 누르면 스킬 발동', '좋아요! 이제 최대한 오래 버텨 보세요'];
+      ? ['왼쪽 화면을 누르고 끌어서 움직여요', '빨간 표시 쪽에서 공격이 날아와요 · 피하면 +1', '쇠 무기가 점선 원 안에 들어온 순간 오른쪽을 탭하면 패링!', '피하고 패링할수록 스킬 버튼의 게이지가 차요', '게이지가 찼어요! 스킬 버튼을 탭하면 스킬 발동', '좋아요! 이제 최대한 오래 버텨 보세요']
+      : ['WASD·방향키 또는 우클릭으로 움직여요', '빨간 표시 쪽에서 공격이 날아와요 · 피하면 +1', '쇠 무기가 점선 원 안에 들어온 순간 Space(또는 클릭)로 패링!', '피하고 패링할수록 스킬 버튼의 게이지가 차요', '게이지가 찼어요! F를 누르면 스킬 발동', '좋아요! 이제 최대한 오래 버텨 보세요'];
     const msg = msgs[tut.step], fa = Math.min(1, tut.t / 0.25), fs2 = Math.round(mode === 'touch' ? clamp(H * 0.04, 13, 17) : clamp(H * 0.05, 16, 22));
     ctx.globalAlpha = fa; ctx.font = '700 ' + fs2 + 'px "Noto Sans KR", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const tw = ctx.measureText(msg).width + 36, ty = (mode === 'touch' ? H - SA.b - fs2 - 12 : H * 0.74) - (1 - fa) * 8;
@@ -3297,7 +3304,7 @@ function drawControls(now, touch) {
     ctx.restore(); ctx.globalAlpha = 1;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     if (!touch) { ctx.font = '700 ' + Math.round(br * 0.25) + 'px "Noto Sans KR", sans-serif'; ctx.fillStyle = 'rgba(234,246,255,0.6)'; ctx.fillText('Space', bx, by + br * 0.6); }
-    /* 스킬 버튼 (작게): 장착한 스킬이 있을 때만 */
+    /* 스킬 버튼: 장착한 스킬이 있을 때만 */
     if (!runS && state !== 'uiedit') return;
     const sb = sklBtn(), sr = sb.r, sx2 = sb.x, sy2 = sb.y;
     const pulse = ready ? 1 + Math.sin(now * 6) * 0.06 : 1;
@@ -3319,6 +3326,7 @@ function edRects() {
   return {
     joy: { x: jh.x - JR, y: jh.y - JR, w: JR * 2, h: JR * 2, cx: jh.x, cy: jh.y },
     btn: { x: db.x - db.r, y: db.y - db.r, w: db.r * 2, h: db.r * 2, cx: db.x, cy: db.y },
+    skl: (() => { const b = sklBtn(); return { x: b.x - b.r, y: b.y - b.r, w: b.r * 2, h: b.r * 2, cx: b.x, cy: b.y }; })(),
     tier: { x: tr.x, y: tr.y, w: tr.w, h: tr.h, cx: tr.x + tr.w / 2, cy: tr.y + tr.h / 2 }
   };
 }
@@ -3347,7 +3355,7 @@ function drawEdit(now) {
 function edPick(x, y) {
   const rs = edRects();
   let best = null, bd = 1e9;
-  for (const k of ['tier', 'btn', 'joy']) {
+  for (const k of ['tier', 'skl', 'btn', 'joy']) {
     const r = rs[k], m = 16;
     if (x >= r.x - m && x <= r.x + r.w + m && y >= r.y - m && y <= r.y + r.h + m) {
       const d = Math.hypot(x - r.cx, y - r.cy); if (d < bd) { bd = d; best = k; }
@@ -3374,7 +3382,7 @@ function edPlace() {
   }
   pn.style.top = Math.round(bestT) + 'px';
 }
-const ED_NAME = { joy: '조이스틱', btn: '패링·스킬 버튼', tier: '경지 표시' };
+const ED_NAME = { joy: '조이스틱', btn: '패링 버튼', skl: '스킬 버튼', tier: '경지 표시' };
 function edSync() {
   $('edName').textContent = ED_NAME[edSel];
   const v = Math.round(uiS(edSel) * 100);
