@@ -37,7 +37,7 @@ html,body{height:var(--app-h,100%)}
 .ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
   background:radial-gradient(ellipse at center,rgba(40,30,14,.28),rgba(25,18,8,.6));backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);z-index:5}
 .hidden{display:none!important}
-.card{width:min(680px,100%);max-height:100%;overflow:auto;text-align:center;display:flex;flex-direction:column;align-items:center;gap:clamp(6px,calc(1.8 * var(--vh, 1vh)),14px)}
+.card{width:min(680px,100%);max-height:100%;overflow:visible;flex-shrink:0;transform-origin:center center;text-align:center;display:flex;flex-direction:column;align-items:center;gap:clamp(6px,calc(1.8 * var(--vh, 1vh)),14px)}
 .logo{font-family:"Black Han Sans",sans-serif;font-size:clamp(46px,calc(14 * var(--vh, 1vh)),88px);line-height:1.05;color:var(--ink);
   text-shadow:0 4px 0 #2b2112,0 0 24px rgba(0,0,0,.35)}
 .sub{font-family:"Black Han Sans",sans-serif;font-size:clamp(15px,calc(4 * var(--vh, 1vh)),22px);letter-spacing:.32em;color:var(--orange);text-shadow:0 2px 0 #2b2112;margin-top:-4px;padding-left:.32em}
@@ -1821,7 +1821,7 @@ function resultRank(isNew) {
   if (isNew || store.get('pending', false)) {
     sp.textContent = '랭킹에 올리는 중…';
     submitBest().then(r => { sp.textContent = r ? '전체 랭킹 ' + r + '위' + (isNew ? ' · 최고 기록 등록!' : '') : '지금은 랭킹 서버에 연결할 수 없어요 · 다음에 다시 올릴게요'; });
-  } else sp.textContent = myRank ? '전체 랭킹 ' + myRank + '위 (최고 기록 ' + best + '점)' : '';
+  } else sp.textContent = myRank ? '전체 랭킹 ' + myRank + '위' : '';
 }
 let nickThen = false;
 function openNick(fromResult) {
@@ -2851,6 +2851,21 @@ function frame(now) {
 addEventListener('resize', resize);
 addEventListener('orientationchange', () => { [80, 300, 700].forEach(d => setTimeout(resize, d)); });
 setTimeout(resize, 300); setTimeout(resize, 1000);
+/* 아이폰 등 낮은 가로 화면: 창 내용이 화면보다 길면 잘리지 않게 통째로 줄여서 맞춘다 */
+function fitCards() {
+  document.querySelectorAll('.ov:not(.hidden) > .card:not(.bcard)').forEach(c => {
+    c.style.transform = ''; c.style.maxHeight = 'none';
+    const ov = c.parentElement, cs = getComputedStyle(ov);
+    const avail = ov.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    const k = Math.min(1, avail / c.scrollHeight);
+    if (k < 0.999) c.style.transform = 'scale(' + k.toFixed(3) + ')';
+  });
+}
+let fitQ = 0;
+const fitSoon = () => { if (!fitQ) fitQ = requestAnimationFrame(() => { fitQ = 0; fitCards(); }); };
+new MutationObserver(fitSoon).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class'] });
+addEventListener('resize', () => setTimeout(fitSoon, 120));
+if (document.fonts) document.fonts.ready.then(fitSoon);
 document.body.dataset.mode = mode;
 stageIdx = clamp(bestTier(), 0, STAGES.length - 1);
 resize(); paintTitle();
