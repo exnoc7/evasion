@@ -1084,7 +1084,7 @@ const AFX = [
   { tint: '150,20,10', ghost: '#ff5a4a', shock: 3, lines: true, stream: true, shards: true, bolt: true, dark: true }
 ];
 let shocks = [];
-const GAUGE_PER = 1 / 12, ACCEL_T = 3, WORLD_SLOW = 0.25;
+const GAUGE_PER = 1 / 17, ACCEL_T = 3, WORLD_SLOW = 0.25;
 
 /* ---------- 난이도 ---------- */
 function interval() {
@@ -1098,7 +1098,7 @@ function speedMul() {
   if (t < 90) return 1.2;
   return Math.min(1.7, 1.2 + (t - 90) / 10 * 0.04);
 }
-const boltSpeed = () => playerSpeed() * 1.45 * speedMul();
+const boltSpeed = () => playerSpeed() * 1.65 * speedMul();   /* 패링 범위를 넓힌 만큼 투사체도 빨라짐 */
 const warnBolt = () => Math.max(0.35, 0.6 * (1 - t / 400));
 const warnBlast = () => Math.max(0.55, 1.0 * (1 - t / 400));
 const warnLaser = () => Math.max(0.6, 1.0 * (1 - t / 400));
@@ -1327,7 +1327,7 @@ function drawElixirEdge() {
 /* ---------- 패링: 아슬 범위에 들어온 순간 누르면 튕겨낸다 ---------- */
 const PARRY_WIN = 0.14, PARRY_CD = 0.45, PARRY_CD_HIT = 0.12;
 let parryT = 0, parryCd = 0, parryFx = 0, parryCount = 0;
-const parryR = b => P.hr + (b ? b.r : 1.5 * U) + (hasP('simAn') ? 6.5 : hasP('gyeongsin') ? 3.3 : 4.5) * U;
+const parryR = b => P.hr + (b ? b.r : 1.5 * U) + (hasP('simAn') ? 8 : hasP('gyeongsin') ? 4.6 : 6) * U;
 function gaugeAdd(n) {
   if (!runS || accelT > 0 || gauge >= gaugeCap()) return;
   if (hasP('geumgang')) n *= 0.5;
@@ -1556,7 +1556,7 @@ function spawnChain() {
 }
 function spawnBido() {
   const s = edgePoint();
-  missiles.push({ bido: true, x: s.x, y: s.y, sx: s.x, sy: s.y, a: Math.atan2(P.y - s.y, P.x - s.x), v: playerSpeed() * 0.9 * speedMul(), w0: warnBolt() + 0.2, wt: 0, fly: false, life: 4.2, min: 1e9, smoke: 0, dead: false });
+  missiles.push({ bido: true, x: s.x, y: s.y, sx: s.x, sy: s.y, a: Math.atan2(P.y - s.y, P.x - s.x), v: playerSpeed() * 1.0 * speedMul(), w0: warnBolt() + 0.2, wt: 0, fly: false, life: 4.2, min: 1e9, smoke: 0, dead: false });
 }
 const WEAPONS = [
   // [이름, 등장 경지, 가중치, 함수]
