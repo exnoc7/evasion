@@ -1529,7 +1529,36 @@ let eqWep = store.get('eqWep', 'dagger');
 if (!WEPS.some(w => w.id === eqWep && cosOk(w))) eqWep = 'dagger';
 const wepOf = id => WEPS.find(w => w.id === id) || WEPS[0];
 let swingP = null;   /* 플레이어 휘두르기: { t, phi, s, full } */
-function startSwing(phi, full) { swingP = { t: 0, phi, s: Math.cos(phi) >= -0.1 ? 1 : -1, full: !!full }; }
+function startSwing(phi, full) { swingP = { t: 0, phi, s: Math.cos(phi) >= -0.1 ? 1 : -1, full: !!full }; if (!full && P) slashAt(P.x + Math.cos(phi) * parryR(null) * 0.75, P.y + Math.sin(phi) * parryR(null) * 0.75, phi, true); }
+/* 검흔: 휘두른 자리(튕겨내기 범위 안)에 두 줄 칼자국이 쌩 생겼다 사라진다 */
+let slashes = [];
+function slashAt(x, y, a, whiff) {
+  if (whiff) slashes = slashes.filter(z => !z.whiff);
+  slashes.push({ x, y, a, t: 0, whiff, flip: Math.random() < 0.5 ? 1 : -1 });
+  if (slashes.length > 6) slashes.shift();
+}
+function hitSlash(bx, by) {
+  /* 실제로 맞힌 자리로 옮긴다 (튕겨내기 범위 안쪽으로) */
+  slashes = slashes.filter(z => !z.whiff || z.t > 0.05);
+  const dx = bx - P.x, dy = by - P.y, d = Math.hypot(dx, dy) || 1, r = Math.min(d, parryR(null));
+  slashAt(P.x + dx / d * r, P.y + dy / d * r, Math.atan2(dy, dx), false);
+}
+function drawSlashes(c, dt) {
+  const R = G.R, au = SKINS[skinIdx] && skinIdx >= 2 ? SKINS[skinIdx].aura : '#bff2ff';
+  for (const z of slashes) {
+    z.t += dt; const life = z.whiff ? 0.22 : 0.3; if (z.t > life) continue;
+    const grow = Math.min(1, z.t / 0.05), f = 1 - Math.max(0, z.t - 0.05) / (life - 0.05), L = 0.75 * R * (z.whiff ? 0.8 : 1);
+    const nx = -Math.sin(z.a) * z.flip, ny = Math.cos(z.a) * z.flip, ox = Math.cos(z.a), oy = Math.sin(z.a);
+    for (const [off, w, col] of [[0, 1, au], [0.16, 0.6, au]]) {
+      const cx = z.x + ox * off * R, cy = z.y + oy * off * R;
+      const p0 = scr([cx - nx * L * grow, HB(), cy - ny * L * grow]), p1 = scr([cx + nx * L * grow, HB(), cy + ny * L * grow]), pm = scr([cx + ox * 0.22 * R, HB(), cy + oy * 0.22 * R]);
+      c.lineCap = 'round';
+      c.strokeStyle = hexA(col, 0.55 * f); c.lineWidth = 0.16 * R * w * f + 0.5; c.beginPath(); c.moveTo(p0[0], p0[1]); c.quadraticCurveTo(pm[0], pm[1], p1[0], p1[1]); c.stroke();
+      c.strokeStyle = 'rgba(255,255,255,' + (0.95 * f).toFixed(2) + ')'; c.lineWidth = 0.05 * R * w * f + 0.5; c.stroke();
+    }
+  }
+  slashes = slashes.filter(z => z.t <= 0.3);
+}
 function swingTarget() {
   let best = null, bd = parryR(null) * 3;
   for (const b of bolts) { if (!b.fly || b.ref || b.dead) continue; const d = Math.hypot(b.x - P.x, b.y - P.y); if (d < bd) { bd = d; best = b; } }
@@ -1555,7 +1584,7 @@ function swingPose(sw, ang, wid) {
   if (sw.full) {
     if (t > 0.42) return null;
     const k = easeO(t / 0.3), a = sw.phi + sw.s * Math.PI * 2 * k;
-    return { D: [Math.cos(a), -0.05, Math.sin(a)], a0: sw.phi, a1: a, tr: t < 0.3 ? 1 : 1 - (t - 0.3) / 0.12 };
+    return { D: [Math.cos(a), -0.05, Math.sin(a)], a0: sw.phi, a1: a, tr: t < 0.3 ? 1 : 1 - (t - 0.3) / 0.12, full: true };
   }
   const a0 = sw.phi - sw.s * 2.0, a1 = sw.phi + sw.s * 0.5;
   if (t < 0.12) { const a = a0 + (a1 - a0) * easeO(t / 0.12); return { D: [Math.cos(a), -0.05, Math.sin(a)], a0, a1: a, tr: 1 }; }
@@ -1668,7 +1697,8 @@ function drawWep(c, id, hp, d, Lo) {
 }
 const WEP_TRAIL = { qing: '120,220,255', shen: '255,210,90' };
 function drawSwingTrail(c, id, sp, pose) {
-  if (!pose || pose.tr <= 0.02 || pose.point) return;
+  /* 보통 튕겨내기는 칼 궤적 대신 검흔(drawSlashes)만. 큰 궤적은 회선검 한 바퀴에만 */
+  if (!pose || pose.tr <= 0.02 || pose.point || !pose.full) return;
   if (pose.thrust) {
     const R = G.R, L0 = (BP.upArm + BP.foreArm) * R, L1 = L0 + wepOf(id).L * R + pose.ext * 0.45 * R, D = pose.D;
     const a = scr([sp[0] + D[0] * L0, sp[1] + D[1] * L0, sp[2] + D[2] * L0]), b = scr([sp[0] + D[0] * (L1 + 0.5 * R), sp[1] + D[1] * L1, sp[2] + D[2] * (L1 + 0.5 * R)]);
@@ -1884,13 +1914,13 @@ function tryParry() {
       const rx = P.x - b.x, ry = P.y - b.y, along = Math.abs(rx * b.dx + ry * b.dy), lat = Math.abs(rx * b.dy - ry * b.dx);
       if (along > parryR(b) || lat > b.hw + parryR(b) * 0.5) continue;
     } else if (Math.hypot(b.x - P.x, b.y - P.y) > parryR(b)) continue;
-    hitBolt(b); hit++; cosParry(b.x, b.y); if (swingP && swingP.t < 0.08 && hit === 1) swingP.phi = Math.atan2(b.y - P.y, b.x - P.x);
+    hitBolt(b); hit++; cosParry(b.x, b.y); if (swingP && swingP.t < 0.08 && hit === 1) swingP.phi = Math.atan2(b.y - P.y, b.x - P.x); if (hit <= 2) hitSlash(b.x, b.y);
     if (b.grp) { b.grp.parry = true; scoreOnce(b.grp, true); } else addScore(true, 'parry');
   }
   for (const m of missiles) {
     if (!m.fly || !(m.bido || hasP('pacheon')) || m.ref || m.dead) continue;
     if (Math.hypot(m.x - P.x, m.y - P.y) > parryR(null) + U) continue;
-    m.ref = true; m.a = Math.atan2(m.y - P.y, m.x - P.x); m.v *= 1.4; m.life = 1.6; hit++; cosParry(m.x, m.y);
+    m.ref = true; m.a = Math.atan2(m.y - P.y, m.x - P.x); m.v *= 1.4; m.life = 1.6; hit++; cosParry(m.x, m.y); if (hit <= 2) hitSlash(m.x, m.y);
     if (m.grp) { m.grp.parry = true; scoreOnce(m.grp, true); } else addScore(true, 'parry');
   }
   if (hasP('pacheon')) {
@@ -2236,7 +2266,7 @@ function start(prac) {
   practice = prac === true; practiceIdx = 0; practiceCleared = 0;
   P = { x: AW / 2, y: AD / 2, r: G.R, hr: 2.8 * U, ang: Math.PI / 2, walk: 0, moving: false, run: 0, idle: 0, px: null, py: null };
   clampP(); updateCam(0, true);
-  cfx = []; swingP = null; bolts = []; blasts = []; lasers = []; missiles = []; parts = []; trailGhosts = []; shocks = []; sweeps = []; bombs = []; special = null; specialCd = 0; quiet = 0; unlockD = false; unlockM = false; texts = []; ghosts = []; trail = []; clickFx = [];
+  cfx = []; swingP = null; slashes = []; bolts = []; blasts = []; lasers = []; missiles = []; parts = []; trailGhosts = []; shocks = []; sweeps = []; bombs = []; special = null; specialCd = 0; quiet = 0; unlockD = false; unlockM = false; texts = []; ghosts = []; trail = []; clickFx = [];
   t = 0; score = 0; spawnT = 1.5; gauge = practice ? 1 : 0; accelT = 0; shake = 0; slow = 0; pop = 0;
   if (practice) specialCd = 1.5;
   moveTarget = null; joy = null; keys.clear();
@@ -3364,6 +3394,7 @@ function draw(now) {
     } else if (!(invulT > 0 && rollT <= 0 && Math.floor(clock * 14) % 2 === 0)) {
       drawHeroGear(ctx, P.x, P.y, P.ang, P.walk, P.run, swingP, eqAcc, eqWep, clock);
     }
+    { const nt = performance.now() / 1000, sdt = Math.max(0, Math.min(0.05, nt - (window.__slT || nt))); window.__slT = nt; if (slashes.length) drawSlashes(ctx, state === 'pause' ? 0 : sdt); }
     if (cfx.length) { const nt = performance.now() / 1000, cdt = Math.max(0, Math.min(0.05, nt - cfxT)); cfxT = nt; cosDraw(ctx, cfx, state === 'pause' ? 0 : cdt); } else cfxT = performance.now() / 1000;
     if (shield > 0) {
       /* 호신강기: 몸을 감싸는 얇은 빛 고리 */
