@@ -1230,9 +1230,8 @@ const FXS = [
 const ACCS = [{ id: null, name: '없음', yr: 0 }, { id: 'band', name: '무사 머리띠', yr: 25 }, { id: 'hat', name: '삿갓', yr: 40 }, { id: 'cape', name: '망토와 등검', yr: 50 }];
 const cosOk = it => ADM || ngYears(xp) >= it.yr;
 const yrText = y => y >= 60 ? (GAPJA[Math.floor(y / 60)] || '') + '갑자' + (y % 60 ? ' ' + (y % 60) + '년' : '') : '내공 ' + y + '년';
-let eqFx = store.get('eqFx', null), eqAcc = store.get('eqAcc', null);
-if (!FXS.some(f => f.id === eqFx && cosOk(f))) eqFx = null;
-if (!ACCS.some(f => f.id === eqAcc && cosOk(f))) eqAcc = null;
+let eqFx = null, eqAcc = null;
+store.set('eqFx', null); store.set('eqAcc', null);
 let cfx = [];
 const TAU = Math.PI * 2, rr = (a, b) => a + Math.random() * (b - a);
 /* 임팩트 입자: 좌표는 화면(월드) 픽셀, Q = 한 단위 크기 */
@@ -1295,7 +1294,7 @@ const cosQ = () => G.R / 50;
 let cosHits = 0, cfxT = 0;
 function cosParry(wx, wy, h) { if (!eqFx || cosHits >= 3) return; cosHits++; cosBurst(cfx, eqFx, wx, sy(wy, h == null ? HB() : h), cosQ()); }
 /* 장신구: phase 'back'(몸 뒤) / 'front'(몸 앞). 머리 중심 = 높이 1.82R */
-function accDraw(c, id, x, y, ang, walk, phase, t) {
+function accDraw(c, id, x, y, ang, walk, phase, t) { return; /* 장신구 외형 기능 제거 */
   if (!id) return;
   const R = G.R, ca = Math.cos(ang), sa = Math.sin(ang), towardCam = sa > 0, OLc = '#141a2c';
   const hx = x, hy = sy(y, headH() * R + Math.abs(Math.cos(walk)) * 0.04 * R), HS = BP.headS;
@@ -1405,12 +1404,9 @@ function accDraw(c, id, x, y, ang, walk, phase, t) {
   c.restore();
 }
 /* ---------- 손에 든 무기: 내공으로 바꾸는 외형. 튕겨낼 때 날아오는 쪽으로 휘두른다 ---------- */
-const WEPS = [
-  { id: 'dagger', name: '단검', yr: 0, L: 0.62 }, { id: 'jian', name: '장검', yr: 3, L: 1.15 }, { id: 'dao', name: '환도', yr: 8, L: 1.1 },
-  { id: 'fan', name: '쇠부채', yr: 12, L: 0.62 }, { id: 'spear', name: '창', yr: 35, L: 1.75 }, { id: 'flying', name: '이기어검', yr: 55, L: 0.85 }
-];
-let eqWep = store.get('eqWep', 'dagger');
-if (!WEPS.some(w => w.id === eqWep && cosOk(w))) eqWep = 'dagger';
+const WEPS = [{ id: 'jian', name: '장검', yr: 0, L: 1.15 }];
+let eqWep = 'jian';
+store.set('eqWep', 'jian');
 const wepOf = id => WEPS.find(w => w.id === id) || WEPS[0];
 let swingP = null;   /* 플레이어 휘두르기: { t, phi, s, full } */
 function startSwing(phi, full) { swingP = { t: 0, phi, s: Math.cos(phi) >= -0.1 ? 1 : -1, full: !!full }; if (!full && P) slashAt(P.x + Math.cos(phi) * parryR(null) * 0.75, P.y + Math.sin(phi) * parryR(null) * 0.75, phi, true); }
@@ -2414,8 +2410,8 @@ let skinTab = 'aura';
 function openSkins(tab) {
   if (tab) skinTab = tab;
   $('skinOv').classList.remove('hidden'); $('title').classList.add('hidden');
-  for (const [id, t] of [['skTabAura', 'aura'], ['skTabWep', 'wep'], ['skTabFx', 'fx'], ['skTabAcc', 'acc']]) $(id).classList.toggle('on', skinTab === t);
-  if (skinTab !== 'aura') return openCos();
+  skinTab = 'aura';
+  $('skTabAura').classList.add('on');
   $('skinInfo').textContent = '도달한 최고 경지에 따라 기운이 열려요';
   const grid = $('skinGrid'); grid.innerHTML = '';
   SKINS.forEach((sk, i) => {
@@ -2562,8 +2558,7 @@ function paintTitle() {
   /* 프로필: 이름 · 내공 막대 */
   $('tName').textContent = nick || '이름 없는 무인';
   $('tNgTxt').textContent = ngDisplay(xp); $('tNgFill').style.width = ngDisplayPct(xp) + '%';
-  $('buildNow').textContent = wepOf(eqWep).name;
-  { const n = WEPS.filter(cosOk).length; $('wPrev').disabled = $('wNext').disabled = n < 2; }
+  $('buildNow').textContent = '장검';
   /* 장착한 스킬·패시브 아이콘 (없으면 빈칸) */
   const sS = eqP === 'simAn' ? null : eqS;
   for (const [el, id, kind] of [[$('tEqS'), sS, '스킬'], [$('tEqP'), eqP, '패시브']]) {
@@ -2594,9 +2589,6 @@ $('practiceBtn').addEventListener('click', () => { start(true); try { musicTick(
 $('skinBtn').addEventListener('click', () => { audio(); sfx.click(); openSkins(); });
 $('skinClose').addEventListener('click', closeSkins);
 $('skTabAura').addEventListener('click', () => { sfx.click(); openSkins('aura'); });
-$('skTabFx').addEventListener('click', () => { sfx.click(); openSkins('fx'); });
-$('skTabWep').addEventListener('click', () => { sfx.click(); openSkins('wep'); });
-$('skTabAcc').addEventListener('click', () => { sfx.click(); openSkins('acc'); });
 $('againBtn').addEventListener('click', () => { start(practice); try { musicTick(); } catch (e) {} });
 $('homeBtn').addEventListener('click', () => { home(); try { musicTick(); } catch (e) {} });
 $('resumeBtn').addEventListener('click', resume);
@@ -3110,7 +3102,7 @@ function drawWeapon(b, hb) {
   if (artImg && artImg.complete && artImg.naturalWidth) {
     ctx.save(); ctx.translate(X, Y);
     /* 가벼운 잔상: 최근 궤적 대신 2개의 짧은 반투명 속도선을 그려 프레임 비용을 제한 */
-    if (b.fly && k !== 'assassin') { ctx.save(); ctx.rotate(k === 'moon' ? b.spin + clock * 16 : ang); ctx.lineCap = 'round'; const trailCol = k === 'wave' ? '#9de8ff' : (k === 'arrow' || k === 'spear' || k === 'moon') ? '#ffe08a' : '#fff0c4'; for (let i = 0; i < 3; i++) { ctx.globalAlpha = 0.34 - i * 0.09; ctx.strokeStyle = trailCol; ctx.lineWidth = Math.max(1.4, U * (1.05 - i * 0.15)); ctx.beginPath(); ctx.moveTo(-(4 + i * 5.5) * U, 0); ctx.lineTo(-(9 + i * 5.5) * U, 0); ctx.stroke(); } ctx.restore(); ctx.globalAlpha = 1; }
+    if (b.fly && k !== 'assassin') { ctx.save(); ctx.rotate(ang); ctx.lineCap = 'round'; const trailCol = k === 'wave' ? '#9de8ff' : (k === 'arrow' || k === 'spear' || k === 'moon') ? '#ffe08a' : '#fff0c4'; for (let i = 0; i < 3; i++) { ctx.globalAlpha = 0.34 - i * 0.09; ctx.strokeStyle = trailCol; ctx.lineWidth = Math.max(1.4, U * (1.05 - i * 0.15)); ctx.beginPath(); ctx.moveTo(-(4 + i * 5.5) * U, 0); ctx.lineTo(-(9 + i * 5.5) * U, 0); ctx.stroke(); } ctx.restore(); ctx.globalAlpha = 1; }
     if (k !== 'volley') ctx.rotate(k === 'moon' ? b.spin + clock * 16 : ang + (k === 'star' ? b.spin + clock * 14 : 0));
     if (ref) glowCircle(0, 0, 5.4 * U * weaponScale, '#5fd8ff', 0.42);
     ctx.drawImage(artImg, -5 * U * weaponScale, -5 * U * weaponScale, 10 * U * weaponScale, 10 * U * weaponScale);
@@ -3435,7 +3427,7 @@ function draw(now) {
       const X = m.x, Y = sy(m.y, hb), sa2 = Math.atan2(Math.sin(m.a) * SE, Math.cos(m.a));
       ctx.save(); ctx.translate(X, Y); ctx.rotate(sa2); ctx.strokeStyle = '#d23a2a'; ctx.lineWidth = Math.max(1.4, 0.45 * U); ctx.beginPath();
       for (let i = 0; i <= 12; i++) { const xx = -2.5 * U - i * 0.7 * U, yy = Math.sin(clock * 18 - i * 0.7) * 0.9 * U * (i / 12); i ? ctx.lineTo(xx, yy) : ctx.moveTo(xx, yy); } ctx.stroke(); ctx.restore();
-      drawWeapon({ kind: 'dagger', x: m.x, y: m.y, dx: Math.cos(m.a), dy: Math.sin(m.a), ref: m.ref }, hb);
+      drawWeapon({ kind: 'dagger', x: m.x, y: m.y, dx: Math.cos(m.a), dy: Math.sin(m.a), ref: m.ref, fly: true }, hb);
       continue;
     }
     const tx = m.x - Math.cos(m.a) * 4.6 * U, ty = sy(m.y - Math.sin(m.a) * 4.6 * U, hb), sa = Math.atan2(Math.sin(m.a) * SE, Math.cos(m.a)), fl = 0.75 + Math.random() * 0.5, fln = 6 * U * fl;
@@ -3993,14 +3985,6 @@ function autoQuality(now, raw) {
 }
 let lobbyOn = null;
 (() => { const box = $('lbStars'); if (!box) return; for (let i = 0; i < 70; i++) { const e = document.createElement('i'), big = Math.random() < 0.12; if (big) e.className = 'x'; e.style.left = (Math.random() * 100).toFixed(1) + '%'; e.style.top = (Math.random() * 72).toFixed(1) + '%'; if (!big) { const sz = (1 + Math.random() * 2).toFixed(1) + 'px'; e.style.width = e.style.height = sz; } e.style.animationDuration = (2.5 + Math.random() * 4).toFixed(1) + 's'; e.style.animationDelay = (-Math.random() * 6).toFixed(1) + 's'; box.append(e); } })();
-/* 로비 무기 선택: 발밑 패널의 좌우 화살표로 가진 무기를 바로 바꾼다 */
-function cycleWep(dir) {
-  const own = WEPS.filter(cosOk); if (own.length < 2) return;
-  let i = own.findIndex(w => w.id === eqWep); i = (i + dir + own.length) % own.length;
-  eqWep = own[i].id; store.set('eqWep', eqWep); sfx.click(); paintTitle();
-}
-$('wPrev').addEventListener('click', e => { e.stopPropagation(); cycleWep(-1); });
-$('wNext').addEventListener('click', e => { e.stopPropagation(); cycleWep(1); });
 (() => { const box = $('lbSparks'); if (!box) return; for (let i = 0; i < 22; i++) { const e = document.createElement('i'); e.style.left = (Math.random() * 100).toFixed(1) + '%'; e.style.animationDuration = (7 + Math.random() * 9).toFixed(1) + 's'; e.style.animationDelay = (-Math.random() * 16).toFixed(1) + 's'; e.style.setProperty('--dx', ((Math.random() - 0.5) * 120).toFixed(0) + 'px'); const sz = (2 + Math.random() * 3).toFixed(1) + 'px'; e.style.width = e.style.height = sz; box.append(e); } })();
 function frame(now) {
   let dt = Math.min(0.05, (now - last) / 1000); last = now;
