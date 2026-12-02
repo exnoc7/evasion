@@ -1693,6 +1693,7 @@ const ngNeed = n => 10 * n * (n + 1);
 const GAPJA = ['', '일', '이', '삼', '사', '오', '육', '칠', '팔', '구', '십'];
 const ngPct = x => { const n = ngYears(x), a = ngNeed(n), b = ngNeed(n + 1); return Math.floor((x - a) / (b - a) * 100); };
 const ngLabel = x => { const n = ngYears(x), g = Math.floor(n / 60), r = n % 60; return g ? (GAPJA[g] || g + '') + '갑자' + (r ? ' ' + r + '년' : '') + ' 내공' : '내공 ' + n + '년'; };
+const ngDisplay = x => ADM ? '무한 내공' : ngLabel(x), ngDisplayPct = x => ADM ? 100 : ngPct(x);
 let xp = store.get('xp', plays ? Math.round(best * 1.5) : 0), eqS = store.get('eqS', null), eqP = store.get('eqP', null);
 store.set('xp', xp);
 const unlocked = id => { const u = UNLOCK.find(q => q[0] === id); return !!u && (ADM || xp >= u[1]); };
@@ -2953,7 +2954,7 @@ function showResult() {
     const newly = UNLOCK.filter(q => before < q[1] && xp >= q[1]).map(q => q[0]);
     for (const id of newly) { if (BUILD[id].kind === 'skill' && !eqS) { eqS = id; store.set('eqS', eqS); } if (BUILD[id].kind === 'passive' && !eqP) { eqP = id; store.set('eqP', eqP); } }
     const nx = nextUnlock();
-    $('rXp').textContent = ngLabel(xp) + (ngUp ? ' (+' + ngUp + '년!)' : '') + ' · 다음 해까지 ' + ngPct(xp) + '%' + (nx ? ' · 다음 해금 ' + BUILD[nx[0]].name + ' (내공 ' + nx[2] + '년)' : '');
+    $('rXp').textContent = ADM ? '무한 내공 · 관리자 · 모든 빌드와 외형 해금' : ngLabel(xp) + (ngUp ? ' (+' + ngUp + '년!)' : '') + ' · 다음 해까지 ' + ngPct(xp) + '%' + (nx ? ' · 다음 해금 ' + BUILD[nx[0]].name + ' (내공 ' + nx[2] + '년)' : '');
     if (canRank()) submitXp();
     $('rUnlock').classList.toggle('hidden', !newly.length);
     $('rUnlock').textContent = newly.length ? '새로 열림! ' + newly.map(id => BUILD[id].name + (BUILD[id].kind === 'skill' ? '(스킬)' : '(패시브)')).join(', ') + ' · 처음 화면 [빌드]에서 장착해요' : '';
@@ -3029,7 +3030,7 @@ function openSkins(tab) {
 /* 패링 임팩트 · 장신구 고르기 (내공으로 열림) */
 function openCos() {
   const isFx = skinTab === 'fx', isWep = skinTab === 'wep', list = isWep ? WEPS : isFx ? FXS : ACCS, cur = isWep ? eqWep : isFx ? eqFx : eqAcc, grid = $('skinGrid'); grid.innerHTML = '';
-  $('skinInfo').textContent = (isWep ? '손에 들고 휘두르는 무기예요 (모양만 달라요)' : isFx ? '튕겨내면 터지는 효과예요' : '머리·등에 다는 장신구예요') + ' · 지금 ' + ngLabel(xp);
+  $('skinInfo').textContent = (isWep ? '손에 들고 휘두르는 무기예요 (모양만 달라요)' : isFx ? '튕겨내면 터지는 효과예요' : '머리·등에 다는 장신구예요') + ' · 지금 ' + ngDisplay(xp);
   list.forEach(it => {
     const ok = cosOk(it), b = document.createElement('button');
     b.className = 'skc' + (ok ? '' : ' lock'); b.setAttribute('aria-pressed', String(it.id === cur));
@@ -3130,10 +3131,10 @@ function paintTitle() {
     $('tNext').textContent = best > 0 ? '최고 기록 ' + best + '점 · ' + bestTime.toFixed(1) + '초' : plays ? '최고 기록 없음' : '날아오는 무기를 피하고 튕겨내요';
   }
   paintMyTitle();
-  $('tBest').textContent = plays ? '지금까지 ' + plays + '판 · ' + ngLabel(xp) : '';
+  $('tBest').textContent = plays ? '지금까지 ' + plays + '판 · ' + ngDisplay(xp) : '';
   /* 프로필: 이름 · 내공 막대 */
   $('tName').textContent = nick || '이름 없는 무인';
-  $('tNgTxt').textContent = ngLabel(xp); $('tNgFill').style.width = ngPct(xp) + '%';
+  $('tNgTxt').textContent = ngDisplay(xp); $('tNgFill').style.width = ngDisplayPct(xp) + '%';
   $('buildNow').textContent = wepOf(eqWep).name;
   { const n = WEPS.filter(cosOk).length; $('wPrev').disabled = $('wNext').disabled = n < 2; }
   /* 장착한 스킬·패시브 아이콘 (없으면 빈칸) */
@@ -4485,8 +4486,8 @@ function iconImg(id) {
 }
 function paintBuild() {
   const nx = nextUnlock(), prev = nx ? (UNLOCK[UNLOCK.indexOf(nx) - 1] || [null, 0])[1] : 0;
-  $('bXp').textContent = ngLabel(xp) + ' · 다음 해까지 ' + ngPct(xp) + '%' + (ADM ? ' · 관리자 · 모두 열림' : nx ? ' · 다음 해금: ' + BUILD[nx[0]].name + ' (내공 ' + nx[2] + '년)' : ' · 모두 해금했어요!');
-  $('bBar').style.width = (nx ? clamp((xp - prev) / (nx[1] - prev), 0, 1) * 100 : 100) + '%';
+  $('bXp').textContent = ADM ? '무한 내공 · 관리자 · 모두 열림' : ngLabel(xp) + ' · 다음 해까지 ' + ngPct(xp) + '%' + (nx ? ' · 다음 해금: ' + BUILD[nx[0]].name + ' (내공 ' + nx[2] + '년)' : ' · 모두 해금했어요!');
+  $('bBar').style.width = (ADM ? 100 : nx ? clamp((xp - prev) / (nx[1] - prev), 0, 1) * 100 : 100) + '%';
   for (const kind of ['skill', 'passive']) {
     const grid = $(kind === 'skill' ? 'bSkills' : 'bPass'); grid.innerHTML = '';
     UNLOCK.filter(u => BUILD[u[0]].kind === kind).forEach(([id, need]) => {
