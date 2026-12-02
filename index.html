@@ -3681,7 +3681,7 @@ function drawWeapon(b, hb) {
   const art = WEAPON_ART[k], artImg = art && WEAPON_ART_IMAGES[k];
   if (artImg && artImg.complete && artImg.naturalWidth) {
     ctx.save(); ctx.translate(X, Y);
-    if (k !== 'volley') ctx.rotate(ang);
+    if (k !== 'volley') ctx.rotate(ang + (k === 'star' ? b.spin + clock * 14 : 0));
     if (ref) glowCircle(0, 0, 5.4 * U, '#5fd8ff', 0.42);
     ctx.drawImage(artImg, -5 * U, -5 * U, 10 * U, 10 * U);
     ctx.restore(); return;
