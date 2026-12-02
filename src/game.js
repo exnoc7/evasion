@@ -1104,10 +1104,10 @@ const BUILD = {
   simAn: { kind: 'passive', name: '심안', desc: '아슬·튕겨내기 범위가 크게(+50%) 넓어지고, 헛쳐도 0.4초 · 성공하면 바로 다시 튕겨낼 수 있어요', minus: '스킬을 쓸 수 없어요 (장착해도 꺼져요)' },
   muyeong: { kind: 'skill', name: '무영신법', desc: '몸이 그림자처럼 흐려져 3.5초 동안 무적', cost: 2.0, tag: '게이지 매우 많이' },
   hosin: { kind: 'skill', name: '호신강기', desc: '6초 동안 강기막이 몸을 감싸 처음 맞는 공격 1번을 막아 줘요 (막으면 주변도 튕겨냄). 막이 있는 동안은 제자리에서 움직일 수 없어요 (튕겨내기는 가능)', cost: 1.0, tag: '게이지 많이' },
-  geomgi: { kind: 'skill', name: '검기', desc: '바라보는 방향으로 검기를 날려, 지나가는 길의 공격과 장애물을 모두 없애요 (없앤 것은 점수·콤보 없음)', cost: 1.0, tag: '게이지 많이' },
-  whirl: { kind: 'skill', name: '회선검', desc: '원 안의 모든 공격을 한꺼번에 쳐내요 (떨어지는 것·검기·사슬추까지)', cost: 0.7, tag: '게이지 조금 많이' },
+  geomgi: { kind: 'skill', name: '검기', desc: '바라보는 방향으로 넓은 검기를 날려 궤적의 공격과 장애물을 지워요. 없앤 공격은 점수·콤보에 포함되지 않아요', cost: 1.0, tag: '게이지 많이' },
+  whirl: { kind: 'skill', name: '회선검', desc: '원 안의 공격을 한꺼번에 쳐내요 (낙하물·검기·사슬추 포함). 회선검으로 쳐낸 공격은 내공 게이지를 채우지 않아요', cost: 0.7, tag: '게이지 조금 많이' },
   heupgi: { kind: 'passive', name: '흡기', desc: '튕겨내면 게이지 3배', minus: '그냥 피하기로는 게이지가 안 차요' },
-  pacheon: { kind: 'passive', name: '파천', desc: '모든 공격을 튕겨내요 — 검기·자객·사슬추, 떨어지는 것은 닿기 0.5초 전부터 (원이 하늘색으로 빛날 때)', minus: '헛치면 다시 쓰기까지 1초 → 1.6초' }
+  pacheon: { kind: 'passive', name: '파천', desc: '검기·자객·사슬추를 포함한 공격을 튕겨내요. 낙하 공격은 바닥 경고원이 하늘색일 때 튕겨낼 수 있어요', minus: '튕겨내기 재사용 대기시간 1.6초' }
 };
 /* 해금은 내공 몇 년에 열리는지로 정한다 (n년 = 수련치 10·n·(n+1)) */
 const UNLOCK_Y = [['roll', 1], ['geumgang', 3], ['qinggong', 4], ['hosin', 5], ['chukji', 7], ['gyeongsin', 8], ['clone', 10], ['simAn', 11], ['geomgi', 12], ['whirl', 13], ['heupgi', 15], ['muyeong', 16], ['pacheon', 17]];
