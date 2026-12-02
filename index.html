@@ -435,6 +435,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
           <h3>화면 <small id="gqV"></small></h3>
           <div id="gqBtns"><button data-q="auto">자동</button><button data-q="0">고화질</button><button data-q="1">중화질</button><button data-q="2">저화질</button></div>
           <button class="sbtn" id="uiEditBtn">조작 버튼 위치 · 크기 바꾸기</button>
+          <button class="sbtn" id="tutorialBtn">튜토리얼 다시 보기</button>
         </section>
       </div>
       <section class="setsec acsec">
@@ -771,6 +772,10 @@ function audio() {
       const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     }
     if (ac.state === 'suspended') ac.resume();
+    /* 첫 사용자 조작 직후 두 곡을 모두 읽기 시작해 플레이 곡 전환 지연을 줄인다. */
+    if (typeof track === 'function' && musVol > 0) {
+      for (const name of ['title', 'battle']) { const tr = track(name); if (tr && tr.a.networkState === HTMLMediaElement.NETWORK_EMPTY) tr.a.load(); }
+    }
     /* 아이폰은 터치한 그 순간에만 음악 재생을 허락하므로 여기서 바로 한 번 */
     if (typeof musicTick === 'function') musicTick();
   } catch (e) {}
@@ -847,8 +852,14 @@ const sfx = {
   },
   small: () => { pluck(784, 0.05); pluck(1174.7, 0.05, 0.09); },
   start: () => { drum(66, 0.2); drum(66, 0.18, 0.22); drum(82, 0.22, 0.44, 0.6); noise(0.3, 0.04, 'bandpass', 2500, 600, 0.45, 2); },
-  click: () => wood(900, 0.035)
+  click: () => { const now = performance.now(); if (now - clickSfxAt < 90) return; clickSfxAt = now; wood(900, 0.035); }
 };
+let clickSfxAt = 0;
+document.addEventListener('click', e => {
+  const b = e.target instanceof Element ? e.target.closest('button') : null;
+  if (!b || b.disabled || b.dataset.noSfx === '1') return;
+  audio(); sfx.click();
+}, true);
 /* ---------- 배경 음악: 처음 화면은 title, 게임 중에는 battle(끊김 없이 반복) ----------
    긴 곡이라 통째로 메모리에 풀지 않고 audio 요소로 흘려 재생하고, 소리 크기·먹먹함은 WebAudio로 조절한다 */
 const CAN_OGG = (() => { try { return !!new Audio().canPlayType('audio/ogg; codecs="vorbis"'); } catch (e) { return false; } })();
@@ -1668,7 +1679,7 @@ const BUILD = {
   hosin: { kind: 'skill', name: '호신강기', desc: '6초 동안 강기막이 몸을 감싸 처음 맞는 공격 1번을 막아 줘요 (막으면 주변도 튕겨냄). 막이 있는 동안은 제자리에서 움직일 수 없어요 (튕겨내기는 가능)', cost: 1.0, tag: '게이지 많이' },
   geomgi: { kind: 'skill', name: '검기', desc: '바라보는 방향으로 검기를 날려, 지나가는 길의 공격과 장애물을 모두 없애요 (없앤 것은 점수·콤보 없음)', cost: 1.0, tag: '게이지 많이' },
   whirl: { kind: 'skill', name: '회선검', desc: '원 안의 모든 공격을 한꺼번에 쳐내요 (떨어지는 것·검기·사슬추까지)', cost: 0.7, tag: '게이지 조금 많이' },
-  heupgi: { kind: 'passive', name: '흡기', desc: '튕겨내면 게이지 2배', minus: '그냥 피하기로는 게이지가 안 차요' },
+  heupgi: { kind: 'passive', name: '흡기', desc: '튕겨내면 게이지 3배', minus: '그냥 피하기로는 게이지가 안 차요' },
   pacheon: { kind: 'passive', name: '파천', desc: '모든 공격을 튕겨내요 — 검기·자객·사슬추, 떨어지는 것은 닿기 0.5초 전부터 (원이 하늘색으로 빛날 때)', minus: '헛치면 다시 쓰기까지 1초 → 1.6초' }
 };
 /* 해금은 내공 몇 년에 열리는지로 정한다 (n년 = 수련치 10·n·(n+1)) */
@@ -1777,6 +1788,7 @@ function useSkill() {
       if (pd > R) continue;
       z.over = true; hit++; burst(P.x - (P.x - z.x) * 0, P.y, HB(), '#bff2ff', 8, 0.5); addScore(true, 'whirl');
     }
+    if (hit) gaugeAdd(hit * 0.8); /* 회선검으로 쳐낸 공격도 기운을 남긴다 */
     whirlFx = 0.45; startSwing(P.ang, true); if (hit) comboHit(hit); parryCount += hit; sfx.clang(); shake = Math.max(shake, 6);
     popLabel('회선검' + (hit ? ' ×' + hit : '') + '!', '#7fe3ff');
   }
@@ -2524,6 +2536,13 @@ function tryParry() {
     m.ref = true; m.a = Math.atan2(m.y - P.y, m.x - P.x); m.v *= 1.4; m.life = 1.6; hit++; cosParry(m.x, m.y); if (hit <= 2) hitSlash(m.x, m.y);
     if (m.grp) { m.grp.parry = true; scoreOnce(m.grp, true); } else addScore(true, 'parry');
   }
+  /* 사슬추의 약점 고리가 닿았을 때는 파천 없이도 타이밍 패링이 가능하다. */
+  for (const sw of sweeps) {
+    if (!sw.chain || sw.over || sw.wt < sw.warn) continue;
+    const wx = sw.px + Math.cos(sw.a) * sw.len * 0.52, wy = sw.py + Math.sin(sw.a) * sw.len * 0.52;
+    if (Math.hypot(P.x - wx, P.y - wy) > parryR(null) + sw.w * 0.35) continue;
+    sw.over = true; hit++; cosParry(wx, wy); burst(wx, wy, HB(), '#bff2ff', 18, 0.85); burst(wx, wy, 1.8 * U, '#ffe08a', 10, 0.7); addScore(true, 'parry');
+  }
   if (hasP('pacheon')) {
     /* 파천: 모든 공격을 패링 — 떨어지는 것은 땅에 닿기 0.2초 전부터 원 안에 있으면 부순다 */
     for (const k of blasts) {
@@ -2615,7 +2634,7 @@ function addScore(nearMiss, how) {
     if (!how && !nearMiss && hasP('heupgi')) f = 0;
     if (how === 'clone' || how === 'whirl') f = 0;   /* 분신·회선검으로 쳐낸 것은 게이지 없음 */
     if (how !== 'parry' && hasP('gyeongsin')) f *= 1.5;
-    if (how === 'parry' && hasP('heupgi')) f *= 2;
+    if (how === 'parry' && hasP('heupgi')) f *= 3;
     if (f) gaugeAdd(f);
   }
   const r = rankIdx(score);
@@ -3304,6 +3323,7 @@ async function saveNick() {
   if (res === 'taken') return bad('이미 다른 사람이 쓰는 이름이에요');
   if (res !== 'ok') return bad(res === 'bad' ? '이름은 2~8글자로 정해 주세요' : '서버에 연결하지 못했어요. 잠시 뒤 다시 해 주세요');
   nick = v; store.set('nick', nick); closeNick(); sfx.click(); syncSettings();
+  clearTimeout(cloudT); await cloudSave();
   submitXp();
   if (rk.best > 0) { store.set('pending', true); await submitBest(); }
   if (nickThen && state === 'result') resultRank(false);
@@ -3650,10 +3670,22 @@ function update(dt) {
   sweeps = sweeps.filter(sw => !sw.over);
 }
 
+/* 저장소의 투사체 원화를 실제 전투에서도 사용한다. 이미지가 준비되기 전에는 기존 Canvas 그림을 유지한다. */
+const WEAPON_ART = { star: 'enemy_01_shuriken.svg', dagger: 'enemy_03_dagger.svg', arrow: 'enemy_04_arrow.svg', spear: 'enemy_06_spear.svg', moon: 'enemy_09_ring_blade.svg', wave: 'enemy_10_sword_wave.svg', jsword: 'enemy_12_sword_array.svg' };
+const WEAPON_ART_IMAGES = {};
+for (const k in WEAPON_ART) { const im = new Image(); im.decoding = 'async'; im.src = 'design/' + WEAPON_ART[k]; WEAPON_ART_IMAGES[k] = im; }
 /* ---------- 냉병기 그리기 ---------- */
 const STEEL = (c, x0, y0, x1, y1) => { const g = c.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, '#f4f6f9'); g.addColorStop(0.5, '#b9c0ca'); g.addColorStop(1, '#6b7380'); return g; };
 function drawWeapon(b, hb) {
   const k = b.kind, ref = b.ref, X = b.x, Y = sy(b.y, k === 'assassin' ? 0 : hb), ang = Math.atan2(b.dy * SE, b.dx), u = U * 1.3, ol = '#1d1a16';   /* 잘 보이게 그림은 30% 크게 (맞는 범위는 10%만) */
+  const art = WEAPON_ART[k], artImg = art && WEAPON_ART_IMAGES[k];
+  if (artImg && artImg.complete && artImg.naturalWidth) {
+    ctx.save(); ctx.translate(X, Y);
+    if (k !== 'volley') ctx.rotate(ang);
+    if (ref) glowCircle(0, 0, 5.4 * U, '#5fd8ff', 0.42);
+    ctx.drawImage(artImg, -5 * U, -5 * U, 10 * U, 10 * U);
+    ctx.restore(); return;
+  }
   ctx.save(); ctx.translate(X, Y); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
   if (ref) glowCircle(0, 0, 4.2 * u, '#5fd8ff', 0.35);
   if (k === 'star') {
@@ -3853,7 +3885,20 @@ function draw(now) {
       ctx.beginPath(); ctx.moveTo(3.2 * U, 0); ctx.lineTo(-1.6 * U, -2.2 * U); ctx.lineTo(-1.6 * U, 2.2 * U); ctx.closePath(); ctx.fill(); ctx.restore();
       continue;
     }
-    if (sw.chain) { groundEllipse(sw.px, sw.py, 2.6 * U, '#3a2a1a', 0.6); continue; }
+    if (sw.chain) {
+      const p = clamp(sw.wt / sw.warn, 0, 1), span = sw.om * sw.dur;
+      const base = sw.wt < sw.warn ? sw.a0 : sw.a;
+      const hx = sw.px + Math.cos(base) * sw.len, hy = sw.py + Math.sin(base) * sw.len;
+      groundEllipse(sw.px, sw.py, 2.6 * U, '#3a2a1a', 0.6);
+      /* 붉은 호가 쇠추의 휘두름을 미리 보여 주고, 금빛 고리가 약점이다. */
+      ctx.save(); ctx.setLineDash([9, 7]); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(220,45,32,' + (0.45 + 0.45 * p) + ')'; ctx.beginPath();
+      for (let i = 0; i <= 32; i++) { const aa = sw.a0 + span * i / 32, x = sw.px + Math.cos(aa) * sw.len, y = sy(sw.py + Math.sin(aa) * sw.len); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+      ctx.stroke(); ctx.setLineDash([]);
+      const wx = sw.px + Math.cos(base) * sw.len * 0.52, wy = sw.py + Math.sin(base) * sw.len * 0.52;
+      groundEllipse(hx, hy, (1.35 + p * 0.45) * U, '#e8321e', 0.35 + p * 0.4);
+      groundEllipse(wx, wy, 0.9 * U, '#ffd45a', 0.85);
+      ctx.restore(); continue;
+    }
     if (sw.wt < sw.warn) {
       const p = sw.wt / sw.warn;
       ctx.strokeStyle = 'rgba(200,20,20,' + (0.45 + 0.5 * p) + ')'; ctx.lineWidth = 2; ctx.setLineDash([10, 8]);
@@ -4497,6 +4542,7 @@ function closeSettings() { $('setOv').classList.add('hidden'); paintTitle(); $('
 $('setBtn').addEventListener('click', () => { audio(); sfx.click(); openSettings(); });
 $('setClose').addEventListener('click', () => { sfx.click(); closeSettings(); });
 $('uiEditBtn').addEventListener('click', () => { sfx.click(); openUiEdit(); });
+$('tutorialBtn').addEventListener('click', () => { sfx.click(); store.set('tutDone', false); closeSettings(); showToast('다음 판에서 조작 튜토리얼을 다시 보여 드려요'); });
 $('nameBtn').addEventListener('click', () => { sfx.click(); openNick(false); });
 $('sfxR').addEventListener('input', () => { sfxVol = +$('sfxR').value / 100; store.set('sfxVol', sfxVol); applyVol(); store.set('soundMode', soundMode); syncSettings(); });
 $('sfxR').addEventListener('change', () => { audio(); sfx.click(); });
@@ -4569,7 +4615,7 @@ stageIdx = clamp(bestTier(), 0, STAGES.length - 1);
    진행 상황 = localStorage의 evasion.* 값들 (기기마다 다른 화면·화질 설정과 로그인 정보는 빼고) */
 const SYNC_SKIP = new Set(['auth', 'guestOk', 'wipeId', 'adm', 'gq', 'gqAuto', 'ui', 'sfxVol', 'musVol', 'titles', 'pending']);
 let auth = store.get('auth', null);   /* { id, uid, at, rt, exp } */
-let cloudT = 0, cloudBusy = false;
+let cloudT = 0, cloudBusy = false, cloudSaveAgain = false, cloudSavePromise = null;
 const authURL = p => RANK_URL.replace(/\/$/, '') + p;
 async function authPost(path, body) {
   const r = await fetch(authURL(path), { method: 'POST', headers: { apikey: RANK_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -4635,13 +4681,24 @@ async function checkKick() { if (auth && claimed && !kickedOnce && !(await sessi
 setInterval(checkKick, 15000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkKick(); });
 async function cloudSave() {
-  if (!auth || cloudBusy || !rankOn() || !claimed) return;
+  if (!auth || !rankOn() || !claimed) return false;
+  if (cloudSavePromise) { cloudSaveAgain = true; return cloudSavePromise; }
   cloudBusy = true;
-  if (!(await sessionOk())) { cloudBusy = false; kicked(); return; }
-  try {
-    await authFetch('/rest/v1/saves', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ user_id: auth.uid, device: devId, data: snapshot(), updated_at: new Date().toISOString() }) });
-  } catch (e) {}
-  cloudBusy = false;
+  cloudSavePromise = (async () => {
+    let ok = false;
+    do {
+      cloudSaveAgain = false;
+      if (!auth || !claimed) break;
+      if (!(await sessionOk())) { kicked(); break; }
+      try {
+        const r = await authFetch('/rest/v1/saves', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ user_id: auth.uid, device: devId, data: snapshot(), updated_at: new Date().toISOString() }) });
+        ok = r.ok;
+      } catch (e) {}
+    } while (cloudSaveAgain && auth && claimed);
+    return ok;
+  })();
+  try { return await cloudSavePromise; }
+  finally { cloudBusy = false; cloudSavePromise = null; }
 }
 /* 무언가 저장될 때마다 2초 뒤 한 번에 서버로 */
 window.__cloudDirty = k => { if (!auth || SYNC_SKIP.has(k)) return; clearTimeout(cloudT); cloudT = setTimeout(cloudSave, 2000); };
@@ -4656,12 +4713,15 @@ function mergeSave(local, srv) {
   return out;
 }
 async function cloudLoadAndMerge() {
-  const r = await authFetch('/rest/v1/saves?select=data,device&user_id=eq.' + auth.uid, { method: 'GET' });
+  const r = await authFetch('/rest/v1/saves?select=data,device,updated_at&user_id=eq.' + auth.uid, { method: 'GET' });
   if (!r.ok) throw new Error('load ' + r.status);
   const rows = await r.json();
   if (!rows.length) { await cloudSave(); return false; }
   const m = mergeSave(snapshot(), rows[0].data || {});
   for (const k in m) store.set(k, m[k]);
+  /* 로그인 직후 합친 값이 다음 기기에서도 기준이 되도록, 세션 확보 뒤 서버에 즉시 반영한다. */
+  clearTimeout(cloudT);
+  if (claimed) await cloudSave();
   return true;
 }
 /* ---- 로그인 화면: Google 또는 게스트 ---- */
@@ -4717,7 +4777,8 @@ function googleLogin() {
   sfx.click();
   $('auGErr').style.color = ''; $('auGErr').textContent = 'Google로 이동하는 중…';
   store.set('gGo', Date.now());
-  location.href = authURL('/auth/v1/authorize?provider=google&redirect_to=' + encodeURIComponent(gBack()));
+  const q = new URLSearchParams({ provider: 'google', redirect_to: gBack(), queryParams: JSON.stringify({ prompt: 'select_account' }) });
+  location.href = authURL('/auth/v1/authorize?' + q.toString());
 }
 async function googleReturn() {
   const h = new URLSearchParams((location.hash || '').replace(/^#/, ''));
