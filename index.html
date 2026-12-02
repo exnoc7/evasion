@@ -121,7 +121,15 @@ body[data-mode=touch] #pauseBtn::before{width:14px;height:15px;border-left-width
 body.rot{position:fixed;left:0;top:0;width:var(--app-w);height:var(--app-h);transform-origin:0 0;overflow:hidden}
 body.rot #pauseBtn,body.rot #setBtn{top:12px;right:max(14px,env(safe-area-inset-bottom))}
 
-.bcard{width:min(960px,100%)!important;padding:0 clamp(8px,2vw,20px);max-width:none!important;max-height:calc(var(--app-h,100vh) - 16px);overflow:auto;touch-action:pan-y;gap:8px!important;box-sizing:border-box}
+.bcard{position:relative;width:min(1100px,100%)!important;padding:10px clamp(8px,2vw,20px)!important;max-width:none!important;max-height:calc(var(--app-h,100vh) - 16px);overflow:auto;touch-action:pan-y;gap:8px!important;box-sizing:border-box}
+.build-head{position:relative;display:flex;justify-content:center;align-items:center;width:100%;min-height:38px}
+.build-x{position:absolute;right:0;top:50%;transform:translateY(-50%);width:38px;height:38px;border:1px solid rgba(232,193,90,.6);border-radius:10px;background:rgba(23,28,43,.9);color:#f3f4f8;font-size:28px;line-height:1;display:grid;place-items:center;cursor:pointer}
+.bcols{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:100%;align-items:start}
+.bcol{display:flex;flex-direction:column;align-items:stretch;gap:8px;min-width:0}
+.bcol+.bcol{border-left:1px solid rgba(232,193,90,.2);padding-left:14px}
+.bcol .bhead{align-self:flex-start}
+.bcol .bgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:700px){.bcols{gap:7px}.bcol+.bcol{padding-left:7px}.bcol .bgrid{grid-template-columns:1fr}.bc{padding:6px 7px}}
 .bgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;width:100%}
 .bc{display:flex;flex-direction:column;gap:3px;align-items:flex-start;text-align:left;padding:8px 10px;border-radius:12px;background:rgba(14,18,32,.6);border:2px solid transparent;color:var(--ink);font-size:clamp(11px,calc(3.1 * var(--vh, 1vh)),13px);line-height:1.35;min-height:100%}
 .bc b{font-size:clamp(14px,calc(4 * var(--vh, 1vh)),17px)}
@@ -461,15 +469,14 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 
 <div class="ov hidden" id="buildOv">
   <div class="card bcard">
-    <div class="logo" style="font-size:clamp(26px,calc(7 * var(--vh, 1vh)),42px)">빌드</div>
+    <div class="build-head"><div class="logo" style="font-size:clamp(26px,calc(7 * var(--vh, 1vh)),42px)">빌드</div><button class="build-x" id="buildClose" aria-label="빌드 창 닫기">×</button></div>
     <div class="next" id="bXp"></div>
     <div class="bbar"><i id="bBar"></i></div>
-    <div class="bhead">스킬 · 게이지를 모아서 써요 (하나만 장착)</div>
-    <div class="bgrid" id="bSkills"></div>
-    <div class="bhead">패시브 · 판 내내 적용돼요 (하나만 장착)</div>
-    <div class="bgrid" id="bPass"></div>
-    <div class="next">튕겨내기는 누구나 기본으로 써요 · 내공은 판마다 점수 + 튕겨낸 수만큼 쌓여요</div>
-    <button class="ghost" id="buildClose">닫기</button>
+    <div class="bcols">
+      <section class="bcol"><div class="bhead">스킬 · 게이지를 모아 사용 (하나 장착)</div><div class="bgrid" id="bSkills"></div></section>
+      <section class="bcol"><div class="bhead">패시브 · 판 내내 적용 (하나 장착)</div><div class="bgrid" id="bPass"></div></section>
+    </div>
+    <div class="next">튕겨내기는 누구나 기본으로 사용해요 · 내공은 점수와 튕겨낸 수만큼 쌓여요</div>
   </div>
 </div>
 
@@ -1677,10 +1684,10 @@ const BUILD = {
   simAn: { kind: 'passive', name: '심안', desc: '아슬·튕겨내기 범위가 크게(+50%) 넓어지고, 헛쳐도 0.4초 · 성공하면 바로 다시 튕겨낼 수 있어요', minus: '스킬을 쓸 수 없어요 (장착해도 꺼져요)' },
   muyeong: { kind: 'skill', name: '무영신법', desc: '몸이 그림자처럼 흐려져 3.5초 동안 무적', cost: 2.0, tag: '게이지 매우 많이' },
   hosin: { kind: 'skill', name: '호신강기', desc: '6초 동안 강기막이 몸을 감싸 처음 맞는 공격 1번을 막아 줘요 (막으면 주변도 튕겨냄). 막이 있는 동안은 제자리에서 움직일 수 없어요 (튕겨내기는 가능)', cost: 1.0, tag: '게이지 많이' },
-  geomgi: { kind: 'skill', name: '검기', desc: '바라보는 방향으로 검기를 날려, 지나가는 길의 공격과 장애물을 모두 없애요 (없앤 것은 점수·콤보 없음)', cost: 1.0, tag: '게이지 많이' },
-  whirl: { kind: 'skill', name: '회선검', desc: '원 안의 모든 공격을 한꺼번에 쳐내요 (떨어지는 것·검기·사슬추까지)', cost: 0.7, tag: '게이지 조금 많이' },
+  geomgi: { kind: 'skill', name: '검기', desc: '바라보는 방향으로 넓은 검기를 날려 궤적의 공격과 장애물을 지워요. 없앤 공격은 점수·콤보에 포함되지 않아요', cost: 1.0, tag: '게이지 많이' },
+  whirl: { kind: 'skill', name: '회선검', desc: '원 안의 공격을 한꺼번에 쳐내요 (낙하물·검기·사슬추 포함). 회선검으로 쳐낸 공격은 내공 게이지를 채우지 않아요', cost: 0.7, tag: '게이지 조금 많이' },
   heupgi: { kind: 'passive', name: '흡기', desc: '튕겨내면 게이지 3배', minus: '그냥 피하기로는 게이지가 안 차요' },
-  pacheon: { kind: 'passive', name: '파천', desc: '모든 공격을 튕겨내요 — 검기·자객·사슬추, 떨어지는 것은 닿기 0.5초 전부터 (원이 하늘색으로 빛날 때)', minus: '헛치면 다시 쓰기까지 1초 → 1.6초' }
+  pacheon: { kind: 'passive', name: '파천', desc: '검기·자객·사슬추를 포함한 공격을 튕겨내요. 낙하 공격은 바닥 경고원이 하늘색일 때 튕겨낼 수 있어요', minus: '튕겨내기 재사용 대기시간 1.6초' }
 };
 /* 해금은 내공 몇 년에 열리는지로 정한다 (n년 = 수련치 10·n·(n+1)) */
 const UNLOCK_Y = [['roll', 1], ['geumgang', 3], ['qinggong', 4], ['hosin', 5], ['chukji', 7], ['gyeongsin', 8], ['clone', 10], ['simAn', 11], ['geomgi', 12], ['whirl', 13], ['heupgi', 15], ['muyeong', 16], ['pacheon', 17]];
