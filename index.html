@@ -1768,6 +1768,7 @@ function useSkill() {
       if (b.kind === 'wave') { const rx = P.x - b.x, ry = P.y - b.y; q = Math.max(Math.abs(rx * b.dx + ry * b.dy), Math.abs(rx * b.dy - ry * b.dx) - b.hw); }
       if (q > R) continue;
       if (!b.fly) { b.dead = true; b.passed = true; burst(b.x, b.y, HB(), '#bff2ff', 6, 0.4); }
+      else if (b.kind === 'wave') { b.dead = true; b.passed = true; burst(b.x, b.y, b.hw, '#b9edff', 22, 0.8); burst(b.x, b.y, b.hw * 0.7, '#ffffff', 10, 0.5); }
       else { hitBolt(b); b.wref = true; }
       hit++; sc(b.grp); cosParry(b.x, b.y);
     }
@@ -2528,7 +2529,9 @@ function tryParry() {
       const rx = P.x - b.x, ry = P.y - b.y, along = Math.abs(rx * b.dx + ry * b.dy), lat = Math.abs(rx * b.dy - ry * b.dx);
       if (along > parryR(b) || lat > b.hw + parryR(b) * 0.5) continue;
     } else if (Math.hypot(b.x - P.x, b.y - P.y) > parryR(b)) continue;
-    hitBolt(b); hit++; cosParry(b.x, b.y); if (swingP && swingP.t < 0.08 && hit === 1) swingP.phi = Math.atan2(b.y - P.y, b.x - P.x); if (hit <= 2) hitSlash(b.x, b.y);
+    if (b.kind === 'wave') { b.dead = true; b.passed = true; burst(b.x, b.y, b.hw, '#b9edff', 22, 0.8); burst(b.x, b.y, b.hw * 0.7, '#ffffff', 10, 0.5); }
+    else hitBolt(b);
+    hit++; cosParry(b.x, b.y); if (swingP && swingP.t < 0.08 && hit === 1) swingP.phi = Math.atan2(b.y - P.y, b.x - P.x); if (hit <= 2) hitSlash(b.x, b.y);
     if (b.grp) { b.grp.parry = true; scoreOnce(b.grp, true); } else addScore(true, 'parry');
   }
   for (const m of missiles) {
@@ -2540,8 +2543,9 @@ function tryParry() {
   /* 사슬추의 약점 고리가 닿았을 때는 파천 없이도 타이밍 패링이 가능하다. */
   for (const sw of sweeps) {
     if (!sw.chain || sw.over || sw.wt < sw.warn) continue;
-    const wx = sw.px + Math.cos(sw.a) * sw.len * 0.52, wy = sw.py + Math.sin(sw.a) * sw.len * 0.52;
-    if (Math.hypot(P.x - wx, P.y - wy) > parryR(null) + sw.w * 0.35) continue;
+    const rx = P.x - sw.px, ry = P.y - sw.py, along = rx * Math.cos(sw.a) + ry * Math.sin(sw.a), pd = Math.abs(-rx * Math.sin(sw.a) + ry * Math.cos(sw.a));
+    if (along < sw.len * 0.38 || along > sw.len * 0.72 || pd > parryR(null) + sw.w * 0.35) continue;
+    const wx = sw.px + Math.cos(sw.a) * along, wy = sw.py + Math.sin(sw.a) * along;
     sw.over = true; hit++; cosParry(wx, wy); burst(wx, wy, HB(), '#bff2ff', 18, 0.85); burst(wx, wy, 1.8 * U, '#ffe08a', 10, 0.7); addScore(true, 'parry');
   }
   if (hasP('pacheon')) {
@@ -2745,7 +2749,7 @@ function spawnMoon() {
 }
 function spawnWave() {
   const s = edgePoint(), d = aimAt(s, 0);
-  addBolt({ kind: 'wave', par: false, x: s.x, y: s.y, sx: s.x, sy: s.y, dx: d.dx, dy: d.dy, v: boltSpeed() * 1.0, r: 2 * U, hw: 8 * U, w0: warnBolt() + 0.2 });
+  addBolt({ kind: 'wave', par: true, x: s.x, y: s.y, sx: s.x, sy: s.y, dx: d.dx, dy: d.dy, v: boltSpeed() * 1.0, r: 2 * U, hw: 8 * U, w0: warnBolt() + 0.2 });
 }
 function spawnFormation() {
   /* 검진: 칼들이 원을 그리며 떠 있다가 가운데로 모여든다. 연속된 3자루가 빠진 틈이 탈출구 */
@@ -3659,7 +3663,7 @@ function update(dt) {
     if (sw.wt < sw.warn) { sw.wt += w2; continue; }
     sw.t += w2; sw.a += sw.om * w2;
     const rx = P.x - sw.px, ry = P.y - sw.py, along = rx * Math.cos(sw.a) + ry * Math.sin(sw.a), pd = Math.abs(-rx * Math.sin(sw.a) + ry * Math.cos(sw.a));
-    if (along > -sw.w && along < (sw.len ? sw.len + 2.8 * U : 1e9) && pd < (sw.chain && along > (sw.len || 0) - 4 * U ? 2.8 * U : sw.w / 2) + P.hr * 0.6) { if (hurt()) return; }
+    if (along > -sw.w && along < (sw.len ? sw.len + 2.8 * U : 1e9) && pd < (sw.chain && along > sw.len * 0.38 && along < sw.len * 0.72 ? 0.75 * U : sw.w / 2) + P.hr * 0.6) { if (hurt()) return; }
     if (along > 0) sw.min = Math.min(sw.min, pd);
     if (sw.t >= sw.dur) { sw.over = true; addScore(sw.min < sw.w / 2 + P.hr + NEAR_U()); }
   }
@@ -3677,7 +3681,9 @@ function drawWeapon(b, hb) {
   const art = WEAPON_ART[k], artImg = art && WEAPON_ART_IMAGES[k];
   if (artImg && artImg.complete && artImg.naturalWidth) {
     ctx.save(); ctx.translate(X, Y);
-    if (k !== 'volley') ctx.rotate(ang + (k === 'star' ? b.spin + clock * 14 : 0));
+    /* 가벼운 잔상: 최근 궤적 대신 2개의 짧은 반투명 속도선을 그려 프레임 비용을 제한 */
+    if (b.fly && k !== 'assassin') { ctx.save(); ctx.rotate(k === 'moon' ? b.spin + clock * 16 : ang); ctx.lineCap = 'round'; for (let i = 2; i >= 1; i--) { ctx.globalAlpha = 0.1 / i; ctx.strokeStyle = k === 'wave' ? '#9de8ff' : '#fff0c4'; ctx.lineWidth = Math.max(1, U * (k === 'wave' ? 1.8 : 0.65)); ctx.beginPath(); ctx.moveTo(-4.5 * U * i, 0); ctx.lineTo(-7 * U * i, 0); ctx.stroke(); } ctx.restore(); ctx.globalAlpha = 1; }
+    if (k !== 'volley') ctx.rotate(k === 'moon' ? b.spin + clock * 16 : ang + (k === 'star' ? b.spin + clock * 14 : 0));
     if (ref) glowCircle(0, 0, 5.4 * U * weaponScale, '#5fd8ff', 0.42);
     ctx.drawImage(artImg, -5 * U * weaponScale, -5 * U * weaponScale, 10 * U * weaponScale, 10 * U * weaponScale);
     ctx.restore(); return;
@@ -3864,8 +3870,8 @@ function draw(now) {
     if (sw.chain && sw.wt < sw.warn) {
       /* 사슬추 예고: 휘둘러질 반원 */
       const p = sw.wt / sw.warn, a2 = sw.a0 + sw.om * sw.dur;
-      ctx.fillStyle = 'rgba(210,30,30,' + (0.06 + 0.12 * p) + ')'; ctx.beginPath(); ctx.moveTo(sw.px, sy(sw.py));
-      for (let i = 0; i <= 24; i++) { const aa = sw.a0 + (a2 - sw.a0) * i / 24; ctx.lineTo(sw.px + Math.cos(aa) * L, sy(sw.py + Math.sin(aa) * L)); }
+      ctx.fillStyle = 'rgba(210,25,25,' + (0.14 + 0.28 * p) + ')'; ctx.beginPath(); ctx.moveTo(sw.px, sy(sw.py));
+      for (let i = 0; i <= 24; i++) { const aa = sw.a0 + (a2 - sw.a0) * p * i / 24; ctx.lineTo(sw.px + Math.cos(aa) * L, sy(sw.py + Math.sin(aa) * L)); }
       ctx.closePath(); ctx.fill();
       ctx.strokeStyle = 'rgba(200,20,20,' + (0.4 + 0.5 * p) + ')'; ctx.lineWidth = 2; ctx.setLineDash([10, 8]);
       ctx.beginPath(); for (let i = 0; i <= 24; i++) { const aa = sw.a0 + (a2 - sw.a0) * i / 24, X = sw.px + Math.cos(aa) * L, Y = sy(sw.py + Math.sin(aa) * L); i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); } ctx.stroke(); ctx.setLineDash([]);
@@ -3890,9 +3896,9 @@ function draw(now) {
       ctx.save(); ctx.setLineDash([9, 7]); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(220,45,32,' + (0.45 + 0.45 * p) + ')'; ctx.beginPath();
       for (let i = 0; i <= 32; i++) { const aa = sw.a0 + span * i / 32, x = sw.px + Math.cos(aa) * sw.len, y = sy(sw.py + Math.sin(aa) * sw.len); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
       ctx.stroke(); ctx.setLineDash([]);
-      const wx = sw.px + Math.cos(base) * sw.len * 0.52, wy = sw.py + Math.sin(base) * sw.len * 0.52;
       groundEllipse(hx, hy, (1.35 + p * 0.45) * U, '#e8321e', 0.35 + p * 0.4);
-      groundEllipse(wx, wy, 0.9 * U, '#ffd45a', 0.85);
+      const wx = sw.px + Math.cos(base) * sw.len * 0.55, wy = sw.py + Math.sin(base) * sw.len * 0.55;
+      groundEllipse(wx, wy, (sw.len * 0.17), '#ffd45a', 0.42 + p * 0.35);
       ctx.restore(); continue;
     }
     if (sw.wt < sw.warn) {
@@ -3983,8 +3989,7 @@ function draw(now) {
     if (sw.chain) {
       /* 사슬 + 쇠추 */
       const L = sw.len, ca = Math.cos(sw.a), sa = Math.sin(sw.a), n = Math.round(L / (2.2 * U));
-      ctx.strokeStyle = '#3a3a40'; ctx.lineWidth = Math.max(1.4, 0.45 * U);
-      for (let i = 0; i < n; i++) { const f = (i + 0.5) / n, X = sw.px + ca * L * f, Y = sy(sw.py + sa * L * f, hb * 0.8); ctx.beginPath(); ctx.ellipse(X, Y, 0.9 * U, 0.55 * U, Math.atan2(sa * SE, ca) + (i % 2 ? Math.PI / 2 : 0), 0, 7); ctx.stroke(); }
+      for (let i = 0; i < n; i++) { const f = (i + 0.5) / n, X = sw.px + ca * L * f, Y = sy(sw.py + sa * L * f, hb * 0.8); ctx.strokeStyle = f >= 0.38 && f <= 0.72 ? '#e8bf50' : '#3a3a40'; ctx.lineWidth = f >= 0.38 && f <= 0.72 ? Math.max(2.2, 0.75 * U) : Math.max(1.4, 0.45 * U); ctx.beginPath(); ctx.ellipse(X, Y, 0.9 * U, 0.55 * U, Math.atan2(sa * SE, ca) + (i % 2 ? Math.PI / 2 : 0), 0, 7); ctx.stroke(); }
       const bx = sw.px + ca * L, by = sy(sw.py + sa * L, hb * 0.8);
       ctx.fillStyle = '#2a2a30'; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + clock * 6; ctx.beginPath(); ctx.moveTo(bx + Math.cos(a) * 4 * U, by + Math.sin(a) * 4 * U); ctx.lineTo(bx + Math.cos(a + 0.3) * 2.2 * U, by + Math.sin(a + 0.3) * 2.2 * U); ctx.lineTo(bx + Math.cos(a - 0.3) * 2.2 * U, by + Math.sin(a - 0.3) * 2.2 * U); ctx.fill(); }
       const bg = ctx.createRadialGradient(bx - U, by - U, 0.3 * U, bx, by, 2.8 * U); bg.addColorStop(0, '#8a8e96'); bg.addColorStop(1, '#1e1f24');
