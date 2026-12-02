@@ -1200,8 +1200,8 @@ function useSkill() {
       hit++; sc(b.grp); cosParry(b.x, b.y);
     }
     for (const m of missiles) if (!m.ref && !m.dead && Math.hypot(m.x - P.x, m.y - P.y) < R) { m.ref = true; m.wref = true; m.fly = true; m.a = Math.atan2(m.y - P.y, m.x - P.x); m.v *= 1.4; m.life = 1.6; hit++; sc(m.grp); }
-    for (const k of blasts) if (!k.done && Math.hypot(k.x - P.x, k.y - P.y) < R + k.R * 0.5) { k.done = true; k.boom = 0.2; k.smash = true; hit++; cosParry(k.x, k.y, 0.3 * G.R); burst(k.x, k.y, 2 * G.R, k.rock ? '#b8b2a6' : k.arrows ? '#c9a878' : '#ffb020', 12, 0.8); sc(k.grp); }
-    for (const k of bombs) if (k.aimed && !k.dead && Math.hypot(k.tx - P.x, k.ty - P.y) < R + 6 * U) { k.dead = true; hit++; cosParry(k.tx, k.ty, 0.3 * G.R); burst(k.tx, k.ty, 0.4 * G.R, '#ffb020', 10, 0.6); addScore(true, 'whirl'); }
+    for (const k of blasts) if (!k.done && Math.hypot(k.x - P.x, k.y - P.y) < R + k.R * 0.5) { k.done = true; k.boom = 0.2; k.smash = true; hit++; addParryImpact(k.x, k.y, Math.atan2(k.y - P.y, k.x - P.x)); cosParry(k.x, k.y, 0.3 * G.R); burst(k.x, k.y, 2 * G.R, k.rock ? '#b8b2a6' : k.arrows ? '#c9a878' : '#ffb020', 12, 0.8); sc(k.grp); }
+    for (const k of bombs) if (k.aimed && !k.dead && Math.hypot(k.tx - P.x, k.ty - P.y) < R + 6 * U) { k.dead = true; hit++; addParryImpact(k.tx, k.ty, Math.atan2(k.ty - P.y, k.tx - P.x)); cosParry(k.tx, k.ty, 0.3 * G.R); burst(k.tx, k.ty, 0.4 * G.R, '#ffb020', 10, 0.6); addScore(true, 'whirl'); }
     for (const sw of sweeps) {
       if (sw.over) continue;
       const rx = P.x - sw.px, ry = P.y - sw.py, along = rx * Math.cos(sw.a) + ry * Math.sin(sw.a), pd = Math.abs(-rx * Math.sin(sw.a) + ry * Math.cos(sw.a));
@@ -1423,6 +1423,24 @@ function hitSlash(bx, by) {
   /* 튕겨낸 바로 그 자리에, 날아온 방향을 가로지르는 직선 검흔 하나 */
   slashes = slashes.filter(z => !z.whiff || z.t > 0.05);
   slashAt(bx, by, Math.atan2(by - P.y, bx - P.x), false);
+}
+function drawParryImpacts(c) {
+  for (const f of parryImpacts) {
+    const p = clamp(f.t / f.life, 0, 1), fade = Math.pow(1 - p, 1.35), grow = 0.75 + p * 0.65;
+    const [x, y] = scr([f.x, HB(), f.y]);
+    c.save(); c.translate(x, y); c.scale(1, SE); c.lineCap = 'round';
+    for (let i = 0; i < 18; i++) {
+      const a = f.a + i * Math.PI * 2 / 18 + ((i % 3) - 1) * 0.08;
+      const inner = (0.07 + (i % 4) * 0.018) * G.R, len = (0.34 + (i % 5) * 0.11) * G.R * grow;
+      const x1 = Math.cos(a) * inner, y1 = Math.sin(a) * inner, x2 = Math.cos(a) * (inner + len), y2 = Math.sin(a) * (inner + len);
+      c.globalAlpha = fade * 0.8; c.strokeStyle = '#e8b83f'; c.lineWidth = Math.max(1.6, 0.055 * G.R); c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
+      c.globalAlpha = fade; c.strokeStyle = i % 4 === 0 ? '#fffdf0' : '#ffe9a3'; c.lineWidth = Math.max(1, 0.026 * G.R); c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2 * 0.88, y2 * 0.88); c.stroke();
+    }
+    const ring = (0.11 + 0.34 * p) * G.R;
+    c.globalAlpha = fade * 0.9; c.strokeStyle = '#fff1bd'; c.lineWidth = Math.max(1.3, 0.04 * G.R); c.beginPath(); c.arc(0, 0, ring, 0, Math.PI * 2); c.stroke();
+    c.globalAlpha = fade; c.fillStyle = '#fffef4'; c.beginPath(); c.moveTo(0, -0.2 * G.R); c.lineTo(0.09 * G.R, -0.06 * G.R); c.lineTo(0.24 * G.R, 0); c.lineTo(0.09 * G.R, 0.06 * G.R); c.lineTo(0, 0.2 * G.R); c.lineTo(-0.09 * G.R, 0.06 * G.R); c.lineTo(-0.24 * G.R, 0); c.lineTo(-0.09 * G.R, -0.06 * G.R); c.closePath(); c.fill();
+    c.globalAlpha = 1; c.restore();
+  }
 }
 function drawSlashes(c, dt) {
   /* 검흔: 맞은 자리를 대각선으로 길게 가르는 칼자국(양끝 뾰족) + 옆으로 가는 실선 두어 가닥 + 사방으로 튀는 짧은 불똥 선 */
@@ -1894,6 +1912,7 @@ function drawElixirEdge() {
 const PARRY_WIN = 0.14, PARRY_CD = 1.0, PARRY_CD_HIT = 0.1;
 let parryCdMax = PARRY_CD;
 let parryT = 0, parryCd = 0, parryFx = 0, parryCount = 0;
+let parryImpacts = [], parryFlash = 0, hitStop = 0, hitStopFrame = false, gameClock = 0;
 const parryR = b => (P ? P.hr : 2.8 * U) + (b ? b.r : 1.5 * U) + (hasP('simAn') ? 8.9 : hasP('gyeongsin') ? 3.3 : 4.5) * U;   /* 패링은 고수용: 범위는 좁게 */
 function gaugeAdd(n) {
   if (!runS || accelT > 0 || gauge >= gaugeCap()) return;
@@ -1907,6 +1926,10 @@ function parry() {
   if (state !== 'play' || parryCd > 0) return;
   startSwing(swingTarget()); parryT = PARRY_WIN; parryHit = false; parryCd = parryCdMax = hasP('pacheon') ? 1.6 : hasP('simAn') ? 0.4 : PARRY_CD; parryFx = 0.22; sfx.swish();
   tryParry();
+}
+function addParryImpact(x, y, angle) {
+  parryImpacts.push({ x, y, a: angle, t: 0, life: 0.22 });
+  if (parryImpacts.length > 3) parryImpacts.shift();
 }
 /* 사람(자객 등)은 패링하면 튕겨 나가지 않고 연기로 사라진다 */
 const HUMAN = { assassin: true };
@@ -1954,13 +1977,13 @@ function tryParry() {
     } else if (Math.hypot(b.x - P.x, b.y - P.y) > parryR(b)) continue;
     if (b.kind === 'wave') { b.dead = true; b.passed = true; burst(b.x, b.y, b.hw * WEAPON_SCALE.wave, '#b9edff', 22, 0.8); burst(b.x, b.y, b.hw * WEAPON_SCALE.wave * 0.7, '#ffffff', 10, 0.5); }
     else hitBolt(b);
-    hit++; cosParry(b.x, b.y); if (swingP && swingP.t < 0.08 && hit === 1) swingP.phi = Math.atan2(b.y - P.y, b.x - P.x); if (hit <= 2) hitSlash(b.x, b.y);
+    hit++; addParryImpact(b.x, b.y, Math.atan2(b.y - P.y, b.x - P.x)); cosParry(b.x, b.y); if (swingP && swingP.t < 0.08 && hit === 1) swingP.phi = Math.atan2(b.y - P.y, b.x - P.x); if (hit <= 2) hitSlash(b.x, b.y);
     if (b.grp) { b.grp.parry = true; scoreOnce(b.grp, true); } else addScore(true, 'parry');
   }
   for (const m of missiles) {
     if (!m.fly || !(m.bido || hasP('pacheon')) || m.ref || m.dead) continue;
     if (Math.hypot(m.x - P.x, m.y - P.y) > parryR(null) + U) continue;
-    m.ref = true; m.a = Math.atan2(m.y - P.y, m.x - P.x); m.v *= 1.4; m.life = 1.6; hit++; cosParry(m.x, m.y); if (hit <= 2) hitSlash(m.x, m.y);
+    m.ref = true; m.a = Math.atan2(m.y - P.y, m.x - P.x); m.v *= 1.4; m.life = 1.6; hit++; addParryImpact(m.x, m.y, m.a); cosParry(m.x, m.y); if (hit <= 2) hitSlash(m.x, m.y);
     if (m.grp) { m.grp.parry = true; scoreOnce(m.grp, true); } else addScore(true, 'parry');
   }
   /* 사슬추의 약점 고리가 닿았을 때는 파천 없이도 타이밍 패링이 가능하다. */
@@ -1969,7 +1992,7 @@ function tryParry() {
     const rx = P.x - sw.px, ry = P.y - sw.py, along = rx * Math.cos(sw.a) + ry * Math.sin(sw.a), pd = Math.abs(-rx * Math.sin(sw.a) + ry * Math.cos(sw.a));
     if (along < sw.len * 0.38 || along > sw.len * 0.72 || pd > parryR(null) + sw.w * 0.35) continue;
     const wx = sw.px + Math.cos(sw.a) * along, wy = sw.py + Math.sin(sw.a) * along;
-    sw.over = true; hit++; cosParry(wx, wy); burst(wx, wy, HB(), '#bff2ff', 18, 0.85); burst(wx, wy, 1.8 * U, '#ffe08a', 10, 0.7); addScore(true, 'parry');
+    sw.over = true; hit++; addParryImpact(wx, wy, Math.atan2(wy - P.y, wx - P.x)); cosParry(wx, wy); burst(wx, wy, HB(), '#bff2ff', 18, 0.85); burst(wx, wy, 1.8 * U, '#ffe08a', 10, 0.7); addScore(true, 'parry');
   }
   if (hasP('pacheon')) {
     /* 파천: 모든 공격을 패링 — 떨어지는 것은 땅에 닿기 0.2초 전부터 원 안에 있으면 부순다 */
@@ -1990,7 +2013,7 @@ function tryParry() {
       if (sw.over || sw.wt < sw.warn) continue;
       const rx = P.x - sw.px, ry = P.y - sw.py, along = rx * Math.cos(sw.a) + ry * Math.sin(sw.a), pd = Math.abs(-rx * Math.sin(sw.a) + ry * Math.cos(sw.a));
       if (along < 0 || along > (sw.len || 1e9) + 2.8 * U || pd > parryR(null) + sw.w / 2) continue;
-      sw.over = true; hit++; cosParry(sw.px + Math.cos(sw.a) * (sw.len || 0), sw.py + Math.sin(sw.a) * (sw.len || 0));
+      sw.over = true; hit++; addParryImpact(sw.px + Math.cos(sw.a) * (sw.len || 0), sw.py + Math.sin(sw.a) * (sw.len || 0), sw.a); cosParry(sw.px + Math.cos(sw.a) * (sw.len || 0), sw.py + Math.sin(sw.a) * (sw.len || 0));
       const bx = sw.px + Math.cos(sw.a) * (sw.len || along), by = sw.py + Math.sin(sw.a) * (sw.len || along);
       burst(bx, by, HB(), '#bff2ff', 16, 0.8); burst(P.x + Math.cos(Math.atan2(-ry, -rx)) * 3 * U, P.y, HB(), '#ffffff', 8, 0.5);
       addScore(true, 'parry');
@@ -1999,7 +2022,7 @@ function tryParry() {
   if (hit) {
     parryHit = true; comboHit(hit);
     parryT = 0; parryCd = hasP('simAn') ? 0 : PARRY_CD_HIT; parryCdMax = Math.max(0.01, parryCd); parryCount += hit;
-    sfx.clang(); buzz(20); slow = Math.max(slow, 0.07);
+    sfx.clang(); buzz(20); hitStop = Math.max(hitStop, 0.075); parryFlash = Math.max(parryFlash, 0.12); slow = Math.max(slow, 0.07);
     popLabel(hit > 1 ? '튕겨냄 ×' + hit + '!' : '튕겨냄!', '#7fe3ff');
     burst(P.x, P.y, HB(), '#bff2ff', 12, 0.7);
   }
@@ -2311,7 +2334,7 @@ function start(prac) {
   practice = prac === true; practiceIdx = 0; practiceCleared = 0;
   P = { x: AW / 2, y: AD / 2, r: G.R, hr: 2.8 * U, ang: Math.PI / 2, walk: 0, moving: false, run: 0, idle: 0, px: null, py: null };
   clampP(); updateCam(0, true);
-  cfx = []; swingP = null; slashes = []; bolts = []; blasts = []; lasers = []; missiles = []; parts = []; trailGhosts = []; shocks = []; sweeps = []; bombs = []; special = null; specialCd = 0; quiet = 0; unlockD = false; unlockM = false; texts = []; ghosts = []; trail = []; clickFx = [];
+  cfx = []; swingP = null; slashes = []; bolts = []; blasts = []; lasers = []; missiles = []; parts = []; trailGhosts = []; shocks = []; parryImpacts = []; parryFlash = 0; hitStop = 0; sweeps = []; bombs = []; special = null; specialCd = 0; quiet = 0; unlockD = false; unlockM = false; texts = []; ghosts = []; trail = []; clickFx = [];
   t = 0; score = 0; spawnT = 1.5; gauge = practice ? 1 : 0; accelT = 0; shake = 0; slow = 0; pop = 0;
   if (practice) specialCd = 1.5;
   moveTarget = null; joy = null; keys.clear();
@@ -2543,7 +2566,7 @@ function titleHero() {
 }
 function paintTitle() {
   $('skinNow').textContent = SKINS[skinIdx].name;
-  $('buildNow').textContent = buildLabel();
+  /* 무기 이름 표시 없음 */
   const r = LADDER[rankIdx(best)];
   if (seasonCheck()) { best = 0; bestTime = 0; bestRun = 0; myRank = 0; rk = { season: SEASON, best: 0, run: 0, s: null, p: null }; store.set('rk', rk); }
   if (SEASONS_ON) {
@@ -2558,7 +2581,7 @@ function paintTitle() {
   /* 프로필: 이름 · 내공 막대 */
   $('tName').textContent = nick || '이름 없는 무인';
   $('tNgTxt').textContent = ngDisplay(xp); $('tNgFill').style.width = ngDisplayPct(xp) + '%';
-  $('buildNow').textContent = '장검';
+  /* 로비에서는 무기 이름을 표시하지 않음 */
   /* 장착한 스킬·패시브 아이콘 (없으면 빈칸) */
   const sS = eqP === 'simAn' ? null : eqS;
   for (const [el, id, kind] of [[$('tEqS'), sS, '스킬'], [$('tEqP'), eqP, '패시브']]) {
@@ -2873,6 +2896,9 @@ function updFx(dt) {
   for (const k of shocks) k.t += dt;
   shocks = shocks.filter(k => k.t < 1.0);
   clickFx = clickFx.filter(c => c.t < 0.45);
+  for (const f of parryImpacts) f.t += dt;
+  parryImpacts = parryImpacts.filter(f => f.t < f.life);
+  parryFlash = Math.max(0, parryFlash - dt);
   shake = Math.max(0, shake - dt * 40);
   pop = Math.max(0, pop - dt * 6);
   btnFlash = Math.max(0, btnFlash - dt);
@@ -3553,8 +3579,8 @@ function draw(now) {
     } else if (!(invulT > 0 && rollT <= 0 && Math.floor(clock * 14) % 2 === 0)) {
       drawHeroGear(ctx, P.x, P.y, P.ang, P.walk, P.run, swingP, eqAcc, eqWep, clock);
     }
-    { const nt = performance.now() / 1000, sdt = Math.max(0, Math.min(0.05, nt - (window.__slT || nt))); window.__slT = nt; if (slashes.length) drawSlashes(ctx, state === 'pause' ? 0 : sdt); }
-    if (cfx.length) { const nt = performance.now() / 1000, cdt = Math.max(0, Math.min(0.05, nt - cfxT)); cfxT = nt; cosDraw(ctx, cfx, state === 'pause' ? 0 : cdt); } else cfxT = performance.now() / 1000;
+    { const nt = performance.now() / 1000, sdt = Math.max(0, Math.min(0.05, nt - (window.__slT || nt))); window.__slT = nt; if (slashes.length) drawSlashes(ctx, state === 'pause' || hitStopFrame ? 0 : sdt); }
+    if (cfx.length) { const nt = performance.now() / 1000, cdt = Math.max(0, Math.min(0.05, nt - cfxT)); cfxT = nt; cosDraw(ctx, cfx, state === 'pause' || hitStopFrame ? 0 : cdt); } else cfxT = performance.now() / 1000;
     if (shield > 0 && !(shieldT > 0 && shieldT < 1.5 && Math.floor(clock * 10) % 2 === 0)) {
       /* 호신강기: 몸을 감싸는 금빛 강기막 (끝나기 1.5초 전부터 깜빡임) */
       const yy = sy(P.y, 1.15 * G.R), rr = G.R * 1.45, pu = 0.5 + 0.5 * Math.sin(clock * 6);
@@ -3606,6 +3632,7 @@ function draw(now) {
       ctx.beginPath(); ctx.arc(0, 0, rr * 0.9, P.ang - 2.2 + k * 1.2, P.ang - 2.2 + k * 1.2 + 4.4 * Math.min(1, k * 2.2)); ctx.stroke();
       ctx.restore();
     }
+    drawParryImpacts(ctx);
     const rk = LADDER[rankIdx(score)], es = G.R * 0.95 * (1 + Math.max(0, rankPop) * 0.6);
     drawEmblem(ctx, P.x, sy(P.y, (headH() + 0.39 * BP.headS + 0.34) * G.R) - es * 0.55 + (P.run ? Math.abs(Math.cos(P.walk)) * -0.04 * G.R : 0), es, rk.tier);
   }
@@ -3662,6 +3689,11 @@ function draw(now) {
   }
   ctx.restore();
 
+  if (parryFlash > 0 && state === 'play') {
+    const a = parryFlash / 0.12;
+    ctx.fillStyle = 'rgba(255,246,215,' + (0.035 * a).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = 'rgba(255,231,162,' + (0.72 * a).toFixed(3) + ')'; ctx.lineWidth = Math.max(1, 2 * a); ctx.strokeRect(3, 3, W - 6, H - 6);
+  }
   /* HUD */
   if (state === 'play' || state === 'pause' || state === 'dead') {
     const compact = mode === 'touch';
@@ -3988,17 +4020,20 @@ let lobbyOn = null;
 (() => { const box = $('lbSparks'); if (!box) return; for (let i = 0; i < 22; i++) { const e = document.createElement('i'); e.style.left = (Math.random() * 100).toFixed(1) + '%'; e.style.animationDuration = (7 + Math.random() * 9).toFixed(1) + 's'; e.style.animationDelay = (-Math.random() * 16).toFixed(1) + 's'; e.style.setProperty('--dx', ((Math.random() - 0.5) * 120).toFixed(0) + 'px'); const sz = (2 + Math.random() * 3).toFixed(1) + 'px'; e.style.width = e.style.height = sz; box.append(e); } })();
 function frame(now) {
   let dt = Math.min(0.05, (now - last) / 1000); last = now;
-  let ts = 1; if (slow > 0) { slow -= dt; ts = 0.35; }
+  hitStopFrame = hitStop > 0;
+  let ts = 1;
+  if (hitStopFrame) { hitStop = Math.max(0, hitStop - dt); ts = 0; }
+  else { gameClock += dt; if (slow > 0) { slow -= dt; ts = 0.35; } }
   acc += dt * ts;
   let n = 0;
-  while (acc >= STEP && n < 8) { update(STEP); acc -= STEP; n++; }
+  while (acc >= STEP && n < 8 && hitStop <= 0) { update(STEP); acc -= STEP; n++; }
   if (n >= 8) acc = 0;
   if (state !== 'title') autoQuality(now, (now - lastRaw) / 1000); lastRaw = now;
   if (bgFade > 0) bgFade = Math.max(0, bgFade - dt / 1.4);
   /* 로비(시작 전)에는 게임 판 대신 로비 전용 배경을 보여 주고, 판은 그리지 않는다 */
   const lobby = state === 'title';
   if (lobby !== lobbyOn) { lobbyOn = lobby; $('lobbyBg').classList.toggle('hidden', !lobby); }
-  if (!lobby) draw(now / 1000);
+  if (!lobby) draw(gameClock);
   requestAnimationFrame(frame);
 }
 addEventListener('resize', resize);
