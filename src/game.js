@@ -3104,7 +3104,7 @@ for (const k in WEAPON_ART) { const im = new Image(); im.decoding = 'async'; im.
 /* ---------- 냉병기 그리기 ---------- */
 const STEEL = (c, x0, y0, x1, y1) => { const g = c.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, '#f4f6f9'); g.addColorStop(0.5, '#b9c0ca'); g.addColorStop(1, '#6b7380'); return g; };
 function drawWeapon(b, hb) {
-  const k = b.kind, ref = b.ref, X = b.x, Y = sy(b.y, hb), ang = Math.atan2(b.dy * SE, b.dx), weaponScale = k === 'wave' ? 3 : k === 'moon' ? 2 : 1, u = U * 1.3, ol = '#1d1a16';   /* 그림 크기: 검기 3배, 원월륜 2배; 판정 크기는 유지 */
+  const k = b.kind, ref = b.ref, X = b.x, Y = sy(b.y, hb), ang = Math.atan2(b.dy * SE, b.dx), weaponScale = k === 'wave' ? 3 : k === 'moon' ? 2 : (k === 'arrow' || k === 'spear') ? 1.5 : 1, u = U * 1.3, ol = '#1d1a16';   /* 그림 크기: 검기 3배, 원월륜 2배; 판정 크기는 유지 */
   const art = WEAPON_ART[k], artImg = art && WEAPON_ART_IMAGES[k];
   if (artImg && artImg.complete && artImg.naturalWidth) {
     ctx.save(); ctx.translate(X, Y);
