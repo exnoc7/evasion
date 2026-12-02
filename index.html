@@ -3682,7 +3682,7 @@ function drawWeapon(b, hb) {
   if (artImg && artImg.complete && artImg.naturalWidth) {
     ctx.save(); ctx.translate(X, Y);
     /* 가벼운 잔상: 최근 궤적 대신 2개의 짧은 반투명 속도선을 그려 프레임 비용을 제한 */
-    if (b.fly && k !== 'assassin') { ctx.save(); ctx.rotate(k === 'moon' ? b.spin + clock * 16 : ang); ctx.lineCap = 'round'; for (let i = 2; i >= 1; i--) { ctx.globalAlpha = 0.1 / i; ctx.strokeStyle = k === 'wave' ? '#9de8ff' : '#fff0c4'; ctx.lineWidth = Math.max(1, U * (k === 'wave' ? 1.8 : 0.65)); ctx.beginPath(); ctx.moveTo(-4.5 * U * i, 0); ctx.lineTo(-7 * U * i, 0); ctx.stroke(); } ctx.restore(); ctx.globalAlpha = 1; }
+    if (b.fly && k !== 'assassin') { ctx.save(); ctx.rotate(k === 'moon' ? b.spin + clock * 16 : ang); ctx.lineCap = 'round'; const trailCol = k === 'wave' ? '#9de8ff' : (k === 'arrow' || k === 'spear' || k === 'moon') ? '#ffe08a' : '#fff0c4'; for (let i = 0; i < 3; i++) { ctx.globalAlpha = 0.34 - i * 0.09; ctx.strokeStyle = trailCol; ctx.lineWidth = Math.max(1.4, U * (1.05 - i * 0.15)); ctx.beginPath(); ctx.moveTo(-(4 + i * 5.5) * U, 0); ctx.lineTo(-(9 + i * 5.5) * U, 0); ctx.stroke(); } ctx.restore(); ctx.globalAlpha = 1; }
     if (k !== 'volley') ctx.rotate(k === 'moon' ? b.spin + clock * 16 : ang + (k === 'star' ? b.spin + clock * 14 : 0));
     if (ref) glowCircle(0, 0, 5.4 * U * weaponScale, '#5fd8ff', 0.42);
     ctx.drawImage(artImg, -5 * U * weaponScale, -5 * U * weaponScale, 10 * U * weaponScale, 10 * U * weaponScale);
