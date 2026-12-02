@@ -15,7 +15,7 @@
 </head>
 <body>
 <script>
-  const files = ["03","04","05","06","07","08","09","10","11","12","13","14","14-bomb"];
+  const files = ["01_shuriken","02_stone","03_dagger","04_arrow","05_arrow_rain","06_spear","07_chain_ball","08_flying_dagger","09_ring_blade","10_sword_wave","11_assassin","12_sword_array","13_bomb","14_frag_bomb"];
   const sections = [
     ["dark", "어두운 배경 · 원래 크기", 120],
     ["light", "밝은 배경 · 원래 크기", 120],
@@ -31,7 +31,7 @@
       const c = document.createElement("div");
       c.className = "cell";
       const img = new Image(size, size);
-      img.src = f + ".svg";
+      img.src = "enemy_" + f + ".svg";
       img.onerror = () => { c.textContent = f + " 없음"; };
       c.append(img, f);
       g.append(c);

@@ -1,4 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" fill="none">
+<defs><filter id="halo" x="-25%" y="-25%" width="150%" height="150%"><feMorphology in="SourceAlpha" operator="dilate" radius="2.4" result="thick"/><feFlood flood-color="#ffffff" flood-opacity="0.7"/><feComposite in2="thick" operator="in" result="rim"/><feMerge><feMergeNode in="rim"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<g filter="url(#halo)">
   <desc>회피의 달인 7번 사슬추 (CHAIN &amp; BALL)</desc>
   <defs>
     <polygon id="spike" points="-5,-17 0,-30 5,-17" fill="#757d8e" stroke="#101217" stroke-width="1.8" stroke-linejoin="round" />
@@ -30,4 +32,5 @@
     <path d="M-12 -6 A13 13 0 0 1 -4 -13" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" opacity="0.8" />
     <circle cx="-7" cy="-9" r="2" fill="#ffffff" opacity="0.6" />
   </g>
+</g>
 </svg>

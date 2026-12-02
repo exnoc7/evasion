@@ -1,4 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" fill="none">
+<defs><filter id="halo" x="-25%" y="-25%" width="150%" height="150%"><feMorphology in="SourceAlpha" operator="dilate" radius="2.4" result="thick"/><feFlood flood-color="#ffffff" flood-opacity="0.7"/><feComposite in2="thick" operator="in" result="rim"/><feMerge><feMergeNode in="rim"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<g filter="url(#halo)">
   <desc>회피의 달인 14번 파편 폭탄 (FRAGMENT SHARD)</desc>
   <defs>
     <path id="shard" d="M92 57 L78 48 L68 51 L56 43 L46 50 L34 50 L39 57 L31 64 L45 72 L57 66 L69 71 Z" />
@@ -15,4 +17,5 @@
     <path d="M34 50 L39 57 L31 64" stroke="#49a2e6" stroke-width="4" stroke-linejoin="round" />
   </g>
   <use href="#shard" stroke="#101217" stroke-width="2.5" stroke-linejoin="round" />
+</g>
 </svg>

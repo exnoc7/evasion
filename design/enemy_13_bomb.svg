@@ -1,5 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" fill="none">
-  <desc>회피의 달인 14번 파편 폭탄 (FRAGMENTATION BOMB)</desc>
+<defs><filter id="halo" x="-25%" y="-25%" width="150%" height="150%"><feMorphology in="SourceAlpha" operator="dilate" radius="2.4" result="thick"/><feFlood flood-color="#ffffff" flood-opacity="0.7"/><feComposite in2="thick" operator="in" result="rim"/><feMerge><feMergeNode in="rim"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<g filter="url(#halo)">
+  <desc>회피의 달인 13번 폭탄 (BOMB)</desc>
   <defs>
     <clipPath id="fraginside">
       <circle cx="60" cy="71" r="28" />
@@ -17,4 +19,5 @@
   <rect x="52" y="38" width="16" height="7" rx="1.5" fill="#e8c15a" stroke="#101217" stroke-width="2" />
   <path d="M69 16 C74 21 75 26 69 30 C63 26 64 21 69 16 Z" fill="#49a2e6" stroke="#101217" stroke-width="2" stroke-linejoin="round" />
   <path d="M69 21 C71 24 71 26 69 28 C67 26 67 24 69 21 Z" fill="#ffffff" />
+</g>
 </svg>

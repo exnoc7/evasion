@@ -1,4 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" fill="none">
+<defs><filter id="halo" x="-25%" y="-25%" width="150%" height="150%"><feMorphology in="SourceAlpha" operator="dilate" radius="2.4" result="thick"/><feFlood flood-color="#ffffff" flood-opacity="0.7"/><feComposite in2="thick" operator="in" result="rim"/><feMerge><feMergeNode in="rim"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<g filter="url(#halo)">
   <desc>회피의 달인 9번 원월륜 (CHAKRAM)</desc>
   <circle cx="60" cy="58" r="27" stroke="#101217" stroke-width="22" />
   <circle cx="60" cy="58" r="27" stroke="#3a414e" stroke-width="18" />
@@ -8,4 +10,5 @@
   <polygon points="60,79 64,83 60,87 56,83" fill="#e8c15a" stroke="#101217" stroke-width="1.2" stroke-linejoin="round" />
   <polygon points="31,58 35,54 39,58 35,62" fill="#e8c15a" stroke="#101217" stroke-width="1.2" stroke-linejoin="round" />
   <polygon points="81,58 85,54 89,58 85,62" fill="#e8c15a" stroke="#101217" stroke-width="1.2" stroke-linejoin="round" />
+</g>
 </svg>

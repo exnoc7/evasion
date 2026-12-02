@@ -1,11 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" fill="none">
+<defs><filter id="halo" x="-25%" y="-25%" width="150%" height="150%"><feMorphology in="SourceAlpha" operator="dilate" radius="2.4" result="thick"/><feFlood flood-color="#ffffff" flood-opacity="0.7"/><feComposite in2="thick" operator="in" result="rim"/><feMerge><feMergeNode in="rim"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<g filter="url(#halo)">
   <desc>회피의 달인 4번 화살 (ARROW)</desc>
-  <path d="M13 56 L16 47 L32 56 Z" fill="#bd262a" stroke="#101217" stroke-width="1.5" stroke-linejoin="round" />
-  <path d="M13 60 L16 69 L32 60 Z" fill="#8f1c20" stroke="#101217" stroke-width="1.5" stroke-linejoin="round" />
+  <path d="M12 55 L15 44 L34 55 Z" fill="#bd262a" stroke="#101217" stroke-width="1.5" stroke-linejoin="round" />
+  <path d="M12 61 L15 72 L34 61 Z" fill="#8f1c20" stroke="#101217" stroke-width="1.5" stroke-linejoin="round" />
   <path d="M17 50 L28 56 L16 55 Z" fill="#ffffff" opacity="0.3" />
-  <line x1="12" y1="58" x2="97" y2="58" stroke="#101217" stroke-width="4.5" stroke-linecap="round" />
-  <line x1="12" y1="58" x2="97" y2="58" stroke="#845b36" stroke-width="2.5" stroke-linecap="round" />
+  <line x1="12" y1="58" x2="97" y2="58" stroke="#101217" stroke-width="7" stroke-linecap="round" />
+  <line x1="12" y1="58" x2="97" y2="58" stroke="#845b36" stroke-width="4" stroke-linecap="round" />
   <path d="M7 58 L13 54 L13 62 Z" fill="#4e5664" stroke="#101217" stroke-width="1.5" stroke-linejoin="round" />
-  <path d="M94 51 L111 58 L94 65 L97 58 Z" fill="#3b414e" stroke="#101217" stroke-width="2" stroke-linejoin="round" />
-  <path d="M96 54 L107 58 L98 58 Z" fill="#9ba3af" />
+  <path d="M92 48 L114 58 L92 68 L96 58 Z" fill="#3b414e" stroke="#101217" stroke-width="2" stroke-linejoin="round" />
+  <path d="M95 52 L109 58 L97 58 Z" fill="#9ba3af" />
+</g>
 </svg>

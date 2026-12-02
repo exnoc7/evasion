@@ -1,4 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" fill="none">
+<defs><filter id="halo" x="-25%" y="-25%" width="150%" height="150%"><feMorphology in="SourceAlpha" operator="dilate" radius="2.4" result="thick"/><feFlood flood-color="#ffffff" flood-opacity="0.7"/><feComposite in2="thick" operator="in" result="rim"/><feMerge><feMergeNode in="rim"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<g filter="url(#halo)">
   <desc>회피의 달인 10번 검기 (ENERGY BLADE)</desc>
   <defs>
     <path id="crescent" d="M48 22 C82 28 98 44 98 58 C98 72 82 88 48 94 C70 80 80 70 80 58 C80 46 70 36 48 22 Z" />
@@ -14,4 +16,5 @@
     <path d="M72 40 C86 46 92 52 92 58 C92 64 86 70 72 76" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" opacity="0.9" />
   </g>
   <use href="#crescent" stroke="#101217" stroke-width="2.5" stroke-linejoin="round" />
+</g>
 </svg>

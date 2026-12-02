@@ -1,5 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" fill="none">
+<defs><filter id="halo" x="-25%" y="-25%" width="150%" height="150%"><feMorphology in="SourceAlpha" operator="dilate" radius="2.4" result="thick"/><feFlood flood-color="#ffffff" flood-opacity="0.7"/><feComposite in2="thick" operator="in" result="rim"/><feMerge><feMergeNode in="rim"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<g filter="url(#halo)">
   <desc>회피의 달인 12번 검진 (SWORD FORMATION)</desc>
+  <g transform="translate(0 58) scale(1.05 1.6) translate(0 -58)">
   <defs>
     <path id="blade" d="M46 54 L88 54 L100 58 L88 62 L46 62 Z" />
     <clipPath id="bladeinside">
@@ -16,4 +19,6 @@
   </g>
   <use href="#blade" stroke="#101217" stroke-width="2.5" stroke-linejoin="round" />
   <rect x="42" y="48" width="5" height="20" rx="1.5" fill="#e8c15a" stroke="#101217" stroke-width="2" />
+</g>
+</g>
 </svg>

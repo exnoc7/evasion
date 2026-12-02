@@ -1,10 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" fill="none">
+<defs><filter id="halo" x="-25%" y="-25%" width="150%" height="150%"><feMorphology in="SourceAlpha" operator="dilate" radius="2.4" result="thick"/><feFlood flood-color="#ffffff" flood-opacity="0.7"/><feComposite in2="thick" operator="in" result="rim"/><feMerge><feMergeNode in="rim"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<g filter="url(#halo)">
   <desc>회피의 달인 6번 창 (SPEAR)</desc>
-  <line x1="12" y1="58" x2="92" y2="58" stroke="#101217" stroke-width="5.5" stroke-linecap="round" />
-  <line x1="12" y1="58" x2="92" y2="58" stroke="#845b36" stroke-width="3" stroke-linecap="round" />
-  <circle cx="11" cy="58" r="3.5" fill="#4e5664" stroke="#101217" stroke-width="1.5" />
-  <path d="M91 58 C96 50 103 50 113 58 C103 66 96 66 91 58 Z" fill="#3a414e" stroke="#101217" stroke-width="2" stroke-linejoin="round" />
-  <path d="M94 57 C98 53 103 53 109 57 Z" fill="#9ba3af" />
+  <line x1="12" y1="58" x2="92" y2="58" stroke="#101217" stroke-width="8" stroke-linecap="round" />
+  <line x1="12" y1="58" x2="92" y2="58" stroke="#845b36" stroke-width="5" stroke-linecap="round" />
+  <circle cx="11" cy="58" r="5" fill="#4e5664" stroke="#101217" stroke-width="1.5" />
+  <path d="M89 58 C95 46 104 46 116 58 C104 70 95 70 89 58 Z" fill="#3a414e" stroke="#101217" stroke-width="2" stroke-linejoin="round" />
+  <path d="M93 57 C98 50 104 50 111 57 Z" fill="#9ba3af" />
   <line x1="97" y1="56" x2="106" y2="56" stroke="#ffffff" stroke-width="1" stroke-linecap="round" opacity="0.85" />
-  <rect x="85" y="54.5" width="6" height="7" rx="1" fill="#e8c15a" stroke="#101217" stroke-width="1.5" />
+  <rect x="83" y="53" width="7" height="10" rx="1" fill="#e8c15a" stroke="#101217" stroke-width="1.5" />
+</g>
 </svg>
