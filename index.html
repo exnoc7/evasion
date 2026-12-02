@@ -3897,8 +3897,7 @@ function draw(now) {
       for (let i = 0; i <= 32; i++) { const aa = sw.a0 + span * i / 32, x = sw.px + Math.cos(aa) * sw.len, y = sy(sw.py + Math.sin(aa) * sw.len); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
       ctx.stroke(); ctx.setLineDash([]);
       groundEllipse(hx, hy, (1.35 + p * 0.45) * U, '#e8321e', 0.35 + p * 0.4);
-      const wx = sw.px + Math.cos(base) * sw.len * 0.55, wy = sw.py + Math.sin(base) * sw.len * 0.55;
-      groundEllipse(wx, wy, (sw.len * 0.17), '#ffd45a', 0.42 + p * 0.35);
+
       ctx.restore(); continue;
     }
     if (sw.wt < sw.warn) {
