@@ -2718,7 +2718,7 @@ function aimAt(s, lead) {
   if (lead) { const v = moveVec(), d = Math.hypot(ax - s.x, ay - s.y) / lead; ax += v.x * playerSpeed() * d * 0.5; ay += v.y * playerSpeed() * d * 0.5; }
   const dx = ax - s.x, dy = ay - s.y, l = Math.hypot(dx, dy) || 1; return { dx: dx / l, dy: dy / l };
 }
-const WEAPON_SCALE = Object.freeze({ star: 1.5, dagger: 1.5, arrow: 1.5, spear: 1.5, moon: 2, wave: 3, jsword: 1.5 });
+const WEAPON_SCALE = Object.freeze({ star: 1, dagger: 1.2, arrow: 1.5, spear: 1.5, moon: 2, wave: 3, jsword: 1.2 });
 function addBolt(o) {
   if (o.r) o.r *= 1.1 * (WEAPON_SCALE[o.kind] || 1);
   bolts.push(Object.assign({ wt: 0, fly: false, min: 1e9, passed: false, dead: false, grp: null, spin: Math.random() * 6 }, o));
