@@ -3146,7 +3146,6 @@ function titleHero() {
 }
 function paintTitle() {
   $('skinNow').textContent = SKINS[skinIdx].name;
-  $('buildNow').textContent = buildLabel();
   const r = LADDER[rankIdx(best)];
   if (seasonCheck()) { best = 0; bestTime = 0; bestRun = 0; myRank = 0; rk = { season: SEASON, best: 0, run: 0, s: null, p: null }; store.set('rk', rk); }
   if (SEASONS_ON) {
@@ -3161,7 +3160,6 @@ function paintTitle() {
   /* 프로필: 이름 · 내공 막대 */
   $('tName').textContent = nick || '이름 없는 무인';
   $('tNgTxt').textContent = ngDisplay(xp); $('tNgFill').style.width = ngDisplayPct(xp) + '%';
-  $('buildNow').textContent = '장검';
   /* 장착한 스킬·패시브 아이콘 (없으면 빈칸) */
   const sS = eqP === 'simAn' ? null : eqS;
   for (const [el, id, kind] of [[$('tEqS'), sS, '스킬'], [$('tEqP'), eqP, '패시브']]) {
