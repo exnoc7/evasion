@@ -4777,7 +4777,7 @@ function googleLogin() {
   sfx.click();
   $('auGErr').style.color = ''; $('auGErr').textContent = 'Google로 이동하는 중…';
   store.set('gGo', Date.now());
-  const q = new URLSearchParams({ provider: 'google', redirect_to: gBack(), queryParams: JSON.stringify({ prompt: 'select_account' }) });
+  const q = new URLSearchParams({ provider: 'google', redirect_to: gBack(), prompt: 'select_account' });
   location.href = authURL('/auth/v1/authorize?' + q.toString());
 }
 async function googleReturn() {
