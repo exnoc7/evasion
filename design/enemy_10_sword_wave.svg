@@ -8,8 +8,6 @@
       <use href="#crescent" />
     </clipPath>
   </defs>
-  <path d="M34 44 L62 44 M24 58 L70 58 M34 72 L62 72" stroke="#101217" stroke-width="4.5" stroke-linecap="round" />
-  <path d="M34 44 L62 44 M24 58 L70 58 M34 72 L62 72" stroke="#49a2e6" stroke-width="2" stroke-linecap="round" />
   <use href="#crescent" fill="#1a468c" />
   <g clip-path="url(#inside)">
     <path d="M58 30 C84 38 89 48 89 58 C89 68 84 78 58 86" stroke="#49a2e6" stroke-width="9" stroke-linecap="round" />
