@@ -1,5 +1,5 @@
 /* 회피의 달인 서비스 워커: 한 번 열면 인터넷 없이도 실행되게 파일을 저장해 둔다. */
-const CACHE = 'evasion-v98';
+const CACHE = 'evasion-v99';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-180.png', './icons/maskable-512.png', './icons/favicon-32.png'];
 
 self.addEventListener('install', e => {
