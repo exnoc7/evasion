@@ -5,9 +5,22 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const coarse = matchMedia('(pointer:coarse)').matches;
 
 /* ---------- 저장 ---------- */
+const PREF_KEYS = new Set(['eqS', 'eqP', 'skin']);
+let cloudMergeApplying = false;
 const store = {
   get(k, d) { try { const v = localStorage.getItem('evasion.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem('evasion.' + k, JSON.stringify(v)); } catch (e) {} try { if (window.__cloudDirty) window.__cloudDirty(k); } catch (e) {} }
+  set(k, v) {
+    try { localStorage.setItem('evasion.' + k, JSON.stringify(v)); } catch (e) {}
+    if (!cloudMergeApplying && PREF_KEYS.has(k)) {
+      try {
+        const raw = localStorage.getItem('evasion._prefAt');
+        const times = raw ? JSON.parse(raw) : {};
+        times[k] = Date.now();
+        localStorage.setItem('evasion._prefAt', JSON.stringify(times));
+      } catch (e) {}
+    }
+    try { if (window.__cloudDirty) window.__cloudDirty(k); } catch (e) {}
+  }
 };
 /* ---------- 전체 초기화 (Google 로그인 정식 시작, 2026-12-01) ----------
    이 기기의 모든 진행 기록(내공·해금·외형·기록·닉네임·로그인)을 한 번 지운다. 화질·소리·화면 배치·튜토리얼만 남긴다 */
@@ -4156,6 +4169,18 @@ function mergeSave(local, srv) {
   const out = Object.assign({}, local, srv);
   for (const k of ['xp', 'plays', 'topBest']) out[k] = Math.max(+local[k] || 0, +srv[k] || 0);
   if ((+local.best || 0) > (+srv.best || 0)) for (const k of ['best', 'bestTime', 'bestRun', 'bestBuild', 'rk']) if (k in local) out[k] = local[k];
+  /* 빌드와 외형은 항목별 마지막 변경 시각으로 기기 간 충돌을 정리한다.
+     구버전 기기에 변경 시각이 없다면, 명시적으로 저장된 로컬 선택을 먼저 살려 서버 기본값으로 되돌아가지 않게 한다. */
+  const localAt = local._prefAt || {}, serverAt = srv._prefAt || {}, mergedAt = Object.assign({}, localAt, serverAt);
+  for (const k of PREF_KEYS) {
+    const hasLocal = Object.prototype.hasOwnProperty.call(local, k);
+    const hasServer = Object.prototype.hasOwnProperty.call(srv, k);
+    const lt = +localAt[k] || 0, st = +serverAt[k] || 0;
+    const takeLocal = hasLocal && (!hasServer || lt > st || (!lt && local[k] !== srv[k]));
+    if (takeLocal) out[k] = local[k];
+    if (hasLocal || hasServer) mergedAt[k] = Math.max(lt, st, takeLocal && local[k] !== srv[k] ? Date.now() : 0);
+  }
+  out._prefAt = mergedAt;
   if (srv.nick) { out.nick = srv.nick; if (srv.dev) out.dev = srv.dev; }
   return out;
 }
@@ -4165,7 +4190,9 @@ async function cloudLoadAndMerge() {
   const rows = await r.json();
   if (!rows.length) { await cloudSave(); return false; }
   const m = mergeSave(snapshot(), rows[0].data || {});
-  for (const k in m) store.set(k, m[k]);
+  cloudMergeApplying = true;
+  try { for (const k in m) store.set(k, m[k]); }
+  finally { cloudMergeApplying = false; }
   /* 로그인 직후 합친 값이 다음 기기에서도 기준이 되도록, 세션 확보 뒤 서버에 즉시 반영한다. */
   clearTimeout(cloudT);
   if (claimed) await cloudSave();
